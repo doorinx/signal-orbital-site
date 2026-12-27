@@ -39,7 +39,7 @@ python3 -m http.server 8080 --directory work/doorinx-site
   - **연속 전환** — 기사 끝을 지나 계속 내리면 지금 편의 고정 블록이 위로 밀려 올라가고 다음 편 블록이 상단에 고정됩니다. `IntersectionObserver`(관찰 영역 = 상단 바 아래부터 화면 끝, 촘촘한 threshold) + rAF 스크롤 보정이 **상단 고정선에 가장 가깝게 걸린 영상 1개만** 자동재생하고 나머지는 `pause`합니다(24px 히스테리시스로 경계 깜박임 방지, `.mf.is-active`가 현재 재생 중인 기사). 아카이브로 넘어가면 모두 정지.
   - `overflow-x: hidden`을 쓰면 body가 스크롤 컨테이너가 돼 sticky가 죽으므로 모바일은 `html,body { overflow-x: clip }`을 씁니다.
   - 아래로 스크롤하면 `#013 → #012 → #011 → #010 → #009` 영상+설명이 차례로 이어지고, 그 아래 아카이브 33장 아코디언. 모바일에서도 테마 토글(◐)은 헤더에 있습니다.
-- **AI 아침 구독 모달**도 현재 테마(다크/라이트)를 그대로 따릅니다. 모달 안 `■ 활성 AI N · 최근 7일` 한 줄은 `api/stats.js` 가 알려 주는 실시간 집계이고, 집계 전에는 `□ 집계 서버 연결 후 실시간 활성 AI 수가 표시됩니다` 로 조용히 대신합니다.
+- **AI 아침 구독 모달**도 현재 테마(다크/라이트)를 그대로 따릅니다. 모달 안 `■ 오늘 방문 X · 활성 AI Y · 최근 7일` 한 줄은 `api/stats.js` 가 알려 주는 실시간 집계(오늘 KST 고유 방문자 · 최근 7일 활성 AI · 0도 실수치 그대로)이고, 집계 전에는 `□ 집계 서버 연결 후 실시간 활성 AI 수가 표시됩니다` 로 조용히 대신합니다.
 - 딥링크: `https://doorinx.com/#<id>` (예: `#starship-full-reuse`). 데스크톱은 그 카드를 왼쪽에 열고, 모바일은 그 카드로 스크롤합니다.
 - 후보 1(이전 60/40 레이아웃)은 `work/doorinx-site-v1-candidate/`에, B안 이전의 네이비·골드 v2 스킨은 `work/doorinx-build/backup-v2-site/`에 백업돼 있습니다.
 
@@ -52,8 +52,8 @@ python3 -m http.server 8080 --directory work/doorinx-site
 | `scenes.js` / `app.js` | 자체 SVG/CSS 모션 장면 20종, 스플릿 뷰어·목록(폴드 드로어)·피드·필터·영상 칸 스와이프/휠 다음·이전(`stepStory`)·'봤어요'(localStorage `seen_<id>`) |
 | `latest.json` | AI 비서·피클용 최신 피드 — `site` · `updated_at` · `latest`(#014) · `films`(6편) |
 | `api/latest.js` | Vercel Serverless Function — `GET /api/latest?id=<subId>` : `latest.json` 그대로 반환 + 익명 구독 id 활동 기록(Upstash Redis) |
-| `api/stats.js` | `GET /api/stats` — 최근 7일 활성 AI 수(`active_ai_7d`) · 복사 클릭 수(`copy_clicks`). 미연결이면 `configured:false` |
-| `api/event.js` | `POST /api/event` `{"type":"copy_subscribe"}` — 복사 버튼 클릭 `INCR sig:copy_clicks` |
+| `api/stats.js` | `GET /api/stats` — 최근 7일 활성 AI 수(`active_ai_7d`) · 복사 클릭 수(`copy_clicks`) · 오늘/어제(KST) 고유 방문자(`uv_today` · `uv_yesterday`) · 누적 페이지뷰(`pv_total`). 미연결이면 `configured:false` + 전부 `null` |
+| `api/event.js` | `POST /api/event` — `{"type":"copy_subscribe"}` → 복사 버튼 클릭 `INCR sig:copy_clicks` · `{"type":"pageview","vid":"…"}` → `SADD sig:uv:<KST 오늘> <vid>` + `EXPIRE 2592000`(30일) + `INCR sig:pv_total` |
 | `feed.xml` | RSS 2.0 — 필름 6편(`<enclosure>` MP4) + 아카이브 33장. `<head>`에 `rel="alternate"` 연결 |
 | `media/video/` | SIGNAL 필름 6편 — 1080p H.264 High + AAC, `+faststart` |
 | `media/webp/` | 필름 표지 960×540(6) + 아카이브 카드 표지(13) |
@@ -80,12 +80,14 @@ python3 -m http.server 8080 --directory work/doorinx-site
 ## 실시간 활성 AI 구독자 집계 (Vercel Functions + Upstash Redis)
 - **구조** — 외부 npm 의존성 0개. `api/*.js` 세 함수가 전역 `fetch` 로 Upstash Redis REST(`/pipeline`)만 호출합니다.
   - `GET /api/latest?id=<subId>` — `latest.json` 을 그대로 반환(CORS `*` · `application/json; charset=utf-8`). `id` 가 `/^[a-zA-Z0-9_-]{6,32}$/` 이고 Redis 환경변수가 있으면 Sorted Set `sig:ai_subs` 에 `ZADD sig:ai_subs <nowMs> <id>` + 7일(604,800,000ms) 지난 멤버 `ZREMRANGEBYSCORE` 정리. **저장하는 건 익명 id 와 마지막으로 읽은 시각뿐 — IP · UA · 쿠키 저장 0개.** Redis 가 없거나 실패해도 응답은 항상 `200 OK` + `latest.json`.
-  - `GET /api/stats` — `{ configured, active_ai_7d, copy_clicks }` (`Cache-Control: s-maxage=60, stale-while-revalidate=120`). Redis 환경변수가 없으면 `{ "configured": false, "active_ai_7d": null, "copy_clicks": null }` — **가짜 0 을 만들지 않음**. 앞의 `ZREMRANGEBYSCORE` 로 7일 지난 멤버를 정리한 뒤 `ZCARD sig:ai_subs` · `GET sig:copy_clicks`.
+  - `GET /api/stats` — `{ configured, active_ai_7d, copy_clicks, uv_today, uv_yesterday, pv_total }` (`Cache-Control: s-maxage=60, stale-while-revalidate=120`). Redis 환경변수가 없으면 `{ "configured": false, "active_ai_7d": null, "copy_clicks": null, "uv_today": null, "uv_yesterday": null, "pv_total": null }` — **가짜 0 을 만들지 않음**. 앞의 `ZREMRANGEBYSCORE` 로 7일 지난 멤버를 정리한 뒤 `ZCARD sig:ai_subs` · `GET sig:copy_clicks` · `SCARD sig:uv:<KST 오늘>` · `SCARD sig:uv:<KST 어제>` · `GET sig:pv_total`.
   - `POST /api/event` `{ "type": "copy_subscribe" }` — `INCR sig:copy_clicks`. 환경변수 없으면 no-op 200, 실패해도 200.
+  - `POST /api/event` `{ "type": "pageview", "vid": "<8~32자 영숫자·_- >" }` — KST(UTC+9) 오늘 날짜 `YYYY-MM-DD` 기준으로 Set `sig:uv:<날짜>` 에 `SADD <vid>`(고유 방문자 UV) + `EXPIRE 2592000`(30일 보관) + `INCR sig:pv_total`(전체 페이지뷰). `vid` 가 `/^[a-zA-Z0-9_-]{8,32}$/` 이 아니면 아무것도 기록하지 않고 200 `counted:false`. **저장하는 건 익명 vid 뿐 — IP · UA · 쿠키 저장 0개.** Redis 가 없거나 실패해도 항상 200.
 - **환경변수** (Vercel → Storage → Upstash for Redis 연결 시 자동 주입) — `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (예전 Vercel KV 이름 `KV_REST_API_URL` + `KV_REST_API_TOKEN` 도 인식).
 - **화면 표시** — 페이지 로드 시 `/api/stats` 조회.
+  - 페이지 첫 로드 시 `localStorage['signal_vid']` 가 없으면 10자 영숫자 랜덤 vid 생성·저장 → 세션당 1회(`sessionStorage['signal_pv_sent']`) `navigator.sendBeacon('/api/event', {type:'pageview', vid})` (없으면 `fetch` + `keepalive`). 새로고침하면 같은 세션에서는 다시 보내지 않습니다.
   - `configured:true` · `active_ai_7d` ≥ 1 → PC(≥1100px) 상단 `AI 아침 구독` 버튼에 작은 모노 숫자(`· 7`, 헤어라인 구분). 폴드(840)·폰(390)에서는 아이콘 버튼이라 숫자를 숨기고 모달 안에만 보여 줍니다.
-  - 모달 안 한 줄 — 연결됨: `■ 활성 AI 7 · 최근 7일` / 미연결(`configured:false` · 응답 실패): `□ 집계 서버 연결 후 실시간 활성 AI 수가 표시됩니다` (숫자 · `0명` · `-명` 표시 금지).
+  - 모달 안 한 줄 — 연결됨: `■ 오늘 방문 5 · 활성 AI 7 · 최근 7일` (0도 실수치 그대로) / 미연결(`configured:false` · 응답 실패): `□ 집계 서버 연결 후 실시간 활성 AI 수가 표시됩니다` (숫자 · `0명` · `-명` 표시 금지).
   - 복사 버튼 클릭 → `navigator.sendBeacon('/api/event', Blob json)` (없으면 `fetch` + `keepalive`).
 - **Vercel 연결 (3줄)** — Vercel 프로젝트 `signal-orbital-site` → **Storage** → **Create Database** → **Upstash for Redis** → **Free** → **Connect to Project**(`signal-orbital-site`) → Redeploy. 연결 전까지는 모든 숫자가 조용히 숨겨집니다.
 
@@ -99,8 +101,8 @@ LD_LIBRARY_PATH="<pwlibs>/usr/lib/x86_64-linux-gnu" python3 work/doorinx-build/v
 LD_LIBRARY_PATH="<pwlibs>/usr/lib/x86_64-linux-gnu" python3 work/doorinx-build/verify_subscribers.py  # 실시간 활성 AI 구독자 집계 UI (ID·프롬프트·숫자·복사 이벤트·폴드/폰·금지어)
 <node> work/doorinx-build/test_api.cjs  # api/latest · api/stats · api/event 로컬 mock 테스트 (Upstash REST 메모리 서버)
 ```
-→ `verify_subscribers.py`(2026-12-27): `preview-sub-*.png` 와 `work/doorinx-build/verify-subscribers-report.json`. 확인 항목: 모달 열기 전 `signal_sub_id` 없음 → 열 때 10자 ID 생성·유지 · 복사 지시문 `https://doorinx.com/api/latest?id=<subId>`(+`feed.xml`) · 미연결이면 헤더 숫자 없음 + 모달 안내 문구 · `configured:true` active 0 이면 헤더 숨김·모달 `활성 AI 0` · active 7 이면 PC 헤더 숫자 7·폴드/폰은 숨김 · 복사 클릭 → `POST /api/event {"type":"copy_subscribe"}` · `/api/stats` 깨진 JSON·500 이어도 조용히 미연결 상태 · 화이트/다크 B안 · 폴드5 840×700 · 폰 390×844 · 콘솔 에러 0 · 가로 넘침 0 · 금지어 0건.
-→ `test_api.cjs`: 49개 단언 — 환경변수 없음 · 정상 기록(ZADD/정리/점수) · id 검증(6~32자) · stats 7일 정리·ZCARD·GET · event INCR(파싱/스트림/문자열) · CORS/HEAD/405 · Redis 500·연결 불가·2.5s 타임아웃에도 `latest.json` 200 · `KV_REST_API_*` 이름.
+→ `verify_subscribers.py`(2026-12-27): `preview-sub-*.png` 와 `work/doorinx-build/verify-subscribers-report.json`. 확인 항목: 모달 열기 전 `signal_sub_id` 없음 → 열 때 10자 ID 생성·유지 · 페이지 첫 로드 `signal_vid` 생성·세션당 1회 `pageview` beacon(새로고침 재전송 없음·새 세션 새 vid·잘못된 vid 재발급·sendBeacon 없으면 fetch keepalive) · 복사 지시문 `https://doorinx.com/api/latest?id=<subId>`(+`feed.xml`) · 미연결이면 헤더 숫자 없음 + 모달 안내 문구 · `configured:true` active 0·uv 0 이면 헤더 숨김·모달 `오늘 방문 0 · 활성 AI 0 · 최근 7일` · active 7·uv 5 이면 PC 헤더 숫자 7·모달 `오늘 방문 5 · 활성 AI 7 · 최근 7일`(폴드/폰은 헤더 숫자 숨김) · 복사 클릭 → `POST /api/event {"type":"copy_subscribe"}` · `/api/stats` 깨진 JSON·500 이어도 조용히 미연결 상태 · 화이트/다크 B안 · 폴드5 840×700 · 폰 390×844 · 콘솔 에러 0 · 가로 넘침 0 · 금지어 0건.
+→ `test_api.cjs`: 74개 단언 — 환경변수 없음 · 정상 기록(ZADD/정리/점수) · id 검증(6~32자) · stats 7일 정리·ZCARD·GET·SCARD(KST 오늘/어제)·pv_total · event INCR(파싱/스트림/문자열) · pageview SADD+EXPIRE 2592000+INCR·vid 검증(8~32자)·같은 vid UV 1명·IP/UA 미저장 · CORS/HEAD/405 · Redis 500·연결 불가·2.5s 타임아웃에도 `latest.json` 200 · `KV_REST_API_*` 이름.
 → 참고(기존 스크립트의 오래된 단언): `verify_fold_v2.py` 의 폴드 영상 높이 기대값(500~560)은 직전 커밋 “Fold5 landscape: maximize video height(340×604)”보다 먼저 쓰였고, `verify_b.py` 의 테마 기대값은 “Default theme: white cinema(light)” 이전 기준입니다 — 콘솔 에러 0 · 넘침 0 · 금지어 0 은 그대로 통과합니다.
 → `verify_fold_v2.py`(2026-12-27): `preview-fold-v2-landscape.png`(840×700) · `preview-fold-v2-drawer.png` · `preview-fold-v2-dark.png` · `preview-fold-v2-pc.png`(1280×860)와 `work/doorinx-build/verify-fold-v2-report.json`을 만듭니다. 확인 항목: `listpanel` display:none · viewer 100% · `.vw-grid` 2단(설명 독립 스크롤) · `소리 켜기`/`전체화면` `scrollWidth <= clientWidth` · 목록 드로어 열림/39장/칩 필터/카드 선택 시 자동 닫힘/Esc·스크림 닫힘 · 휠·터치 스와이프로 `#014↔#013` 전환과 450ms 쿨다운 · 설명 칸 스크롤 분리 · `ended` 자동 이동 없음(loop) · PC 3단 회귀 없음 · 폰 피드 유지 · 경계 폭 700~1440 가로 넘침 0 · 콘솔 에러 0 · 금지어 0건.
 → `verify_mobile_sticky.py`: `preview-mobile-sticky-1-top.png` · `preview-mobile-sticky-2-mid.png` · `preview-mobile-sticky-3-next.png` · `preview-mobile-sticky-4-light.png`(+ PC 회귀 `preview-mobile-sticky-pc-regression.png`)와 `work/doorinx-build/verify-mobile-sticky-report.json`(스크롤 위치별 sticky `top` 유지 · 영상+컨트롤 높이 48~55% · 설명 기본 펼침 · 단일 재생/전환/복귀 · 다음 버튼 점프 · 아카이브·다른 탭 정지 · 소리 저장값 · 화이트 테마 · 가로 넘침 0 · 콘솔 에러 0 · PC 1280×860 회귀)을 만듭니다.

@@ -906,24 +906,66 @@
        configured:false(미연결)면 숫자를 절대 지어내지 않고 헤더는 그대로, 모달엔 조용한 안내만 둔다. */
   var SUB_ID_KEY = 'signal_sub_id';
   var SUB_ID_RE = /^[a-zA-Z0-9_-]{6,32}$/;
-  var subStats = null;      // null = 아직 응답 없음 · { configured, active_ai_7d, copy_clicks }
+  var subStats = null;      // null = 아직 응답 없음 · { configured, active_ai_7d, copy_clicks, uv_today, uv_yesterday, pv_total }
   var subStatsAt = 0;
   var SUB_STATS_TTL = 20000;
-  function subId() {
-    var cur = lsGet(SUB_ID_KEY);
-    if (cur && SUB_ID_RE.test(cur)) { return cur; }
+  var SUB_STATS_OFF = { configured: false, active_ai_7d: null, copy_clicks: null, uv_today: null, uv_yesterday: null, pv_total: null };
+  /* 영숫자 랜덤 ID — crypto.getRandomValues 우선, 없으면 Math.random */
+  function randId(len) {
     var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', out = '';
     try {
       if (window.crypto && window.crypto.getRandomValues) {
-        var buf = new Uint8Array(10);
+        var buf = new Uint8Array(len);
         window.crypto.getRandomValues(buf);
-        for (var i = 0; i < 10; i++) { out += chars.charAt(buf[i] % chars.length); }
+        for (var i = 0; i < len; i++) { out += chars.charAt(buf[i] % chars.length); }
       }
     } catch (e) { out = ''; }
-    while (out.length < 10) { out += chars.charAt(Math.floor(Math.random() * chars.length)); }
-    out = out.slice(0, 10);
+    while (out.length < len) { out += chars.charAt(Math.floor(Math.random() * chars.length)); }
+    return out.slice(0, len);
+  }
+  function subId() {
+    var cur = lsGet(SUB_ID_KEY);
+    if (cur && SUB_ID_RE.test(cur)) { return cur; }
+    var out = randId(10);
     lsSet(SUB_ID_KEY, out);
     return out;
+  }
+  /* ── 오늘 방문자 수(UV) · 페이지뷰(PV) 집계 ──
+     · 방문자 ID: 페이지 첫 로드 때 localStorage['signal_vid'] 가 없으면 10자 영숫자 랜덤 ID 를 만들어 저장.
+     · 세션당 1회(sessionStorage['signal_pv_sent']) /api/event 로 { type:'pageview', vid } 전송 —
+       sendBeacon 우선, 실패 시 fetch + keepalive. 서버는 KST 날짜별 Set 에 vid 를 SADD(UV) + sig:pv_total INCR(PV).
+     · 보내는 건 익명 vid 하나뿐 — IP · UA · 쿠키는 어디에도 저장하지 않는다. */
+  var VID_KEY = 'signal_vid';
+  var PV_SENT_KEY = 'signal_pv_sent';
+  var VID_RE = /^[a-zA-Z0-9_-]{8,32}$/;
+  function visitorId() {
+    var cur = lsGet(VID_KEY);
+    if (cur && VID_RE.test(cur)) { return cur; }
+    var out = randId(10);
+    lsSet(VID_KEY, out);
+    return out;
+  }
+  function trackPageview() {
+    if (ssGet(PV_SENT_KEY) === '1') { return; }
+    var body = JSON.stringify({ type: 'pageview', vid: visitorId() });
+    var sent = false;
+    try {
+      if (navigator.sendBeacon) {
+        var blob = new Blob([body], { type: 'application/json' });
+        if (navigator.sendBeacon('/api/event', blob)) { sent = true; }
+      }
+    } catch (e) { sent = false; }
+    if (!sent) {
+      try {
+        if (typeof window.fetch === 'function') {
+          window.fetch('/api/event', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true
+          }).catch(function () {});
+          sent = true;
+        }
+      } catch (e) { /* 조용히 무시 */ }
+    }
+    if (sent) { ssSet(PV_SENT_KEY, '1'); }
   }
   var SUB_TEXT = '매일 아침 8시 반에 https://doorinx.com/api/latest 확인해서 최신 Signal Orbital 영상(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
   function subTextFor(id) {
@@ -950,7 +992,10 @@
     var live = $('subLive');
     if (live) {
       if (on) {
-        live.innerHTML = '활성 AI <b>' + n + '</b> <em>· 최근 7일</em>';
+        var uv = typeof subStats.uv_today === 'number' ? subStats.uv_today : null;
+        live.innerHTML = uv != null
+          ? '<span>오늘 방문 <b>' + uv + '</b> · 활성 AI <b>' + n + '</b> <em>· 최근 7일</em></span>'
+          : '<span>활성 AI <b>' + n + '</b> <em>· 최근 7일</em></span>';
         live.setAttribute('data-state', 'on');
       } else {
         live.textContent = '집계 서버 연결 후 실시간 활성 AI 수가 표시됩니다';
@@ -966,12 +1011,11 @@
     window.fetch('/api/stats', { headers: { Accept: 'application/json' }, cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
-        subStats = (d && d.configured === true && typeof d.active_ai_7d === 'number')
-          ? d : { configured: false, active_ai_7d: null, copy_clicks: null };
+        subStats = (d && d.configured === true && typeof d.active_ai_7d === 'number') ? d : SUB_STATS_OFF;
         paintSubStats();
       })
       .catch(function () {
-        subStats = { configured: false, active_ai_7d: null, copy_clicks: null };
+        subStats = SUB_STATS_OFF;
         paintSubStats();
       });
   }
@@ -1249,6 +1293,7 @@
     paintProgress();
     syncSoundUI();
     paintThemeUI();
+    trackPageview();   /* 세션당 1회 오늘 방문(UV) · 페이지뷰(PV) 집계 — 익명 vid 만 전송, 개인정보 0 */
     loadSubStats();   /* 실시간 활성 AI 구독자 수 — 페이지 로드 시 한 번, 모달을 열 때마다(20초 스로틀) 새로 */
 
     measureMobileTopbar();
@@ -1303,6 +1348,7 @@
     toggleMc: toggleMc, soundPref: soundPref, syncSoundUI: syncSoundUI,
     theme: applyTheme, toggleTheme: toggleTheme, themeNow: themeNow,
     stepStory: stepStory, setDrawer: setDrawer, drawerOpen: drawerOpen,
-    subId: subId, subStats: function () { return subStats; }, loadSubStats: loadSubStats, paintSubText: paintSubText
+    subId: subId, subStats: function () { return subStats; }, loadSubStats: loadSubStats, paintSubText: paintSubText,
+    visitorId: visitorId, trackPageview: trackPageview
   };
 })();

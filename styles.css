@@ -808,7 +808,8 @@ a{color:inherit}
 .sub-copy:active{transform:scale(.98)}
 .sub-copy .ic{font-size:14px}
 /* 모달 안 실시간 활성 AI 한 줄 — 집계 전(미연결)에는 조용한 보조 문구 */
-.sub-live{display:flex;align-items:center;gap:7px;margin:11px 0 0;font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.05em;color:var(--ink-3);line-height:1.45}
+.sub-live{display:flex;align-items:center;flex-wrap:wrap;gap:2px 7px;margin:11px 0 0;font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.05em;color:var(--ink-3);line-height:1.45}
+.sub-live > span{min-width:0}
 .sub-live::before{content:"";flex:none;width:6px;height:6px;background:var(--ink)}
 .sub-live b{font-weight:700;color:var(--ink);font-size:11px}
 .sub-live em{font-style:normal;opacity:.72}

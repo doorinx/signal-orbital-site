@@ -1,13 +1,30 @@
 /* ════════════════════════════════════════════════════════════════════════
-   POST /api/event   { "type": "copy_subscribe" } → INCR sig:copy_clicks
-   · 모달에서 "이 문구 복사하기" 버튼이 눌린 횟수만 가볍게 세는 카운터.
+   POST /api/event
+   · { "type": "copy_subscribe" }                → INCR sig:copy_clicks
+       모달에서 "이 문구 복사하기" 버튼이 눌린 횟수만 가볍게 세는 카운터.
+   · { "type": "pageview", "vid": "<8~32자>" }   → KST 오늘 날짜 기준 방문 집계
+       SADD  sig:uv:<KST_YYYY-MM-DD> <vid>   → 오늘 고유 방문자(UV)
+       EXPIRE sig:uv:<KST_YYYY-MM-DD> 2592000 (30일 보관)
+       INCR  sig:pv_total                    → 전체 페이지뷰(PV)
+       · vid 는 기기 localStorage 에 저장된 익명 랜덤 ID 이며 /^[a-zA-Z0-9_-]{8,32}$/ 만 받는다.
    · Redis 환경변수가 없으면 no-op 200 · Redis가 실패해도 200 (fire-and-forget).
    · 개인정보(IP · UA · 쿠키)는 읽지도 저장하지도 않는다. CORS *
    ════════════════════════════════════════════════════════════════════════ */
 
 const CLICK_KEY = 'sig:copy_clicks';
+const UV_KEY_PREFIX = 'sig:uv:';
+const UV_TTL_SEC = 2592000; // 30일
+const PV_TOTAL_KEY = 'sig:pv_total';
+const VID_RE = /^[a-zA-Z0-9_-]{8,32}$/;
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000; // Asia/Seoul = UTC+9 (고정 오프셋 · 서머타임 없음)
 const REDIS_TIMEOUT_MS = 2500;
 const MAX_BODY_BYTES = 2048;
+
+/* KST 기준 날짜 문자열 YYYY-MM-DD (offsetDays: 0=오늘, -1=어제) */
+function kstDateStr(offsetDays) {
+  const d = new Date(Date.now() + KST_OFFSET_MS + (offsetDays || 0) * 86400000);
+  return d.toISOString().slice(0, 10);
+}
 
 function redisConfig() {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '';
@@ -84,11 +101,22 @@ module.exports = async function handler(req, res) {
   try { payload = await readBody(req); } catch (e) { payload = null; }
   const type = payload && typeof payload === 'object' ? payload.type : '';
 
-  /* 이 엔드포인트는 copy_subscribe 하나만 센다 — 다른 type 은 조용히 무시 */
-  if (type !== 'copy_subscribe') {
+  /* copy_subscribe · pageview 두 가지만 센다 — 다른 type 은 조용히 무시 */
+  if (type !== 'copy_subscribe' && type !== 'pageview') {
     res.statusCode = 200;
     res.end(JSON.stringify({ ok: true, counted: false }));
     return;
+  }
+
+  /* pageview 는 vid 형식이 맞을 때만 — 형식이 어긋나면 아무것도 기록하지 않는다 */
+  let vid = '';
+  if (type === 'pageview') {
+    vid = payload && typeof payload.vid === 'string' ? payload.vid : '';
+    if (!VID_RE.test(vid)) {
+      res.statusCode = 200;
+      res.end(JSON.stringify({ ok: true, counted: false }));
+      return;
+    }
   }
 
   const cfg = redisConfig();
@@ -99,7 +127,16 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    await redisPipeline(cfg, [['INCR', CLICK_KEY]]);
+    if (type === 'copy_subscribe') {
+      await redisPipeline(cfg, [['INCR', CLICK_KEY]]);
+    } else {
+      const uvKey = UV_KEY_PREFIX + kstDateStr(0);
+      await redisPipeline(cfg, [
+        ['SADD', uvKey, vid],
+        ['EXPIRE', uvKey, UV_TTL_SEC],
+        ['INCR', PV_TOTAL_KEY]
+      ]);
+    }
     res.statusCode = 200;
     res.end(JSON.stringify({ ok: true, counted: true }));
   } catch (e) {
