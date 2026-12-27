@@ -61,6 +61,12 @@
       <span>AI 아침 구독</span>
     </button>
 
+    <!-- 폴드 펼침·태블릿(700~1099px)에서만 보이는 목록 드로어 열기 버튼 -->
+    <button class="list-btn" type="button" id="listToggle" aria-controls="listpanel" aria-expanded="false" aria-label="이야기 목록 열기">
+      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>목록</span>
+    </button>
+
     <nav class="socials" aria-label="SIGNAL ORBITAL 채널">
       <a class="soc" href="https://x.com/signalorbital" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)" title="X">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" fill="currentColor"/></svg>
@@ -86,6 +92,9 @@
     <div class="lp" data-lp="t1" id="lpT1" hidden></div>
   </aside>
 </div>
+
+<!-- 폴드 펼침·태블릿(700~1099px): 목록 드로어가 열렸을 때 뒤를 덮는 스크림 -->
+<div class="drawer-scrim" id="drawerScrim" hidden></div>
 
 <!-- ══════════ 폰(<700px): 피드형 — 최신 영상부터 세로로 이어짐 ══════════ -->
 <main class="feed" id="feed" aria-label="피드">

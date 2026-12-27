@@ -18,7 +18,7 @@ python3 -m http.server 8080 --directory work/doorinx-site
   - 기본 테마 `data-theme="dark"`: 배경 `#0A0A0A` · 패널/카드 `#0C0C0C`~`#121212` · 선 `1px solid #242424` · 글자 `#F5F5F5` · 보조 `#8C8C8C`. 강조는 순백 2px 밑줄 / 좌측 2px 인셋 / 반전 버튼.
   - 화이트 테마 `data-theme="light"` (같은 B안 구조): 배경 `#FFFFFF` · 보조 `#F7F7F7` · 선 `1px solid #E5E5E5` · 글자 `#111111` · 보조 `#666666`. 강조는 순흑.
   - 직각/미세 라운드(0~2px) · 그림자 0 · 크림/베이지/금색 그라데이션·둥근 알약 칩 없음 — 영상 포스터와 아트워크만 색이 살아납니다(차트의 체인 색·상승/하락 표시만 예외).
-- **테마 토글** — 상단 바 우측 `AI 아침 구독` 바로 왼쪽의 `◐ 화이트`/`◐ 블랙` 직각 버튼(`aria-label="테마 전환"`). 누르면 `localStorage['signal_theme']`(`'light'`/`'dark'`, 기본 `'dark'`)에 저장되고, `<head>`의 작은 인라인 스크립트가 첫 프레임 전에 `data-theme`을 정해 깜빡임(FOUC)을 막습니다.
+- **테마 토글** — 상단 바 우측 `AI 아침 구독` 바로 왼쪽의 `◐ 화이트`/`◐ 블랙` 직각 버튼(`aria-label="테마 전환"`). 누르면 `localStorage['signal_theme']`(`'light'`/`'dark'`, 기본 `'light'` = 화이트 시네마)에 저장되고, `<head>`의 작은 인라인 스크립트가 첫 프레임 전에 `data-theme`을 정해 깜빡임(FOUC)을 막습니다.
 - **상단 고정 한 줄 바(60px · 헤어라인)** — `요즘 세상 어디까지 왔지?` · 부제 `하루 60초, 세상 따라잡기` · 2탭(`2026 변화 39` / `인류 진보 타임라인 18`) · 테마 토글 · `AI 아침 구독` · X · Threads · Instagram. (2026-12-27 `RWA 감시` 탭 제거 — 예전 `#rwa` 링크는 `2026 변화` 탭으로 보내요)
 - **3단 반응형** — 폰(<700px) 피드형 · 폴드5 펼침/태블릿(700~1099px) 2단 매거진 · PC(≥1100px) 3단 매거진. JS 기준선은 `mqDesktop() = matchMedia('(min-width:700px)')` 하나로 폰↔스플릿을 가릅니다.
 - **PC(≥1100px): 3단 매거진 — 좌우 스플릿 (왼쪽 66% · 오른쪽 목록 34%)** — 왼쪽 칸 안을 다시 2단으로 나눴습니다.
@@ -26,7 +26,11 @@ python3 -m http.server 8080 --directory work/doorinx-site
   - **설명 칸(오른쪽, 독립 스크롤, 카드 없음)** — 바탕 위에 바로 얹는 에디토리얼 컬럼: 키커 `■ SIGNAL FILM · #014 · 60초 · 2026.12.27 · 우주·로봇` → 굵은 산세리프 제목 → `한 줄 핵심`(좌측 2px 인셋) → `이게 뭐냐면` → `제1원칙 한 줄` → `그래서 내 삶엔?` → `앞으로 볼 것` → `출처 링크` → `봤어요` → `NEXT STORY`.
   - **오른쪽 목록 패널(34%, 독립 스크롤)** — 고정 필터(밑줄 강조) · SIGNAL FILMS 6편 · 2026 아카이브 33장. 카드가 아닌 헤어라인 목록, 지금 보는 줄만 `#151515` 배경 + 좌측 2px 인셋.
 - **소리 기본 ON + 상태 저장** — `localStorage['signal_sound_pref']`(`'on'` 기본값 · `'off'`). 저장값이 `'on'`이면 재생할 때 소리를 켜고 바로 재생을 시도하고, 브라우저가 막으면 조용히 음소거로 재생 + 영상 위에 `탭하면 소리 켜짐` 힌트(반전 사각 태그)를 띄운 뒤 **화면 어디든 첫 클릭/탭**에 소리를 켭니다. 사용자가 `소리 끄기`를 누르면 `'off'`로 저장되어 새로고침·다른 영상 전환 후에도 절대 자동으로 켜지지 않습니다.
-- **폴드 펼침·태블릿(700~1099px): 2단 매거진** — 같은 `.split`을 쓰되 왼쪽 58% · 오른쪽 목록 42%. 왼쪽 칸은 내부를 영상+설명으로 쪼개지 않고 **위: 큰 영상 → 아래: 소리/전체화면 한 줄 컨트롤 → 그 아래: 설명 글**이 한 줄기로 흐르는 단일 세로 스크롤(`.viewer`가 스크롤 통, 840×960에서 설명 폭 439px), 오른쪽은 필터 + 목록 39장 독립 스크롤. 상단 바는 부제 숨김 · 테마 `◐` 아이콘만 · 구독 아이콘만으로 컴팩트하게(700~839px는 더 조밀). 카드를 바꾸면 왼쪽이 맨 위(영상)부터 다시 시작합니다.
+- **폴드 펼침·태블릿(700~1099px): 목록 숨김 · 좌 영상 / 우 설명 2단 + 목록 드로어** (2026-12-27 v2 — 폴드5 펼침 실기기 피드백 "오른쪽 목록을 지우고 왼쪽 영상이랑 설명 오른쪽으로") — `.split`의 오른쪽 목록(`.listpanel`)은 **기본 `display:none`**. `.viewer`가 화면 100% 폭을 쓰고, 내부 `.vw-grid`가 2단(`grid-template-columns: var(--fold-col-w) minmax(0,1fr)`).
+  - **왼쪽 영상 칸(고정)** — 9:16 영상은 세로 높이를 꽉 채우고(`--fold-col-w: min(calc((100dvh - 150px) * 0.5625), 44vw)` → 840×700에서 309×550), 정사각은 `min(100dvh - 150px, 40vw)`, 아카이브 16:9는 `min((100dvh - 150px) * 1.7778, 42vw)`. 바로 아래 `소리 켜기` · `전체화면` 한 줄은 flex(`flex:1 1 auto; min-width:max-content`)라 **글자가 절대 잘리지 않습니다**(자리가 모자라면 줄바꿈).
+  - **오른쪽 설명 칸** — `.vw-desc-col`이 `height:100%; overflow-y:auto`로 독립 스크롤. 맨 아래 `봤어요` · `NEXT STORY` 버튼까지 스크롤로 닿습니다. 설명을 내려도 영상은 제자리입니다.
+  - **목록 드로어** — 상단 바 우측의 `목록` 버튼(`#listToggle`, 700~1099px에서만 표시 · `aria-expanded`)을 누르면 39장 목록(`#listpanel`)이 상단 바 아래(`top: var(--top-h)`) 오른쪽에서 슬라이드(`@keyframes dwIn`, `position:fixed; width:min(400px,88vw); z-index:70`)로 열립니다. 뒤는 `.drawer-scrim`이 덮고, 카드를 고르면 자동으로 닫힙니다(스크림 클릭 · `Esc` · `목록` 버튼 재클릭 · 700~1099 범위를 벗어나도 닫힘). 드로어 안에서도 칩 필터(분야)가 그대로 동작합니다. 상단 바는 부제 숨김 · 테마 `◐` 아이콘만 · 구독 아이콘만 + `목록` 버튼으로 컴팩트(700~839px는 더 조밀).
+  - **영상 칸 세로 스와이프 · 휠 = 다음/이전 이야기**(PC ≥1100px 뷰어도 같음) — `.vw-media-col`(영상+컨트롤 칸) 위에서 마우스 휠을 아래로 굴리거나 손가락을 위로 밀면 다음 이야기, 반대로 하면 이전 이야기(릴스·쇼츠와 같은 방향). 터치는 수직 이동 ≥50px & 수직 > 수평일 때만, **450ms 쿨다운**으로 한 번에 정확히 한 편만 이동. `e.preventDefault()`로 휠을 가로채고, 설명 칸(`.vw-desc-col`) 위 휠/스와이프는 글만 스크롤합니다(완전 분리). 영상은 `loop` 유지 — `ended`로 저절로 넘어가지 않고 사람이 넘길 때만 이동합니다.
 - **폰(<700px): 피드형** — 최신 `#014` 영상이 바로 크게 보이고, 영상 아래 소리·전체화면 한 줄 컨트롤이 있습니다(같은 `signal_sound_pref` 공유).
   - **상단 고정(sticky) 영상** — 각 기사(`article.mf`) 안의 `.mf-media-sticky`(영상 + 컨트롤 한 줄, 배경 `var(--bg)` + 하단 1px 구분선)가 상단 바 바로 아래(`top: var(--mobile-topbar-h)`, JS가 상단 바 높이를 측정해 갱신, 390×844에서 약 81px)에 `position: sticky; z-index: 20`으로 붙고, 글만 그 아래로 지나갑니다. 영상+컨트롤 높이는 화면의 약 50%(390×844에서 428px, 영상 `max-height: 44svh` · 비율 유지 · `object-fit: contain`), 그 아래 설명이 335px 이상 보입니다.
   - **설명은 기본 펼침** — 아코디언(`details`) 없이 제목 아래 `한 줄 핵심 → 이게 뭐냐면 → 제1원칙 한 줄 → 그래서 내 삶엔? → 앞으로 볼 것 → 출처`가 바로 펼쳐지고, 기사 끝에 `봤어요` + `다음 영상 ↓` 버튼이 있습니다.
@@ -43,7 +47,7 @@ python3 -m http.server 8080 --directory work/doorinx-site
 | `index.html` | 화면 마크업 — 타이틀 바 · 좌우 스플릿 · 모바일 피드 · 아침 구독 모달 |
 | `styles.css` / `fonts.css` / `fonts/` | 디자인 토큰과 로컬 번들 폰트 (Hahmlet · Pretendard Variable · JetBrains Mono, 전부 SIL OFL) |
 | `data.js` | 카드 39장(필름 6 + 아카이브 33) · 인류 진보 타임라인 18 |
-| `scenes.js` / `app.js` | 자체 SVG/CSS 모션 장면 20종, 스플릿 뷰어·목록·피드·필터·'봤어요'(localStorage `seen_<id>`) |
+| `scenes.js` / `app.js` | 자체 SVG/CSS 모션 장면 20종, 스플릿 뷰어·목록(폴드 드로어)·피드·필터·영상 칸 스와이프/휠 다음·이전(`stepStory`)·'봤어요'(localStorage `seen_<id>`) |
 | `latest.json` | AI 비서·피클용 최신 피드 — `site` · `updated_at` · `latest`(#014) · `films`(6편) |
 | `feed.xml` | RSS 2.0 — 필름 6편(`<enclosure>` MP4) + 아카이브 33장. `<head>`에 `rel="alternate"` 연결 |
 | `media/video/` | SIGNAL 필름 6편 — 1080p H.264 High + AAC, `+faststart` |
@@ -72,11 +76,14 @@ python3 -m http.server 8080 --directory work/doorinx-site
 LD_LIBRARY_PATH="<pwlibs>/usr/lib/x86_64-linux-gnu" python3 work/doorinx-build/verify_b.py   # B안 스킨 · 테마 토글
 LD_LIBRARY_PATH="<pwlibs>/usr/lib/x86_64-linux-gnu" python3 work/doorinx-build/verify_mobile_sticky.py  # 모바일 sticky 영상 고정 · 연속 피드
 LD_LIBRARY_PATH="<pwlibs>/usr/lib/x86_64-linux-gnu" python3 work/doorinx-build/verify_v2.py  # 후보 2 레이아웃 · 소리 저장
+LD_LIBRARY_PATH="<pwlibs>/usr/lib/x86_64-linux-gnu" python3 work/doorinx-build/verify_fold_v2.py  # 폴드5 펼침 v2 — 목록 숨김 · 좌 영상/우 설명 · 목록 드로어 · 영상 칸 스와이프/휠
+LD_LIBRARY_PATH="<pwlibs>/usr/lib/x86_64-linux-gnu" python3 work/doorinx-build/verify_mobile_scroll_video.py  # 모바일 스크롤·터치 중 영상 play/pause 0회 회귀
 ```
+→ `verify_fold_v2.py`(2026-12-27): `preview-fold-v2-landscape.png`(840×700) · `preview-fold-v2-drawer.png` · `preview-fold-v2-dark.png` · `preview-fold-v2-pc.png`(1280×860)와 `work/doorinx-build/verify-fold-v2-report.json`을 만듭니다. 확인 항목: `listpanel` display:none · viewer 100% · `.vw-grid` 2단(설명 독립 스크롤) · `소리 켜기`/`전체화면` `scrollWidth <= clientWidth` · 목록 드로어 열림/39장/칩 필터/카드 선택 시 자동 닫힘/Esc·스크림 닫힘 · 휠·터치 스와이프로 `#014↔#013` 전환과 450ms 쿨다운 · 설명 칸 스크롤 분리 · `ended` 자동 이동 없음(loop) · PC 3단 회귀 없음 · 폰 피드 유지 · 경계 폭 700~1440 가로 넘침 0 · 콘솔 에러 0 · 금지어 0건.
 → `verify_mobile_sticky.py`: `preview-mobile-sticky-1-top.png` · `preview-mobile-sticky-2-mid.png` · `preview-mobile-sticky-3-next.png` · `preview-mobile-sticky-4-light.png`(+ PC 회귀 `preview-mobile-sticky-pc-regression.png`)와 `work/doorinx-build/verify-mobile-sticky-report.json`(스크롤 위치별 sticky `top` 유지 · 영상+컨트롤 높이 48~55% · 설명 기본 펼침 · 단일 재생/전환/복귀 · 다음 버튼 점프 · 아카이브·다른 탭 정지 · 소리 저장값 · 화이트 테마 · 가로 넘침 0 · 콘솔 에러 0 · PC 1280×860 회귀)을 만듭니다.
 → `verify_b.py`: `preview-b-dark-desktop.png` · `preview-b-light-desktop.png` · `preview-b-dark-square.png` · `preview-b-dark-mobile.png` · `preview-b-light-mobile.png` (보너스: 1440 · 구독 모달 · 목록 하단 · 2탭 최종 `preview-final-2tab-desktop.png` · `preview-final-2tab-mobile.png`)와 `work/doorinx-build/verify-b-report.json`(테마 토큰 실제값 · `signal_theme` 저장/새로고침 유지 · `signal_sound_pref` 유지 · 콘솔/넘침/폰트 3종/금지어 검사 · 2탭·`#rwa` fallback)을 만듭니다.
 → `verify_v2.py`: `preview-v2-desktop.png` · `preview-v2-desktop-1440.png` · `preview-v2-desktop-square.png` · `preview-v2-mobile.png` 스크린샷과 `work/doorinx-build/verify-v2-report.json`(레이아웃 치수 · 소리 저장/복원 시나리오 · 콘솔/넘침/금지어 검사)을 만듭니다.
-(후보 1 검증 스크립트는 `verify_split.py` · `verify_extra.py` — 이제 `preview-split-*.png`는 후보 1 백업 폴더에 있습니다.)
+(후보 1 검증 스크립트는 `verify_split.py` · `verify_extra.py` — 이제 `preview-split-*.png`는 후보 1 백업 폴더에 있습니다. `verify_responsive.py`는 2026-12-27 오전의 폴드 58/42 2단 매거진 기준이라 `verify_fold_v2.py`로 대체됐습니다.)
 
 ## 영상 규격 (현재)
 | 파일 | 해상도 | 길이 | 크기 |
