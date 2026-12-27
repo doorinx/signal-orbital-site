@@ -6,12 +6,21 @@
     <atom:link href="https://doorinx.com/feed.xml" rel="self" type="application/rss+xml"/>
     <description>하루 60초, 세상 따라잡기. 매일 08:00 · 19:30, 최신 60초 필름 한 편씩 요약과 함께 전해요.</description>
     <language>ko</language>
-    <lastBuildDate>Sun, 27 Dec 2026 10:09:48 +0900</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 19:54:18 +0900</lastBuildDate>
     <image>
       <url>https://doorinx.com/media/og-cover.jpg</url>
       <title>요즘 세상 어디까지 왔지? — SIGNAL ORBITAL</title>
       <link>https://doorinx.com/</link>
     </image>
+    <item>
+      <title>[#015] AI 일꾼 100마리가 맨해튼을 건설하다!!</title>
+      <link>https://doorinx.com/#opus-manhattan-015</link>
+      <guid isPermaLink="true">https://doorinx.com/#opus-manhattan-015</guid>
+      <pubDate>Sun, 27 Dec 2026 08:30:00 +0900</pubDate>
+      <category>AI</category>
+      <description>&lt;p&gt;&lt;b&gt;Claude Opus 5.6 에이전트 100개 이상으로 맡은 업무를 하나씩 쪼개어 맨해튼을 건설했다! 하나는 나무만, 하나는 자전거 대여소만 파고들어 진짜처럼 구현 완료! AI답게 스스로 막히는 곳을 고쳐 빠르게 처리했다. 과연 AI로 어디까지 갈 것인가?!&lt;/b&gt;&lt;/p&gt;&lt;p&gt;작게 쪼개고 스스로 검수하면, AI 100마리가 도시 하나를 통째로 짓는다. 자동화 벤치마크는 27% → 63%(2.3배), 캐드 65.3% → 91.4%, 지능 지수 65(1위).&lt;/p&gt;&lt;p&gt;&lt;a href="https://doorinx.com/#opus-manhattan-015"&gt;전체 설명 보기 →&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;small&gt;출처 · Anthropic — 'Introducing Claude Opus 5.6 and Claude Sonnet 5.6' 공식 발표 (2026.12.21) · @anmoltukrel · @felixrieseberg · @RezAIT00 · @maxleiter X 원글 (2026.12.21) · 그림: @anmoltukrel 원본 영상 1.0초 프레임 960×540 · 영상: 60초 골드 HUD 필름(KO · 1080×1920 · 30fps · 60.000s · 재인코딩 2-pass 2200k)&lt;/small&gt;&lt;/p&gt;</description>
+      <enclosure url="https://doorinx.com/media/video/signal-015-opus-manhattan.mp4" length="17589245" type="video/mp4"/>
+    </item>
     <item>
       <title>[#014] 로봇 400대가 한 지붕 아래서, 같이 설거지를 배워요</title>
       <link>https://doorinx.com/#figure-loop-014</link>

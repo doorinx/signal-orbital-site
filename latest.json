@@ -7,21 +7,34 @@
     "rss_url": "https://doorinx.com/feed.xml",
     "subscribe_prompt": "매일 오전 8시와 저녁 7시 30분에 https://doorinx.com/latest.json 확인해서, 아직 안 보낸 최신 Signal Orbital 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘."
   },
-  "updated_at": "2026-12-27T10:09:48+09:00",
+  "updated_at": "2026-12-27T19:54:18+09:00",
   "latest": {
-    "id": "figure-loop-014",
-    "number": "#014",
-    "title": "로봇 400대가 한 지붕 아래서, 같이 설거지를 배워요",
+    "id": "opus-manhattan-015",
+    "number": "#015",
+    "title": "AI 일꾼 100마리가 맨해튼을 건설하다!!",
     "date": "2026-12-27",
-    "category": "우주·로봇",
-    "summary": "5분마다 400대 전부가 성공과 실패를 한곳에 올리고, 고친 모델을 무선으로 400대 전부에 다시 보내요",
+    "category": "AI",
+    "summary": "Claude Opus 5.6 에이전트 100개 이상으로 맡은 업무를 하나씩 쪼개어 맨해튼을 건설했다! 하나는 나무만, 하나는 자전거 대여소만 파고들어 진짜처럼 구현 완료! AI답게 스스로 막히는 곳을 고쳐 빠르게 처리했다. 과연 AI로 어디까지 갈 것인가?!",
     "duration_s": 60,
-    "video_url": "https://doorinx.com/media/video/signal-014-figure-loop.mp4",
-    "poster_url": "https://doorinx.com/media/poster/poster-014.jpg",
-    "page_url": "https://doorinx.com/#figure-loop-014",
-    "source": "Figure AI — 'Introducing The Loop' 공식 발표 (2026.12.22) · @Figure_robot 공식 영상 (2026.12.22) · 그림: KO 60초 영상 5.0초 프레임 상단 크롭 · 영상: 60초 요세 크림 종이 v2 루프(1800프레임 · 30fps · 720×1280 내장본)"
+    "video_url": "https://doorinx.com/media/video/signal-015-opus-manhattan.mp4",
+    "poster_url": "https://doorinx.com/media/poster/poster-015.jpg",
+    "page_url": "https://doorinx.com/#opus-manhattan-015",
+    "source": "Anthropic — 'Introducing Claude Opus 5.6 and Claude Sonnet 5.6' 공식 발표 (2026.12.21) · @anmoltukrel · @felixrieseberg · @RezAIT00 · @maxleiter X 원글 (2026.12.21) · 그림: @anmoltukrel 원본 영상 1.0초 프레임 960×540 · 영상: 60초 골드 HUD 필름(KO · 1080×1920 · 30fps · 60.000s · 재인코딩 2-pass 2200k)"
   },
   "films": [
+    {
+      "id": "opus-manhattan-015",
+      "number": "#015",
+      "title": "AI 일꾼 100마리가 맨해튼을 건설하다!!",
+      "date": "2026-12-27",
+      "category": "AI",
+      "summary": "Claude Opus 5.6 에이전트 100개 이상으로 맡은 업무를 하나씩 쪼개어 맨해튼을 건설했다! 하나는 나무만, 하나는 자전거 대여소만 파고들어 진짜처럼 구현 완료! AI답게 스스로 막히는 곳을 고쳐 빠르게 처리했다. 과연 AI로 어디까지 갈 것인가?!",
+      "duration_s": 60,
+      "video_url": "https://doorinx.com/media/video/signal-015-opus-manhattan.mp4",
+      "poster_url": "https://doorinx.com/media/poster/poster-015.jpg",
+      "page_url": "https://doorinx.com/#opus-manhattan-015",
+      "source": "Anthropic — 'Introducing Claude Opus 5.6 and Claude Sonnet 5.6' 공식 발표 (2026.12.21) · @anmoltukrel · @felixrieseberg · @RezAIT00 · @maxleiter X 원글 (2026.12.21) · 그림: @anmoltukrel 원본 영상 1.0초 프레임 960×540 · 영상: 60초 골드 HUD 필름(KO · 1080×1920 · 30fps · 60.000s · 재인코딩 2-pass 2200k)"
+    },
     {
       "id": "figure-loop-014",
       "number": "#014",
