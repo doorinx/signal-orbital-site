@@ -322,15 +322,15 @@ a{color:inherit}
   .vp{height:100%;min-height:0;padding:0 0 0 16px}
   .vw{height:100%;min-height:0}
   .vw-grid{display:grid;grid-template-columns:var(--fold-col-w, 40vw) minmax(0,1fr);gap:20px;height:100%;min-height:0}
-  /* 왼쪽 영상 칸 폭 — 세로 높이(100dvh - 150px)를 꽉 채우되 설명 칸을 위해 최대치 제한 */
-  .vw[data-kind="v"]{--fold-col-w:min(calc((100dvh - 150px) * 0.5625), 44vw)}
-  .vw[data-kind="sq"]{--fold-col-w:min(calc(100dvh - 150px), 40vw)}
-  .vw[data-kind="wide"]{--fold-col-w:min(calc((100dvh - 150px) * 1.7778), 42vw)}
-  .vw-media-col{padding:16px 0 14px;gap:8px}
+  /* 왼쪽 영상 칸 폭 — B안 최대 확대: 세로 높이(100dvh - 96px)를 꽉 채우고 상하 여백·버튼 최소화 */
+  .vw[data-kind="v"]{--fold-col-w:min(calc((100dvh - 96px) * 0.5625), 48vw)}
+  .vw[data-kind="sq"]{--fold-col-w:min(calc(100dvh - 110px), 44vw)}
+  .vw[data-kind="wide"]{--fold-col-w:min(calc((100dvh - 110px) * 1.7778), 46vw)}
+  .vw-media-col{padding:4px 0 3px;gap:0}
   .vw .vframe{width:100%}
   /* 소리 켜기 · 전체화면 — 글자가 절대 잘리지 않게: 내용보다 좁아지지 않는 flex(min-width:max-content), 자리가 모자라면 줄바꿈 */
-  .vw .v-ctrl{display:flex;flex-wrap:wrap;gap:8px;width:100%}
-  .vw .v-ctrl .abtn{flex:1 1 auto;min-width:max-content;height:40px;padding:0 12px;font-size:13px;white-space:nowrap}
+  .vw .v-ctrl{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:0}
+  .vw .v-ctrl .abtn{flex:1 1 auto;min-width:max-content;height:28px;padding:0 10px;font-size:12px;gap:6px;white-space:nowrap}
   .vw-desc-col{padding:18px 22px 28px 0}
   .vw-desc-col .d-head h1{font-size:clamp(24px, 3.2vw, 31px)}
   .vw-desc-col .core{font-size:19px}
