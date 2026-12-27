@@ -145,7 +145,7 @@
       ICON_FS + '<span data-fs-label>전체화면</span></button>';
   }
   function hintHTML() {
-    return '<span class="snd-hint" data-snd-hint hidden>탭하면 소리 켜짐</span>';
+    return '<span class="snd-hint" data-snd-hint hidden>‘소리 켜기’ 버튼을 누르면 들려요</span>';
   }
   function dbBadges(parts) {
     return '<div class="d-badges">' + parts.map(function (p) {
@@ -523,10 +523,30 @@
     syncSoundUI();
   }
 
-  /* 저장값대로 재생 — 'on'이면 소리 켠 채 재생 시도, 브라우저가 막으면 조용히 음소거로 재생하고 '탭하면 소리 켜짐' 힌트 */
+  /* 우리 코드가 멈춘 것('_codePause')과 사용자가 직접 멈춘 것('_userPaused')을 구분한다 —
+     스크롤·리사이즈로 우리가 pause()를 부를 때는 '_codePause'를 세워 두어 사용자 일시정지로 새지 않게 한다 */
+  function pauseByCode(v) {
+    if (!v || v.paused) { return; }
+    v._codePause = true;
+    try { v.pause(); } catch (e) { v._codePause = false; }
+  }
+  function bindVideoState(v) {
+    if (!v || v._stateBound) { return; }
+    v._stateBound = true;
+    v.addEventListener('volumechange', function () { onVolumeChange(v); });
+    v.addEventListener('play', function () { v._userPaused = false; syncSoundUI(); });
+    v.addEventListener('pause', function () {
+      if (v._codePause) { v._codePause = false; return; }   // 스크롤 전환·탭 전환 등 우리가 멈춘 것
+      v._userPaused = true;                                  // 컨트롤로 사용자가 직접 일시정지 → 스크롤해도 강제 재생하지 않는다
+      syncSoundUI();
+    });
+  }
+
+  /* 저장값대로 재생 — 'on'이면 소리 켠 채 재생 시도, 브라우저가 막으면 조용히 음소거로 재생하고 '소리 켜기' 힌트 */
   function playWithPref(v) {
     if (!v || reducedMotion()) { return; }
-    var wantSound = soundPref() === 'on';
+    if (!v.paused) { syncSoundUI(); return; }   // 이미 재생 중이면 muted·play()를 절대 다시 건드리지 않는다
+    var wantSound = soundPref() === 'on' && !v._muteBlocked;
     if (v.muted === wantSound) { setMutedByCode(v, !wantSound); }
     var p;
     try { p = v.play(); } catch (e) { syncSoundUI(); return; }
@@ -535,22 +555,27 @@
         if (!wantSound) { syncSoundUI(); return; }
         if (err && err.name && err.name !== 'NotAllowedError' && err.name !== 'NotSupportedError') { syncSoundUI(); return; }
         if (!v.muted) {
+          v._muteBlocked = true;   // 사용자 제스처 없이 소리 켜기는 브라우저가 막는다 — 다음부터는 음소거로 바로 재생
           setMutedByCode(v, true);
           syncSoundUI();
-          try { var p2 = v.play(); if (p2 && p2.catch) { p2.catch(function () {}); } } catch (e2) {}
+          if (v.paused) { try { var p2 = v.play(); if (p2 && p2.catch) { p2.catch(function () {}); } } catch (e2) {} }
         }
       });
     }
     syncSoundUI();
   }
 
-  /* 화면 어디든 첫 클릭/탭 → 저장값이 'on'일 때만 소리를 켠다. 'off'로 저장된 뒤에는 절대 자동으로 다시 켜지 않는다 */
-  function unlockSound() {
+  /* PC(마우스 클릭)에서만: 화면 클릭 → 저장값이 'on'일 때 막혀 있던 소리를 켠다.
+     모바일 터치(pointerType 'touch')에서는 절대 실행하지 않는다 — 스크롤 터치마다 muted를 건드리면 영상이 멈췄다 재생됐다 했다.
+     모바일 소리는 명시적인 ‘소리 켜기’ 버튼으로만 켠다. */
+  function unlockSoundOnMouse(ev) {
+    if (!ev || ev.pointerType === 'touch' || !mqDesktop().matches) { return; }
     if (soundPref() !== 'on') { return; }
-    var v = currentVideo();
+    var v = activeVideo();
     if (!v || !v.muted) { return; }
+    v._muteBlocked = false;
     setMutedByCode(v, false);
-    if (v.paused) { try { var p = v.play(); if (p && p.catch) { p.catch(function () {}); } } catch (e) {} }
+    if (v.paused && !v._userPaused) { try { var p = v.play(); if (p && p.catch) { p.catch(function () {}); } } catch (e) {} }
     syncSoundUI();
   }
 
@@ -593,13 +618,13 @@
     var c = CARD_BY[id];
     if (!c) { return; }
     var prev = activeVideo();
-    if (prev) { try { prev.pause(); } catch (e) {} }
+    pauseByCode(prev);
     state.open2026 = id;
     vp2026.innerHTML = vw2026HTML(c);
     markOpen(lp2026, id);
     var v = activeVideo();
     if (v) {
-      v.addEventListener('volumechange', function () { onVolumeChange(v); });
+      bindVideoState(v);
       if (state.tab === 't2026') { playWithPref(v); } else { syncSoundUI(); }
     } else {
       syncSoundUI();
@@ -678,9 +703,8 @@
       if (mqDesktop().matches) { playWithPref(activeVideo()); }
       updateMobilePlayback();
     } else {
-      var v = activeVideo();
-      if (v && !v.paused) { try { v.pause(); } catch (e) {} }
-      pauseFeedVideos();
+      pauseByCode(activeVideo());
+      stopMobilePlayback();
     }
     if (mqDesktop().matches) { resetViewerScroll(); listpanel.scrollTop = 0; }
     else { try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); } }
@@ -690,25 +714,40 @@
   var topbarEl = document.querySelector('.topbar');
   var mfTopbarH = 0;
   function measureMobileTopbar() {
-    if (!topbarEl) { return mfTopbarH || 84; }
+    if (!topbarEl) { return false; }
     var h = Math.round(topbarEl.getBoundingClientRect().height * 100) / 100;
     if (h > 0 && Math.abs(h - mfTopbarH) > 0.01) {
       mfTopbarH = h;
       document.documentElement.style.setProperty('--mobile-topbar-h', h + 'px');
-      if (io) { initMobileIO(); }   // 관찰 영역(rootMargin)을 바 높이에 맞춰 갱신
+      // 관찰 영역(rootMargin)을 바 높이에 맞춰 갱신 — 반올림한 고정선이 그대로면 다시 만들지 않는다
+      if (io && Math.round(mfTopbarH) !== ioLine) { initMobileIO(); }
+      return true;
     }
-    return mfTopbarH || 84;
+    return false;
   }
 
   /* ══════════════ 모바일 피드 — 상단 고정(sticky) 영상 1개만 자동재생 ══════════════ */
   var io = null;
+  var ioLine = -1;
   var ioRaf = 0;
   function pauseFeedVideos() {
-    Array.prototype.forEach.call(feed.querySelectorAll('video'), function (v) { if (!v.paused) { try { v.pause(); } catch (e) {} } });
+    Array.prototype.forEach.call(feed.querySelectorAll('video'), function (v) { pauseByCode(v); });
   }
   function mediaStickyOf(mf) { return mf.querySelector('.mf-media-sticky') || mf.querySelector('.mf-player'); }
-  function updateMobilePlayback() {
-    if (mqDesktop().matches || state.tab !== 't2026' || reducedMotion()) { pauseFeedVideos(); bestMobileVideo = null; syncSoundUI(); return; }
+  function paintActiveMf(v) {
+    Array.prototype.forEach.call(feed.querySelectorAll('.mf'), function (mf) {
+      var on = !!v && mf.contains(v);
+      if (mf.classList.contains('is-active') !== on) { mf.classList.toggle('is-active', on); }
+    });
+  }
+  /* 어떤 이유로든 피드 재생을 멈춘다 — 다음 updateMobilePlayback에서 다시 고르도록 active를 비운다 */
+  function stopMobilePlayback() {
+    pauseFeedVideos();
+    if (bestMobileVideo) { bestMobileVideo = null; paintActiveMf(null); }
+    syncSoundUI();
+  }
+  /* 상단 고정선(topbar 바로 아래)에 가장 가깝게 걸린 영상 하나를 고른다 (히스테리시스 24px로 경계 깜박임 방지) */
+  function pickMobileVideo() {
     var line = mfTopbarH || 84;
     var vh = window.innerHeight || document.documentElement.clientHeight;
     var best = null, bestD = Infinity;
@@ -719,25 +758,31 @@
       if (!st || !v) { return; }
       var r = st.getBoundingClientRect();
       if (r.height <= 0 || r.bottom <= line + 1 || r.top >= vh) { return; }   // 화면 밖
-      // 상단 고정선(topbar 바로 아래)에 가장 가깝게 걸린 블록 — 같은 거리면 DOM에서 뒤(다음 편)
       var d = Math.abs(r.top - line);
       if (d <= bestD) { bestD = d; best = v; }
     });
-    // 히스테리시스: 지금 재생 중인 영상이 아직 화면에 보이고 고정선에서 24px 안쪽 차이면 유지 (경계에서 깜박임 방지)
     var cur = bestMobileVideo;
     if (cur && best && cur !== best && cur.closest) {
       var curMf = cur.closest('.mf');
       var cr = curMf ? mediaStickyOf(curMf).getBoundingClientRect() : null;
       if (cr && cr.height > 0 && cr.bottom > line + 1 && cr.top < vh && Math.abs(cr.top - line) <= bestD + 24) { best = cur; }
     }
+    return best;
+  }
+  function updateMobilePlayback() {
+    if (mqDesktop().matches || state.tab !== 't2026' || reducedMotion()) { stopMobilePlayback(); return; }
+    var prev = bestMobileVideo;
+    var best = pickMobileVideo();
+    if (best === prev) { return; }   // 같은 편이면 아무것도 하지 않는다 — 스크롤·리사이즈마다 play()/pause() 금지
     Array.prototype.forEach.call(feed.querySelectorAll('video'), function (v) {
-      if (v !== best && !v.paused) { try { v.pause(); } catch (e) {} }
+      if (v !== best) { pauseByCode(v); }
     });
     bestMobileVideo = best || null;
-    Array.prototype.forEach.call(feed.querySelectorAll('.mf'), function (mf) {
-      mf.classList.toggle('is-active', !!best && mf.contains(best));
-    });
-    if (best && best.paused) { playWithPref(best); }
+    paintActiveMf(best);
+    if (best) {
+      best._userPaused = false;   // 다른 편으로 넘어올 때만 일시정지 상태를 초기화한다
+      if (best.paused) { playWithPref(best); }
+    }
     syncSoundUI();
   }
   function onFeedScroll() {
@@ -751,17 +796,14 @@
     if (!('IntersectionObserver' in window)) { return; }
     if (io) { try { io.disconnect(); } catch (e) {} }
     var line = Math.round(mfTopbarH || 84);
+    ioLine = line;
     // 관찰 영역 = 상단 바 아래부터 화면 끝 — sticky 영상이 고정선에 닿는 순간을 놓치지 않게 촘촘한 threshold
     io = new IntersectionObserver(function () { updateMobilePlayback(); }, {
       root: null, rootMargin: '-' + line + 'px 0px 0px 0px',
       threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]
     });
     Array.prototype.forEach.call(feed.querySelectorAll('.mf'), function (mf) {
-      var v = mf.querySelector('video');
-      if (v && !v._vcBound) {
-        v._vcBound = true;
-        v.addEventListener('volumechange', function () { onVolumeChange(v); });
-      }
+      bindVideoState(mf.querySelector('video'));
       var st = mediaStickyOf(mf);
       if (st) { io.observe(st); }
     });
@@ -894,15 +936,19 @@
       var turnOn = v.muted;
       setMutedByCode(v, !turnOn);
       saveSoundPref(turnOn ? 'on' : 'off');
-      if (turnOn && v.paused) { try { var p = v.play(); if (p && p.catch) { p.catch(function () {}); } } catch (e) {} }
+      if (turnOn) {
+        // 명시적 ‘소리 켜기’ 버튼 = 사용자 제스처 — 이제 모든 영상이 소리와 함께 재생될 수 있다
+        Array.prototype.forEach.call(document.querySelectorAll('video'), function (x) { x._muteBlocked = false; });
+        if (v.paused) { try { var p = v.play(); if (p && p.catch) { p.catch(function () {}); } } catch (e) {} }
+      }
       syncSoundUI();
     });
 
-    /* 화면 어디든 첫 클릭/탭 — 저장값이 'on'일 때만 막혀 있던 소리를 켠다 ('off'로 저장돼 있으면 가만히 둔다) */
+    /* PC 마우스 클릭 → 막혀 있던 소리 켜기 (터치·모바일에서는 실행하지 않는다) */
     document.addEventListener('pointerdown', function (ev) {
       var t = ev.target;
       if (t && t.closest && t.closest('[data-sound]')) { return; }
-      unlockSound();
+      unlockSoundOnMouse(ev);
     }, true);
 
     /* 모바일 피드 — 다음 영상 점프 · 전체화면 · 아코디언 */
@@ -963,15 +1009,19 @@
     /* PC ↔ 모바일 전환 */
     var mq = mqDesktop();
     var onMq = function (e) {
-      if (e.matches) { pauseFeedVideos(); bestMobileVideo = null; if (state.tab === 't2026') { playWithPref(activeVideo()); } }
-      else { var v = activeVideo(); if (v && !v.paused) { try { v.pause(); } catch (er) {} } updateMobilePlayback(); }
+      if (e.matches) { stopMobilePlayback(); if (state.tab === 't2026') { playWithPref(activeVideo()); } }
+      else { pauseByCode(activeVideo()); updateMobilePlayback(); }
       syncSoundUI();
     };
     if (mq.addEventListener) { mq.addEventListener('change', onMq); } else if (mq.addListener) { mq.addListener(onMq); }
 
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) { pauseFeedVideos(); }
-      else if (!mqDesktop().matches) { updateMobilePlayback(); }
+      else if (!mqDesktop().matches) {
+        var av = bestMobileVideo;
+        if (av && av.paused && !av._userPaused) { playWithPref(av); }   // 사용자가 직접 멈춘 영상은 돌아와도 그대로 둔다
+        else { updateMobilePlayback(); }
+      }
     });
   }
 
@@ -1004,7 +1054,15 @@
     measureMobileTopbar();
     initMobileIO();
     window.addEventListener('scroll', onFeedScroll, { passive: true });
-    window.addEventListener('resize', function () { measureMobileTopbar(); updateMobilePlayback(); });
+    /* Android Chrome 주소창 쇼·숨김은 높이만 바꾸며 resize를 띄운다 — 높이만 바뀌면 재생 상태를 건드리지 않는다 */
+    var lastWinW = window.innerWidth, lastWinH = window.innerHeight;
+    window.addEventListener('resize', function () {
+      var w = window.innerWidth, h = window.innerHeight;
+      var wChanged = w !== lastWinW, hChanged = h !== lastWinH;
+      lastWinW = w; lastWinH = h;
+      var tbChanged = measureMobileTopbar();
+      if (wChanged || tbChanged || !hChanged) { updateMobilePlayback(); }
+    });
     if ('ResizeObserver' in window && topbarEl) {
       new ResizeObserver(function () { measureMobileTopbar(); }).observe(topbarEl);
     }
