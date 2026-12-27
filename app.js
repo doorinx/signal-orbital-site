@@ -857,8 +857,8 @@
   }
 
   /* ══════════════ 테마 토글 (딥 블랙 ↔ 화이트 시네마 · localStorage signal_theme) ══════════════ */
-  var THEME_KEY = 'signal_theme';   // 'dark' (기본) | 'light'
-  function themeNow() { return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
+  var THEME_KEY = 'signal_theme';   // 'light' (기본) | 'dark'
+  function themeNow() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
   function paintThemeUI() {
     var light = themeNow() === 'light';
     Array.prototype.forEach.call(document.querySelectorAll('[data-theme-toggle]'), function (b) {
@@ -870,7 +870,7 @@
     if (mc) { mc.setAttribute('content', light ? '#FFFFFF' : '#0A0A0A'); }
   }
   function applyTheme(t, save) {
-    t = t === 'light' ? 'light' : 'dark';
+    t = t === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', t);
     if (save) { lsSet(THEME_KEY, t); }
     paintThemeUI();
