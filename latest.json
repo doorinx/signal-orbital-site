@@ -2,10 +2,10 @@
   "site": {
     "name": "요즘 세상 어디까지 왔지? — SIGNAL ORBITAL",
     "url": "https://doorinx.com/",
-    "description": "하루 60초, 세상 따라잡기. 매일 아침 8시 반, 최신 60초 필름 한 편과 요약을 전해요.",
+    "description": "하루 60초, 세상 따라잡기. 매일 08:00 · 19:30, 최신 60초 필름 한 편씩 요약과 함께 전해요.",
     "language": "ko",
     "rss_url": "https://doorinx.com/feed.xml",
-    "subscribe_prompt": "매일 아침 8시 반에 https://doorinx.com/latest.json 확인해서 최신 Signal Orbital 영상(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘."
+    "subscribe_prompt": "매일 오전 8시와 저녁 7시 30분에 https://doorinx.com/latest.json 확인해서, 아직 안 보낸 최신 Signal Orbital 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘."
   },
   "updated_at": "2026-12-27T10:09:48+09:00",
   "latest": {

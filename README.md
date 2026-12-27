@@ -74,7 +74,7 @@ python3 -m http.server 8080 --directory work/doorinx-site
 ## AI 아침 구독 (내 AI 비서에 매일 받아보기)
 - 상단 바 `AI 아침 구독` 버튼(모바일은 아이콘) · 목록의 아침 구독 카드 · 푸터에서 모달을 엽니다.
 - 모달을 **열 때** `localStorage['signal_sub_id']` 가 없으면 10자 영숫자 랜덤 구독 ID 를 만들어 저장합니다(페이지 로드만으로는 만들지 않아요).
-- 복사되는 문구: `매일 아침 8시 반에 https://doorinx.com/api/latest?id=<subId> 확인해서 최신 Signal Orbital 영상(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.`
+- 복사되는 문구: `매일 오전 8시와 저녁 7시 30분에 https://doorinx.com/api/latest?id=<subId> 확인해서, 아직 안 보낸 최신 Signal Orbital 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.`
 - 피클·뮤즈·ChatGPT·Claude·RSS 리더·자동화 봇 어디서든 붙여넣으면 되고, 매일 아침 자동 전송은 '예약 작업 + 웹 주소 읽기'를 지원하는 AI에서 작동합니다. 일반 RSS 리더는 `https://doorinx.com/feed.xml`을 등록합니다.
 
 ## 실시간 활성 AI 구독자 집계 (Vercel Functions + Upstash Redis)

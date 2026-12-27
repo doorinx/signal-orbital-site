@@ -355,8 +355,8 @@
   }
   function subCardHTML() {
     return '<div class="sub-card">' +
-      '<span class="sc-k">MORNING SUBSCRIPTION · 08:30</span>' +
-      '<b>매일 아침 8시 반, 내 AI 비서가 이 필름을 가져가게</b>' +
+      '<span class="sc-k">AI SUBSCRIPTION · 08:00 &amp; 19:30</span>' +
+      '<b>매일 08:00 · 19:30, 내 AI 비서가 한 편씩 가져가게</b>' +
       '<p>문구 하나만 붙여넣으면 최신 영상·요약을 아침마다 받아요. 피클·ChatGPT·Claude·RSS 리더·자동화 봇 어디서든.</p>' +
       '<div class="sc-row">' +
         '<button class="sc-btn" type="button" data-sub-open>내 AI 비서에 매일 받아보기</button>' +
@@ -967,9 +967,9 @@
     }
     if (sent) { ssSet(PV_SENT_KEY, '1'); }
   }
-  var SUB_TEXT = '매일 아침 8시 반에 https://doorinx.com/api/latest 확인해서 최신 Signal Orbital 영상(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
+  var SUB_TEXT = '매일 오전 8시와 저녁 7시 30분에 https://doorinx.com/api/latest 확인해서, 아직 안 보낸 최신 Signal Orbital 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
   function subTextFor(id) {
-    return '매일 아침 8시 반에 https://doorinx.com/api/latest?id=' + id + ' 확인해서 최신 Signal Orbital 영상(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
+    return '매일 오전 8시와 저녁 7시 30분에 https://doorinx.com/api/latest?id=' + id + ' 확인해서, 아직 안 보낸 최신 Signal Orbital 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
   }
   function paintSubText() {
     var el = $('subText');
