@@ -59,6 +59,7 @@
     <button class="sub-btn" type="button" data-sub-open aria-haspopup="dialog" aria-label="내 AI 비서에 매일 받아보기 — 아침 구독">
       <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>AI 아침 구독</span>
+      <span class="sub-n" id="subBtnCount" hidden></span>
     </button>
 
     <!-- 폴드 펼침·태블릿(700~1099px)에서만 보이는 목록 드로어 열기 버튼 -->
@@ -121,21 +122,22 @@
   <p class="sub-lead">매일 아침 8시 반, 내 AI 비서가 <b>doorinx.com</b>의 최신 필름을 확인해 요약과 링크로 전해줘요. <b>피클·뮤즈·ChatGPT·Claude·RSS 리더·자동화 봇 어디서든 붙여넣으면 됩니다.</b></p>
   <ol class="sub-steps">
     <li><b>아래 문구를 복사합니다</b><span>버튼을 누르면 자동으로 복사돼요.</span></li>
-    <li><b>쓰는 AI(피클·뮤즈·ChatGPT 등) 대화창에 붙여넣고 전송하면 끝!</b><span>문구에는 아침 8시 반 · latest.json 주소가 들어 있어요.</span></li>
+    <li><b>쓰는 AI(피클·뮤즈·ChatGPT 등) 대화창에 붙여넣고 전송하면 끝!</b><span>문구에는 아침 8시 반 · 내 전용 구독 주소(api/latest?id=…)가 들어 있어요.</span></li>
     <li class="cond"><b>※ 매일 아침 자동 전송은 ‘예약 작업 + 웹 주소 읽기’를 지원하는 AI에서 작동합니다.</b><span>일반 RSS 리더는 <b>feed.xml</b> 주소를 등록하세요.</span></li>
   </ol>
   <div class="sub-code">
-    <p id="subText">매일 아침 8시 반에 https://doorinx.com/latest.json 확인해서 최신 Signal Orbital 영상(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘.</p>
+    <p id="subText">매일 아침 8시 반에 https://doorinx.com/api/latest 확인해서 최신 Signal Orbital 영상(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.</p>
   </div>
   <button class="sub-copy" id="subCopy" type="button">
     <span class="ic" aria-hidden="true">⧉</span><span class="lbl">이 문구 복사하기</span>
   </button>
+  <p class="sub-live" id="subLive" aria-live="polite" data-state="off">집계 서버 연결 후 실시간 활성 AI 수가 표시됩니다</p>
   <p class="sub-links">
     <span>데이터로 직접 구독하기</span>
     <a href="latest.json" target="_blank" rel="noopener">latest.json</a>
     <a href="feed.xml" target="_blank" rel="noopener">RSS (feed.xml)</a>
   </p>
-  <p class="sub-note">· AI 비서가 <b>latest.json</b>을 읽으면 최신 영상 번호·제목·요약·영상 파일 주소를 최신 상태로 받아가요. · RSS 리더나 자동화 봇은 <b>feed.xml</b>을 그대로 구독해도 돼요.</p>
+  <p class="sub-note">· AI 비서가 <b>api/latest?id=…</b>(또는 <b>latest.json</b>)을 읽으면 최신 영상 번호·제목·요약·영상 파일 주소를 최신 상태로 받아가요. · 읽어간 AI 수는 익명 구독 ID로만 세요 — IP·개인정보는 저장하지 않아요. · RSS 리더나 자동화 봇은 <b>feed.xml</b>을 그대로 구독해도 돼요.</p>
 </section>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

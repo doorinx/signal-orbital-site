@@ -879,9 +879,11 @@
   function openSub(opener) {
     subOpener = opener || document.activeElement;
     if (!subModal) { return; }
+    paintSubText();
     subModal.removeAttribute('hidden');
     if (subScrim) { subScrim.removeAttribute('hidden'); }
     window.setTimeout(function () { var b = $('subCopy'); if (b) { b.focus(); } }, 40);
+    loadSubStats();
   }
   function closeSub() {
     if (!subModal || subModal.hasAttribute('hidden')) { return; }
@@ -896,8 +898,101 @@
     if (toastTimer) { window.clearTimeout(toastTimer); }
     toastTimer = window.setTimeout(function () { toast.setAttribute('hidden', ''); }, 2600);
   }
-  var SUB_TEXT = '매일 아침 8시 반에 https://doorinx.com/latest.json 확인해서 최신 Signal Orbital 영상(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘.';
+  /* ── 실시간 활성 AI 구독자 집계 (Vercel Functions + Upstash Redis) ──
+     · 구독 ID: 모달을 열 때 localStorage['signal_sub_id'] 가 없으면 10자 영숫자 랜덤 ID 를 만들어 저장.
+     · 복사되는 지시문의 주소는 https://doorinx.com/api/latest?id=<subId> — 구독자 AI 가 이 주소를 읽을 때마다
+       서버가 "이 id 가 최근 7일 안에 읽어갔다"만 익명으로 기록한다(개인정보 0).
+     · /api/stats 가 { configured, active_ai_7d, copy_clicks } 를 돌려주면 숫자를 보여 주고,
+       configured:false(미연결)면 숫자를 절대 지어내지 않고 헤더는 그대로, 모달엔 조용한 안내만 둔다. */
+  var SUB_ID_KEY = 'signal_sub_id';
+  var SUB_ID_RE = /^[a-zA-Z0-9_-]{6,32}$/;
+  var subStats = null;      // null = 아직 응답 없음 · { configured, active_ai_7d, copy_clicks }
+  var subStatsAt = 0;
+  var SUB_STATS_TTL = 20000;
+  function subId() {
+    var cur = lsGet(SUB_ID_KEY);
+    if (cur && SUB_ID_RE.test(cur)) { return cur; }
+    var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', out = '';
+    try {
+      if (window.crypto && window.crypto.getRandomValues) {
+        var buf = new Uint8Array(10);
+        window.crypto.getRandomValues(buf);
+        for (var i = 0; i < 10; i++) { out += chars.charAt(buf[i] % chars.length); }
+      }
+    } catch (e) { out = ''; }
+    while (out.length < 10) { out += chars.charAt(Math.floor(Math.random() * chars.length)); }
+    out = out.slice(0, 10);
+    lsSet(SUB_ID_KEY, out);
+    return out;
+  }
+  var SUB_TEXT = '매일 아침 8시 반에 https://doorinx.com/api/latest 확인해서 최신 Signal Orbital 영상(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
+  function subTextFor(id) {
+    return '매일 아침 8시 반에 https://doorinx.com/api/latest?id=' + id + ' 확인해서 최신 Signal Orbital 영상(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
+  }
+  function paintSubText() {
+    var el = $('subText');
+    if (el) { el.textContent = subTextFor(subId()); }
+  }
+  function paintSubStats() {
+    var on = !!(subStats && subStats.configured === true && typeof subStats.active_ai_7d === 'number');
+    var n = on ? subStats.active_ai_7d : 0;
+    var cnt = $('subBtnCount');
+    if (cnt) {
+      if (on && n >= 1) { cnt.textContent = String(n); cnt.removeAttribute('hidden'); }
+      else { cnt.textContent = ''; cnt.setAttribute('hidden', ''); }
+    }
+    var btn = document.querySelector('.sub-btn');
+    if (btn) {
+      btn.setAttribute('aria-label', on && n >= 1
+        ? '내 AI 비서에 매일 받아보기 — 아침 구독 (최근 7일 활성 AI ' + n + ')'
+        : '내 AI 비서에 매일 받아보기 — 아침 구독');
+    }
+    var live = $('subLive');
+    if (live) {
+      if (on) {
+        live.innerHTML = '활성 AI <b>' + n + '</b> <em>· 최근 7일</em>';
+        live.setAttribute('data-state', 'on');
+      } else {
+        live.textContent = '집계 서버 연결 후 실시간 활성 AI 수가 표시됩니다';
+        live.setAttribute('data-state', 'off');
+      }
+    }
+  }
+  function loadSubStats(force) {
+    var now = new Date().getTime();
+    if (!force && subStats && now - subStatsAt < SUB_STATS_TTL) { paintSubStats(); return; }
+    subStatsAt = now;
+    if (typeof window.fetch !== 'function') { paintSubStats(); return; }
+    window.fetch('/api/stats', { headers: { Accept: 'application/json' }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        subStats = (d && d.configured === true && typeof d.active_ai_7d === 'number')
+          ? d : { configured: false, active_ai_7d: null, copy_clicks: null };
+        paintSubStats();
+      })
+      .catch(function () {
+        subStats = { configured: false, active_ai_7d: null, copy_clicks: null };
+        paintSubStats();
+      });
+  }
+  function trackCopyClick() {
+    var body = JSON.stringify({ type: 'copy_subscribe' });
+    try {
+      if (navigator.sendBeacon) {
+        var blob = new Blob([body], { type: 'application/json' });
+        if (navigator.sendBeacon('/api/event', blob)) { return; }
+      }
+    } catch (e) { /* 아래 fetch 로 */ }
+    try {
+      if (typeof window.fetch === 'function') {
+        window.fetch('/api/event', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true
+        }).catch(function () {});
+      }
+    } catch (e) { /* 조용히 무시 */ }
+  }
   function copySubText() {
+    trackCopyClick();
     var txt = ($('subText') && $('subText').textContent) || SUB_TEXT;
     function done() { showToast('복사했어요 — AI 비서 채팅창에 붙여넣어 보세요'); var lbl = document.querySelector('#subCopy .lbl'); if (lbl) { lbl.textContent = '복사됐어요 ✓'; window.setTimeout(function () { lbl.textContent = '이 문구 복사하기'; }, 2200); } }
     function fallback() {
@@ -1154,6 +1249,7 @@
     paintProgress();
     syncSoundUI();
     paintThemeUI();
+    loadSubStats();   /* 실시간 활성 AI 구독자 수 — 페이지 로드 시 한 번, 모달을 열 때마다(20초 스로틀) 새로 */
 
     measureMobileTopbar();
     initMobileIO();
@@ -1206,6 +1302,7 @@
     applyFilter: applyFilterDesktop, applyFilterMobile: applyFilterMobile,
     toggleMc: toggleMc, soundPref: soundPref, syncSoundUI: syncSoundUI,
     theme: applyTheme, toggleTheme: toggleTheme, themeNow: themeNow,
-    stepStory: stepStory, setDrawer: setDrawer, drawerOpen: drawerOpen
+    stepStory: stepStory, setDrawer: setDrawer, drawerOpen: drawerOpen,
+    subId: subId, subStats: function () { return subStats; }, loadSubStats: loadSubStats, paintSubText: paintSubText
   };
 })();
