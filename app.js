@@ -1,7 +1,8 @@
 /* ════════════════════════════════════════════════════════════════════════
    요즘 세상 어디까지 왔지? × SIGNAL ORBITAL — 화면 만들기 (좌우 스플릿 매거진 + 모바일 피드)
-   · PC(≥960px): 상단 한 줄 타이틀 바 · 왼쪽 뷰어(영상 + 스크롤 설명) · 오른쪽 큰 목록 패널
-   · 모바일(<960px): 최신 필름 #014 → #009 피드 → 아카이브 33장(아코디언)
+   · 3단 반응형 — PC(≥1100px): 상단 한 줄 타이틀 바 · 왼쪽 뷰어(영상 고정 + 옆 독립 스크롤 설명) · 오른쪽 큰 목록 패널
+   · 폴드 펼침·태블릿(700~1099px): 같은 스플릿을 쓰되 왼쪽 칸은 영상 → 컨트롤 → 설명 한 줄기 세로 스크롤 · 오른쪽 목록 42%
+   · 폰(<700px): 최신 필름 #014 → #009 피드 → 아카이브 33장(아코디언)
    · 데이터: CARDS(2026 변화 39 = 필름 6 + 아카이브 33) · T1(18)
    · '봤어요' 는 카드별 localStorage(seen_<id>), 탭은 sessionStorage(witw_tab)
    ════════════════════════════════════════════════════════════════════════ */
@@ -16,7 +17,8 @@
   function ariaDate(d) { var p = String(d).split('-'); return p[0] + '년 ' + parseInt(p[1], 10) + '월 ' + parseInt(p[2], 10) + '일'; }
   function sceneHTML(key) { var fn = ART[key] || ART.fallback; return '<div class="art" data-art="' + key + '" aria-hidden="true">' + fn() + '</div>'; }
   function reducedMotion() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
-  function mqDesktop() { return window.matchMedia('(min-width:960px)'); }
+  /* 스플릿(데스크톱 뷰어 + 오른쪽 목록) 모드 = 700px 이상(폴드 펼침·태블릿·PC). 그 아래(<700px)는 피드형 */
+  function mqDesktop() { return window.matchMedia('(min-width:700px)'); }
 
   /* ── localStorage / sessionStorage helpers ── */
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
@@ -581,6 +583,7 @@
 
   function resetViewerScroll() {
     Array.prototype.forEach.call(viewer.querySelectorAll('.vw-desc-col, .vp'), function (el) { el.scrollTop = 0; });
+    viewer.scrollTop = 0;   // 폴드(700~1099px)에서는 왼쪽 칸(.viewer) 자체가 세로 스크롤 통 — 카드를 열면 맨 위(영상)부터
   }
 
   function syncFs() {
