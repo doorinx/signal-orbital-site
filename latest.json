@@ -1,0 +1,104 @@
+{
+  "site": {
+    "name": "요즘 세상 어디까지 왔지? — SIGNAL ORBITAL",
+    "url": "https://doorinx.com/",
+    "description": "하루 60초, 세상 따라잡기. 매일 아침 8시 반, 최신 60초 필름 한 편과 요약을 전해요.",
+    "language": "ko",
+    "rss_url": "https://doorinx.com/feed.xml",
+    "subscribe_prompt": "매일 아침 8시 반에 https://doorinx.com/latest.json 확인해서 최신 Signal Orbital 영상(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘."
+  },
+  "updated_at": "2026-12-27T10:09:48+09:00",
+  "latest": {
+    "id": "figure-loop-014",
+    "number": "#014",
+    "title": "로봇 400대가 한 지붕 아래서, 같이 설거지를 배워요",
+    "date": "2026-12-27",
+    "category": "우주·로봇",
+    "summary": "5분마다 400대 전부가 성공과 실패를 한곳에 올리고, 고친 모델을 무선으로 400대 전부에 다시 보내요",
+    "duration_s": 60,
+    "video_url": "https://doorinx.com/media/video/signal-014-figure-loop.mp4",
+    "poster_url": "https://doorinx.com/media/poster/poster-014.jpg",
+    "page_url": "https://doorinx.com/#figure-loop-014",
+    "source": "Figure AI — 'Introducing The Loop' 공식 발표 (2026.12.22) · @Figure_robot 공식 영상 (2026.12.22) · 그림: KO 60초 영상 5.0초 프레임 상단 크롭 · 영상: 60초 요세 크림 종이 v2 루프(1800프레임 · 30fps · 720×1280 내장본)"
+  },
+  "films": [
+    {
+      "id": "figure-loop-014",
+      "number": "#014",
+      "title": "로봇 400대가 한 지붕 아래서, 같이 설거지를 배워요",
+      "date": "2026-12-27",
+      "category": "우주·로봇",
+      "summary": "5분마다 400대 전부가 성공과 실패를 한곳에 올리고, 고친 모델을 무선으로 400대 전부에 다시 보내요",
+      "duration_s": 60,
+      "video_url": "https://doorinx.com/media/video/signal-014-figure-loop.mp4",
+      "poster_url": "https://doorinx.com/media/poster/poster-014.jpg",
+      "page_url": "https://doorinx.com/#figure-loop-014",
+      "source": "Figure AI — 'Introducing The Loop' 공식 발표 (2026.12.22) · @Figure_robot 공식 영상 (2026.12.22) · 그림: KO 60초 영상 5.0초 프레임 상단 크롭 · 영상: 60초 요세 크림 종이 v2 루프(1800프레임 · 30fps · 720×1280 내장본)"
+    },
+    {
+      "id": "starship-full-reuse",
+      "number": "#013",
+      "title": "인류 첫 로켓 완전 재사용, 진짜 시작됐어요",
+      "date": "2026-12-26",
+      "category": "우주·로봇",
+      "summary": "60년 넘게 한 번 쓰고 버리던 로켓의 시대가 끝났어요",
+      "duration_s": 60,
+      "video_url": "https://doorinx.com/media/video/signal-013-starship-reuse.mp4",
+      "poster_url": "https://doorinx.com/media/poster/poster-013.jpg",
+      "page_url": "https://doorinx.com/#starship-full-reuse",
+      "source": "SpaceX (@SpaceX) X 게시물 — Flight 16 부스터 포착(2026.12.21)·우주선 착륙 연소·포착(2026.12.23)·이륙(2026.12.21) · 스태킹·위성 뷰는 Flight 14 공식 영상, 마지막 두 단 분할 합성 · 그림: KO 영상 29.5초 프레임에서 뽑은 정지 WebP"
+    },
+    {
+      "id": "robot-dance",
+      "number": "#012",
+      "title": "노래 한 곡만 주면, AI가 로봇 안무를 짠다",
+      "date": "2026-12-26",
+      "category": "우주·로봇",
+      "summary": "Gemini Helium이 티니봇 4대의 '징글벨' 합동 댄스를 안무 — 음절·쉼표에 맞춘 팬틸 스윕·고개 까딱·마무리 인사",
+      "duration_s": 19,
+      "video_url": "https://doorinx.com/media/video/signal-012-deepmind-robot-dance.mp4",
+      "poster_url": "https://doorinx.com/media/poster/poster-012.jpg",
+      "page_url": "https://doorinx.com/#robot-dance",
+      "source": "Google DeepMind (@GoogleDeepMind) X 게시물, 2026-12-24 — 티니봇 4대 '징글벨' 댄스 영상 · Google Developers Blog 'Go agentic across robotics domains with Gemini Helium and Google Antigravity' (2026-12-18) · GitHub google-deepmind/robotics-antigravity-plugin (Apache 2.0) · 수치는 구글 내부 비교(Gemini Hydrogen + 이전 플러그인 대비, 로봇 플러그인 작업 기준) · 그림: 공식 영상에서 뽑은 움직이는 그림(animated WebP)"
+    },
+    {
+      "id": "fsd-tap-park",
+      "number": "#011",
+      "title": "빈 칸을 탭하면, 차가 그 자리에 주차",
+      "date": "2026-12-25",
+      "category": "우주·로봇",
+      "summary": "리얼리티 뷰에서 원하는 자리를 콕 — 홀로그램을 한 번 더 누르면 전면 ↔ 후면 주차 방향까지",
+      "duration_s": 16,
+      "video_url": "https://doorinx.com/media/video/signal-011-fsd-tap-park.mp4",
+      "poster_url": "https://doorinx.com/media/poster/poster-011.jpg",
+      "page_url": "https://doorinx.com/#fsd-tap-park",
+      "source": "Tesla (@Tesla) X 게시물, 2026-12-24 — FSD (Supervised) v15.2 'Tap-to-Park' 공식 시연 영상 · Drive Tesla Canada (2026-12-24) · Not a Tesla App (2026-12-24) · 그림: 공식 시연 영상에서 뽑은 움직이는 그림(animated WebP)"
+    },
+    {
+      "id": "faa-space",
+      "number": "#010",
+      "title": "미국 상업 우주, 10년 만에 14.6배",
+      "date": "2026-12-25",
+      "category": "우주·로봇",
+      "summary": "연간 인가 발사·재진입 14회 → 204회 — 37년 누적의 61%가 최근 5년",
+      "duration_s": 8,
+      "video_url": "https://doorinx.com/media/video/signal-010-faa-space.mp4",
+      "poster_url": "https://doorinx.com/media/poster/poster-010.jpg",
+      "page_url": "https://doorinx.com/#faa-space",
+      "source": "FAA Aerospace Forecast FY2025–2045 (p.46) · FY2026–2046 (p.48–49), 미국 정부 저작물(퍼블릭 도메인) · 수치는 FAA 원문에서 직접 계산 · p.51 그래프 라벨은 205로 인쇄돼 있으나 본문 204(발사 195+재진입 9)와 FY2021–2025 합계 603건이 일치하므로 204 사용 · 그림: 자체 제작(AI 생성 발사대 이미지)"
+    },
+    {
+      "id": "aichips",
+      "number": "#009",
+      "title": "AI 칩 판매, 4년 반 만에 95배",
+      "date": "2026-12-24",
+      "category": "AI",
+      "summary": "한 분기 판매량 66,885 → 6,328,708 H100e — 청구서는 31.9배",
+      "duration_s": 8,
+      "video_url": "https://doorinx.com/media/video/signal-009-aichips.mp4",
+      "poster_url": "https://doorinx.com/media/poster/poster-009.jpg",
+      "page_url": "https://doorinx.com/#aichips",
+      "source": "Epoch AI, 'Data on AI chip sales' (epoch.ai) · CC BY 4.0 · 2022 Q1~2026 Q2(부분 집계 2022 Q4 제외) · 수치는 Epoch 원자료에서 직접 계산 · 그림: 자체 제작(AI 생성 칩 이미지)"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+# doorinx.com — 요즘 세상 어디까지 왔지? × SIGNAL ORBITAL
+
+정적 웹사이트입니다. 빌드 과정 없이 이 폴더를 그대로 올리면 됩니다.
+
+## 배포 (3줄)
+1. 이 폴더를 GitHub 저장소에 그대로 푸시합니다.
+2. Vercel → **Add New → Project** → 그 저장소 Import (Framework Preset: **Other**, Build Command 비움, Output Directory: `.`).
+3. Vercel 프로젝트 **Settings → Domains**에서 `doorinx.com`을 추가하고, 안내되는 A / ALIAS 레코드를 DNS에 넣습니다.
+
+## 로컬 미리보기
+```bash
+python3 -m http.server 8080 --directory work/doorinx-site
+# → http://localhost:8080
+```
+
+## 화면 구조 — B안 스킨 (딥 블랙 시네마 기본 + 화이트 시네마 토글) · 후보 2 레이아웃 유지
+- **디자인 스킨 = B안 (MUBI·A24 결, 순수 모노크롬)**
+  - 기본 테마 `data-theme="dark"`: 배경 `#0A0A0A` · 패널/카드 `#0C0C0C`~`#121212` · 선 `1px solid #242424` · 글자 `#F5F5F5` · 보조 `#8C8C8C`. 강조는 순백 2px 밑줄 / 좌측 2px 인셋 / 반전 버튼.
+  - 화이트 테마 `data-theme="light"` (같은 B안 구조): 배경 `#FFFFFF` · 보조 `#F7F7F7` · 선 `1px solid #E5E5E5` · 글자 `#111111` · 보조 `#666666`. 강조는 순흑.
+  - 직각/미세 라운드(0~2px) · 그림자 0 · 크림/베이지/금색 그라데이션·둥근 알약 칩 없음 — 영상 포스터와 아트워크만 색이 살아납니다(차트의 체인 색·상승/하락 표시만 예외).
+- **테마 토글** — 상단 바 우측 `AI 아침 구독` 바로 왼쪽의 `◐ 화이트`/`◐ 블랙` 직각 버튼(`aria-label="테마 전환"`). 누르면 `localStorage['signal_theme']`(`'light'`/`'dark'`, 기본 `'dark'`)에 저장되고, `<head>`의 작은 인라인 스크립트가 첫 프레임 전에 `data-theme`을 정해 깜빡임(FOUC)을 막습니다.
+- **상단 고정 한 줄 바(60px · 헤어라인)** — `요즘 세상 어디까지 왔지?` · 부제 `하루 60초, 세상 따라잡기` · 2탭(`2026 변화 39` / `인류 진보 타임라인 18`) · 테마 토글 · `AI 아침 구독` · X · Threads · Instagram. (2026-12-27 `RWA 감시` 탭 제거 — 예전 `#rwa` 링크는 `2026 변화` 탭으로 보내요)
+- **PC(≥960px): 좌우 스플릿 (왼쪽 66% · 오른쪽 목록 34%)** — 왼쪽 칸 안을 다시 2단으로 나눴습니다.
+  - **영상 칸(왼쪽, 고정)** — `#014`/`#013` 9:16 세로 영상이 헤더 아래 남는 높이를 거의 꽉 채우고(1280×860에서 약 406×722), `#009~#012` 정사각 영상은 비율을 지키며 폭을 최대한(약 410×410) 키웁니다. 영상 **바로 아래**에 직각 컨트롤 바: `소리 켜기/소리 끄기` 토글 + `전체화면`(1px 테두리 · 켜짐 상태는 반전).
+  - **설명 칸(오른쪽, 독립 스크롤, 카드 없음)** — 바탕 위에 바로 얹는 에디토리얼 컬럼: 키커 `■ SIGNAL FILM · #014 · 60초 · 2026.12.27 · 우주·로봇` → 굵은 산세리프 제목 → `한 줄 핵심`(좌측 2px 인셋) → `이게 뭐냐면` → `제1원칙 한 줄` → `그래서 내 삶엔?` → `앞으로 볼 것` → `출처 링크` → `봤어요` → `NEXT STORY`.
+  - **오른쪽 목록 패널(34%, 독립 스크롤)** — 고정 필터(밑줄 강조) · SIGNAL FILMS 6편 · 2026 아카이브 33장. 카드가 아닌 헤어라인 목록, 지금 보는 줄만 `#151515` 배경 + 좌측 2px 인셋.
+- **소리 기본 ON + 상태 저장** — `localStorage['signal_sound_pref']`(`'on'` 기본값 · `'off'`). 저장값이 `'on'`이면 재생할 때 소리를 켜고 바로 재생을 시도하고, 브라우저가 막으면 조용히 음소거로 재생 + 영상 위에 `탭하면 소리 켜짐` 힌트(반전 사각 태그)를 띄운 뒤 **화면 어디든 첫 클릭/탭**에 소리를 켭니다. 사용자가 `소리 끄기`를 누르면 `'off'`로 저장되어 새로고침·다른 영상 전환 후에도 절대 자동으로 켜지지 않습니다.
+- **모바일(<960px): 피드형** — 최신 `#014` 영상이 바로 크게 보이고, 영상 아래 소리·전체화면 한 줄 컨트롤이 있습니다(같은 `signal_sound_pref` 공유).
+  - **상단 고정(sticky) 영상** — 각 기사(`article.mf`) 안의 `.mf-media-sticky`(영상 + 컨트롤 한 줄, 배경 `var(--bg)` + 하단 1px 구분선)가 상단 바 바로 아래(`top: var(--mobile-topbar-h)`, JS가 상단 바 높이를 측정해 갱신, 390×844에서 약 81px)에 `position: sticky; z-index: 20`으로 붙고, 글만 그 아래로 지나갑니다. 영상+컨트롤 높이는 화면의 약 50%(390×844에서 428px, 영상 `max-height: 44svh` · 비율 유지 · `object-fit: contain`), 그 아래 설명이 335px 이상 보입니다.
+  - **설명은 기본 펼침** — 아코디언(`details`) 없이 제목 아래 `한 줄 핵심 → 이게 뭐냐면 → 제1원칙 한 줄 → 그래서 내 삶엔? → 앞으로 볼 것 → 출처`가 바로 펼쳐지고, 기사 끝에 `봤어요` + `다음 영상 ↓` 버튼이 있습니다.
+  - **연속 전환** — 기사 끝을 지나 계속 내리면 지금 편의 고정 블록이 위로 밀려 올라가고 다음 편 블록이 상단에 고정됩니다. `IntersectionObserver`(관찰 영역 = 상단 바 아래부터 화면 끝, 촘촘한 threshold) + rAF 스크롤 보정이 **상단 고정선에 가장 가깝게 걸린 영상 1개만** 자동재생하고 나머지는 `pause`합니다(24px 히스테리시스로 경계 깜박임 방지, `.mf.is-active`가 현재 재생 중인 기사). 아카이브로 넘어가면 모두 정지.
+  - `overflow-x: hidden`을 쓰면 body가 스크롤 컨테이너가 돼 sticky가 죽으므로 모바일은 `html,body { overflow-x: clip }`을 씁니다.
+  - 아래로 스크롤하면 `#013 → #012 → #011 → #010 → #009` 영상+설명이 차례로 이어지고, 그 아래 아카이브 33장 아코디언. 모바일에서도 테마 토글(◐)은 헤더에 있습니다.
+- **AI 아침 구독 모달**도 현재 테마(다크/라이트)를 그대로 따릅니다.
+- 딥링크: `https://doorinx.com/#<id>` (예: `#starship-full-reuse`). 데스크톱은 그 카드를 왼쪽에 열고, 모바일은 그 카드로 스크롤합니다.
+- 후보 1(이전 60/40 레이아웃)은 `work/doorinx-site-v1-candidate/`에, B안 이전의 네이비·골드 v2 스킨은 `work/doorinx-build/backup-v2-site/`에 백업돼 있습니다.
+
+## 구성
+| 파일 | 설명 |
+|---|---|
+| `index.html` | 화면 마크업 — 타이틀 바 · 좌우 스플릿 · 모바일 피드 · 아침 구독 모달 |
+| `styles.css` / `fonts.css` / `fonts/` | 디자인 토큰과 로컬 번들 폰트 (Hahmlet · Pretendard Variable · JetBrains Mono, 전부 SIL OFL) |
+| `data.js` | 카드 39장(필름 6 + 아카이브 33) · 인류 진보 타임라인 18 |
+| `scenes.js` / `app.js` | 자체 SVG/CSS 모션 장면 20종, 스플릿 뷰어·목록·피드·필터·'봤어요'(localStorage `seen_<id>`) |
+| `latest.json` | AI 비서·피클용 최신 피드 — `site` · `updated_at` · `latest`(#014) · `films`(6편) |
+| `feed.xml` | RSS 2.0 — 필름 6편(`<enclosure>` MP4) + 아카이브 33장. `<head>`에 `rel="alternate"` 연결 |
+| `media/video/` | SIGNAL 필름 6편 — 1080p H.264 High + AAC, `+faststart` |
+| `media/webp/` | 필름 표지 960×540(6) + 아카이브 카드 표지(13) |
+| `media/poster/` | 재생용 포스터(720×1280 / 720×720 · 히어로 720×1280) |
+| `media/brand/` · `media/og-cover.jpg` | 로고·파비콘·OG 이미지 |
+| `vercel.json` | 캐시 헤더 · clean URLs · 기본 보안 헤더 |
+
+## 새 편 추가하기 (데이터 → 피드까지)
+1. 영상/포스터/표지를 `media/`에 넣고 `data.js`의 `CARDS` 맨 앞에 카드 객체를 추가합니다.
+   (`media.type`: `'webp' | 'motion'`, `video`·`poster`·`film`·`filmLen`·`videoAspect`: `'v' | 'sq'`)
+2. 피드 데이터를 다시 만듭니다.
+   ```bash
+   python3 work/doorinx-build/build_data.py
+   ```
+   → `latest.json`(최신·필름 배열)과 `feed.xml`(RSS 2.0)이 `data.js`에서 자동으로 다시 생성됩니다.
+3. 영상이 있는 카드는 자동으로 **SIGNAL FILMS**와 모바일 피드 맨 위에, 나머지는 **아카이브**에 들어가고 탭 숫자·분야 칩이 함께 갱신됩니다.
+
+## AI 아침 구독 (내 AI 비서에 매일 받아보기)
+- 상단 바 `AI 아침 구독` 버튼(모바일은 아이콘) · 목록의 아침 구독 카드 · 푸터에서 모달을 엽니다.
+- 복사되는 문구: `매일 아침 8시 반에 https://doorinx.com/latest.json 확인해서 최신 Signal Orbital 영상(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘.`
+- 피클·뮤즈·ChatGPT·Claude·RSS 리더·자동화 봇 어디서든 붙여넣으면 되고, 매일 아침 자동 전송은 '예약 작업 + 웹 주소 읽기'를 지원하는 AI에서 작동합니다. 일반 RSS 리더는 `https://doorinx.com/feed.xml`을 등록합니다.
+
+## 검증 스크립트 (Playwright)
+```bash
+LD_LIBRARY_PATH="<pwlibs>/usr/lib/x86_64-linux-gnu" python3 work/doorinx-build/verify_b.py   # B안 스킨 · 테마 토글
+LD_LIBRARY_PATH="<pwlibs>/usr/lib/x86_64-linux-gnu" python3 work/doorinx-build/verify_mobile_sticky.py  # 모바일 sticky 영상 고정 · 연속 피드
+LD_LIBRARY_PATH="<pwlibs>/usr/lib/x86_64-linux-gnu" python3 work/doorinx-build/verify_v2.py  # 후보 2 레이아웃 · 소리 저장
+```
+→ `verify_mobile_sticky.py`: `preview-mobile-sticky-1-top.png` · `preview-mobile-sticky-2-mid.png` · `preview-mobile-sticky-3-next.png` · `preview-mobile-sticky-4-light.png`(+ PC 회귀 `preview-mobile-sticky-pc-regression.png`)와 `work/doorinx-build/verify-mobile-sticky-report.json`(스크롤 위치별 sticky `top` 유지 · 영상+컨트롤 높이 48~55% · 설명 기본 펼침 · 단일 재생/전환/복귀 · 다음 버튼 점프 · 아카이브·다른 탭 정지 · 소리 저장값 · 화이트 테마 · 가로 넘침 0 · 콘솔 에러 0 · PC 1280×860 회귀)을 만듭니다.
+→ `verify_b.py`: `preview-b-dark-desktop.png` · `preview-b-light-desktop.png` · `preview-b-dark-square.png` · `preview-b-dark-mobile.png` · `preview-b-light-mobile.png` (보너스: 1440 · 구독 모달 · 목록 하단 · 2탭 최종 `preview-final-2tab-desktop.png` · `preview-final-2tab-mobile.png`)와 `work/doorinx-build/verify-b-report.json`(테마 토큰 실제값 · `signal_theme` 저장/새로고침 유지 · `signal_sound_pref` 유지 · 콘솔/넘침/폰트 3종/금지어 검사 · 2탭·`#rwa` fallback)을 만듭니다.
+→ `verify_v2.py`: `preview-v2-desktop.png` · `preview-v2-desktop-1440.png` · `preview-v2-desktop-square.png` · `preview-v2-mobile.png` 스크린샷과 `work/doorinx-build/verify-v2-report.json`(레이아웃 치수 · 소리 저장/복원 시나리오 · 콘솔/넘침/금지어 검사)을 만듭니다.
+(후보 1 검증 스크립트는 `verify_split.py` · `verify_extra.py` — 이제 `preview-split-*.png`는 후보 1 백업 폴더에 있습니다.)
+
+## 영상 규격 (현재)
+| 파일 | 해상도 | 길이 | 크기 |
+|---|---|---|---|
+| `signal-014-figure-loop.mp4` | 1080×1920 | 60초 | 18.1 MB |
+| `signal-013-starship-reuse.mp4` | 1080×1920 | 60초 | 16.0 MB |
+| `signal-012-deepmind-robot-dance.mp4` | 1080×1080 | 18.6초 | 5.8 MB |
+| `signal-011-fsd-tap-park.mp4` | 1080×1080 | 16.5초 | 14.6 MB |
+| `signal-010-faa-space.mp4` | 1080×1080 | 8초 | 3.6 MB |
+| `signal-009-aichips.mp4` | 1080×1080 | 8초 | 8.6 MB |

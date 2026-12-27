@@ -1,0 +1,8 @@
+# 검수용 스크린샷 · 리포트 — 저장소·배포에서 제외
+preview-*.png
+verify-*.json
+.DS_Store
+Thumbs.db
+*.pyc
+__pycache__/
+.vercel/
