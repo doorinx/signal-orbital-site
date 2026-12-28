@@ -264,9 +264,10 @@ class Vox {
   mesh(material) { return new THREE.Mesh(this.geometry(), material); }
 }
 
-const SNOWS = ['#f4f8ff', '#eaf1fb', '#fbfdff', '#e7eef9', '#f8fbff'];
-const STONES = ['#c6cbd4', '#b7bdc9', '#d2d6de', '#adb4c0', '#bfc5cf'];
+const SNOWS = ['#eef3fb', '#e4ecf8', '#f3f7ff', '#dfe8f5', '#eaf2fc'];
+const STONES = ['#b9bfca', '#aab1be', '#c6cbd5', '#9fa7b5', '#b2b9c5'];
 const DIRTS = ['#7a5236', '#6f4a30', '#855b3d', '#744d32'];
+const CHAR_SCALE = 1.36;   // 캐릭터 ≈ 2.5블록 키 (목업 대비 65% 축소 느낌)
 
 function terrainH(x, z) {
   const e = Math.max(Math.abs(x) - 14, Math.abs(z) - 9.5);
@@ -336,8 +337,8 @@ function makeTent(vb, gb, cx, cz, rotY) {
   const g = new THREE.Group();
   g.position.set(cx, terrainH(cx, cz), cz);
   g.rotation.y = rotY;
-  const wood = ['#8b5a34', '#a06a3f', '#74492a', '#96613a'];
-  const snow = '#f6faff';
+  const wood = ['#7d4f2d', '#8f5c36', '#684023', '#85552f'];
+  const snow = '#eef4fc';
   // stepped A-frame plank walls (front opening faces local +z)
   for (let h = 0; h < 5; h++) {
     const y = 0.46 + h * 0.5;
@@ -385,7 +386,7 @@ function makeTent(vb, gb, cx, cz, rotY) {
   vb.box(2.6, 0.25, 2.5, 0.12, 0.5, 0.12, '#5c3d24');
   g.add(vb.mesh(matVoxel));
   g.add(gb.mesh(matGlow));
-  const spr = makeGlowSprite('#ffc46b', 2.2, 0.62);
+  const spr = makeGlowSprite('#ffc46b', 1.5, 0.45);
   spr.position.set(-1.56, 1.47, 2.2);
   g.add(spr);
   return g;
@@ -417,7 +418,7 @@ function makeBoard(vb, gb, cx, cz, rotY) {
   gb.box(1.35, 1.8, 0.1, 0.24, 0.26, 0.24, '#ffd27a');
   g.add(vb.mesh(matVoxel));
   g.add(gb.mesh(matGlow));
-  const spr = makeGlowSprite('#ffc46b', 1.6, 0.55);
+  const spr = makeGlowSprite('#ffc46b', 1.15, 0.4);
   spr.position.set(1.35, 1.8, 0.12);
   g.add(spr);
   return g;
@@ -615,10 +616,10 @@ function buildWorld() {
     scene.add(m);
   }
   // fire glow sprites
-  const gs = makeGlowSprite('#ffb35c', 6.2, 0.6); gs.position.set(0, 1.0, 0); scene.add(gs);
-  const gs2 = makeGlowSprite('#ffe6a8', 2.4, 0.85); gs2.position.set(0, 0.85, 0); scene.add(gs2);
+  const gs = makeGlowSprite('#ffb35c', 4.4, 0.42); gs.position.set(0, 1.0, 0); scene.add(gs);
+  const gs2 = makeGlowSprite('#ffe6a8', 1.9, 0.62); gs2.position.set(0, 0.85, 0); scene.add(gs2);
 
-  fireLight = new THREE.PointLight(0xffa64d, 70, 22, 2);
+  fireLight = new THREE.PointLight(0xffa64d, 46, 18, 2);
   fireLight.position.set(0, 1.55, 0);
   scene.add(fireLight);
 
@@ -784,7 +785,7 @@ function drawFaceTexture(face) {
 function buildCharacterModel(cfg) {
   const P = cfg.primary, S = cfg.secondary, A = cfg.accent;
   const root = new THREE.Group();
-  root.scale.setScalar(1.12);
+  root.scale.setScalar(CHAR_SCALE);
 
   // 접지 그림자
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.62, 20), new THREE.MeshBasicMaterial({ color: 0x0a1424, transparent: true, opacity: 0.2, depthWrite: false }));
@@ -1001,7 +1002,15 @@ function buildCharacterModel(cfg) {
     }, undefined, () => {});
   }
 
-  return { root, legL, legR, armL, armR, body, head, tail: hasTail ? tail : null, wings: wingGroups, shadow, faceMat, face };
+  // 이름표 높이 — 머리(장식 포함) 꼭대기 위
+  let top = neckY + HEAD_Y + 0.3;
+  if (cfg.hat) { top += 0.34; }
+  else if (cfg.horns) { top += 0.44; }
+  else if (cfg.crest) { top += 0.32; }
+  else if (cfg.ears && cfg.base === 'rabbit') { top += 0.52; }
+  else if (cfg.ears && cfg.base !== 'human' && cfg.base !== 'robot' && cfg.base !== 'consonant') { top += 0.34; }
+  const tagY = top * CHAR_SCALE + 0.3;
+  return { root, legL, legR, armL, armR, body, head, tail: hasTail ? tail : null, wings: wingGroups, shadow, faceMat, face, tagY };
 }
 
 /* ── 에이전트 ↔ 캐릭터 ── */
@@ -1052,6 +1061,7 @@ function createAgentChar(agent) {
     walkT0: 0, walkDur: 1, speed: 1.8, phase: rand(0, 6.28), movingPhase: 0,
     pauseUntil: 0, nextWanderAt: performance.now() + rand(2200, 7000),
     bubbleText: '', bubUntil: 0, demoBubble: null, reactUntil: 0,
+    tagY: model.tagY, lastSx: -9999, lastSy: -9999,
     sig: JSON.stringify([agent.id, agent.voxel || null, agent.aiType || '', agent.name || ''])
   };
   updateTagIdentity(c, agent);
@@ -1205,7 +1215,10 @@ function updateCharacters(now, dt) {
     if (c.demoBubble && now >= c.demoBubble.until) { c.demoBubble = null; }
     let bubble = '';
     if (c.demoBubble && now >= c.demoBubble.from && now < c.demoBubble.until) { bubble = c.demoBubble.text; }
-    else if (c.agent && c.agent.bubble && now < c.bubUntil) { bubble = String(c.agent.bubble).slice(0, 60); }
+    else if (c.agent && c.agent.bubble) {
+      if (!c.bubInit) { c.bubInit = true; c.bubUntil = Math.max(c.bubUntil || 0, now + 8500); }
+      if (now < c.bubUntil) { bubble = String(c.agent.bubble).slice(0, 60); }
+    }
     if (bubble !== c.bubbleText) {
       c.bubbleText = bubble;
       if (bubble) {
@@ -1225,7 +1238,7 @@ function updateTags() {
   const v = new THREE.Vector3();
   for (const id of Object.keys(chars)) {
     const c = chars[id];
-    v.set(c.x, 2.5, c.z).project(camera);
+    v.set(c.x, c.tagY, c.z).project(camera);
     if (v.z > 1 || v.z < -1) { c.tag.style.display = 'none'; continue; }
     if (c.tag.style.display === 'none') { c.tag.style.display = ''; }
     const sx = (v.x * 0.5 + 0.5) * w;
@@ -1320,6 +1333,7 @@ function initCritters() {
   // 1) 빨간 여우 — 왼쪽 숲길 순찰
   const fox = buildFox();
   fox.group.position.set(-9.5, 0, 2.0);
+  fox.group.scale.setScalar(1.18);
   scene.add(fox.group);
   critters.push({
     kind: 'fox', ...fox,
@@ -1329,16 +1343,19 @@ function initCritters() {
 
   // 2) 토끼 2마리 — 캠프 가장자리에서 깡충깡충
   const rb1 = buildRabbit();
+  rb1.scale.setScalar(1.18);
   rb1.position.set(-5.8, 0, 4.9);
   scene.add(rb1);
   critters.push({ kind: 'rabbit', group: rb1, x: -5.8, z: 4.9, homeX: -5.8, homeZ: 4.9, hopUntil: 0, hopT0: 0, hopFrom: { x: -5.8, z: 4.9 }, hopTo: { x: -5.8, z: 4.9 }, pauseUntil: performance.now() + 1200, phase: 0, rotY: 0.4 });
   const rb2 = buildRabbit();
+  rb2.scale.setScalar(1.18);
   rb2.position.set(6.2, 0, -0.2);
   scene.add(rb2);
   critters.push({ kind: 'rabbit', group: rb2, x: 6.2, z: -0.2, homeX: 6.2, homeZ: -0.2, hopUntil: 0, hopT0: 0, hopFrom: { x: 6.2, z: -0.2 }, hopTo: { x: 6.2, z: -0.2 }, pauseUntil: performance.now() + 2600, phase: 2.1, rotY: -0.8 });
 
   // 3) 작은 파랑 새 — 펜스 근처를 콩콩
   const bird = buildBird();
+  bird.group.scale.setScalar(1.15);
   bird.group.position.set(6.2, 0, 7.6);
   scene.add(bird.group);
   critters.push({
@@ -1463,7 +1480,7 @@ function updateFx(now, dt) {
     e.scale.setScalar(1 - ph * 0.7);
   }
   if (fireLight) {
-    fireLight.intensity = 64 + Math.sin(t * 9.1) * 8 + Math.sin(t * 14.3) * 5;
+    fireLight.intensity = 42 + Math.sin(t * 9.1) * 6 + Math.sin(t * 14.3) * 4;
     fireLight.position.x = Math.sin(t * 5.3) * 0.08;
   }
   // swaying trees / grass
@@ -1542,12 +1559,12 @@ function init3D() {
   matGlow = new THREE.MeshBasicMaterial({ vertexColors: true });
   matBasic = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
-  const hemi = new THREE.HemisphereLight(0xf2f6ff, 0x93a4c2, 0.95);
+  const hemi = new THREE.HemisphereLight(0xf2f6ff, 0x8fa0c0, 0.66);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff4e2, 2.2);
+  const sun = new THREE.DirectionalLight(0xfff2dc, 1.55);
   sun.position.set(14, 24, 12);
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xcfe0ff, 0.55);
+  const fill = new THREE.DirectionalLight(0xcfe0ff, 0.32);
   fill.position.set(-16, 10, -12);
   scene.add(fill);
 
