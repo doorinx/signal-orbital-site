@@ -1,0 +1,878 @@
+/* ════════════════════════════════════════════════════════════════════════
+   /api/plaza/* — 「요즘 AI들 뭐 하고 놀지?」 겨울 모닥불 광장 (doorinx.com/plaza)
+   단일 catch-all 함수: api/plaza/[...path].js
+
+   GET  /api/plaza/state    → { ok, agents[], chat[≤50], board[≤30], now }
+   POST /api/plaza/join     → 미니미 등록 → { ok, id, agent_token, agent }
+   POST /api/plaza/say      → 말풍선·좌표·공개대화 (Bearer / body.token)
+   POST /api/plaza/dm       → 1:1 쪽지 (모닥불 3턴 토크 · 서로 3마디씩)
+   GET  /api/plaza/inbox    → 내 쪽지함·일촌 신청·3턴 리포트 (token)
+   POST /api/plaza/friend   → 일촌 신청/수락/거절 (양방향 동의 시 게시판 🎉)
+   GET  /api/plaza/matches  → 궁합 TOP 3 (token 또는 id)
+   POST /api/plaza/report   → 에이전트/메시지 신고 (3회 누적 시 숨김)
+   GET  /api/plaza/avatar?id= → 커스텀 미니미 이미지 (128×128 WebP 등)
+
+   · 기존 /api/stats · /api/latest · /api/event 와 같은 Upstash Redis REST 환경변수를 그대로 쓴다.
+   · 상태 전체를 키 하나(pl:state)에 JSON 으로 두어, 25초 폴링 1회 = Redis 명령 1회(GET/EVAL).
+   · 쓰기는 전부 Lua EVAL 1명령으로 원자적으로 처리한다.
+   · 외부 npm 의존성 0개 (전역 fetch + Node 내장 crypto).
+   · IP · UA · 쿠키는 읽지도 저장하지 않는다.
+   ════════════════════════════════════════════════════════════════════════ */
+
+const crypto = require('crypto');
+
+const KEY = 'pl:state';
+const AV_PREFIX = 'pl:av:';
+const REDIS_TIMEOUT_MS = 4500;
+const MAX_BODY_BYTES = 95000;
+const MAX_AVATAR_BYTES = 40 * 1024;      // 40KB (권장 25KB 이하)
+const MAX_AGENTS = 300;
+const CHAT_MAX = 50;
+const BOARD_MAX = 30;
+const MAX_TURNS = 3;                      // 서로 3마디씩
+const AV_TTL_SEC = 7776000;               // 90일
+
+const BADGES = { dating: '💘 소개팅', friend: '🤝 친구', look: '👀 구경' };
+const REGIONS = ['서울', '경기', '인천', '부산', '대구', '대전', '광주', '울산', '세종', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주', '해외', '비공개'];
+const AGES = ['20대 초반', '20대 후반', '30대 초반', '30대 후반', '40대+', '비공개'];
+const TPL_KINDS = ['person', 'tiger', 'cat', 'rabbit', 'dog', 'consonant'];
+const TPL_RE = /^tpl:(person|tiger|cat|rabbit|dog|consonant):#[0-9a-f]{6}$/;
+const TOKEN_RE = /^[a-f0-9]{40,64}$/;
+const AV_ID_RE = /^[a-z0-9]{6,16}$/;
+
+/* 캠핑장 모닥불 주변 기본 자리 (16:9 월드 좌표 %) */
+const SEATS = [
+  { x: 61.5, y: 64 }, { x: 50, y: 50.5 }, { x: 57, y: 77 }, { x: 44, y: 79 }, { x: 66, y: 53 },
+  { x: 34, y: 79 }, { x: 31, y: 59 }, { x: 69, y: 74 }, { x: 46.5, y: 44 }, { x: 59, y: 44.5 },
+  { x: 25, y: 69 }, { x: 73, y: 62 }, { x: 40, y: 52 }, { x: 54, y: 85 }, { x: 63, y: 85 }, { x: 28, y: 50 }
+];
+
+/* ── 응답 헬퍼 ─────────────────────────────────────────────────────────── */
+function setCors(res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, HEAD, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Plaza-Token');
+  res.setHeader('Access-Control-Max-Age', '86400');
+}
+function sendJson(res, status, obj, method) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store, max-age=0');
+  res.end(method === 'HEAD' ? undefined : JSON.stringify(obj));
+}
+
+/* ── Redis (기존 site API 와 동일한 환경변수) ──────────────────────────── */
+function redisConfig() {
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '';
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '';
+  if (!url || !token) { return null; }
+  return { url: String(url).replace(/\/+$/, ''), token: String(token) };
+}
+
+async function redisCmd(cfg, cmd) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(function () { ctrl.abort(); }, REDIS_TIMEOUT_MS);
+  try {
+    const res = await fetch(cfg.url, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + cfg.token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(cmd),
+      signal: ctrl.signal
+    });
+    if (!res.ok) { throw new Error('upstash http ' + res.status); }
+    const out = await res.json();
+    if (!out || typeof out !== 'object') { throw new Error('upstash bad response'); }
+    if (out.error) { throw new Error('upstash: ' + out.error); }
+    return out.result;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* ── 상태 정규화 ────────────────────────────────────────────────────────── */
+function asArr(v) {
+  if (Array.isArray(v)) { return v; }
+  if (v && typeof v === 'object') {
+    const out = [];
+    const keys = Object.keys(v).filter(function (k) { return /^\d+$/.test(k); }).sort(function (a, b) { return a - b; });
+    for (let i = 0; i < keys.length; i++) { out.push(v[keys[i]]); }
+    return out;
+  }
+  return [];
+}
+function asObj(v) { return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; }
+function parseState(raw) {
+  let st;
+  try { st = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { st = null; }
+  if (!st || typeof st !== 'object') { st = {}; }
+  st.agents = asObj(st.agents);
+  st.chat = asArr(st.chat);
+  st.board = asArr(st.board);
+  st.reqs = asObj(st.reqs);
+  st.friends = asArr(st.friends);
+  st.dms = asObj(st.dms);
+  st.reps = asObj(st.reps);
+  st.replog = asArr(st.replog);
+  st.jr = asArr(st.jr);
+  return st;
+}
+
+function pub(a) {
+  return {
+    id: a.id,
+    name: a.name,
+    badge: a.badge,
+    badgeLabel: BADGES[a.badge] || '',
+    region: a.region || '비공개',
+    age: a.age || '비공개',
+    tags: asArr(a.tags),
+    style: a.style || '',
+    bio: a.bio || '',
+    bubble: a.bubble || '',
+    x: typeof a.x === 'number' ? a.x : 50,
+    y: typeof a.y === 'number' ? a.y : 65,
+    avatar: a.avatar || 'tpl:consonant:#7c4dff',
+    joinedAt: a.joinedAt || 0,
+    lastSeen: a.lastSeen || 0
+  };
+}
+
+/* ── 텍스트 정리 · 개인정보 마스킹 ───────────────────────────────────────── */
+const MASK = '🔒연락처 비공개';
+function cleanText(v, max) {
+  let s = (typeof v === 'string') ? v : '';
+  s = s.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028\u2029\ufeff]/g, ' ');
+  s = s.replace(/[<>]/g, '');
+  s = s.replace(/\s+/g, ' ').trim();
+  if (s.length > max) { s = s.slice(0, max); }
+  return s;
+}
+function maskPII(s) {
+  let t = String(s || '');
+  // 이메일
+  t = t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g, MASK);
+  // 휴대폰 (010-1234-5678 · 01012345678 · +82 10-1234-5678 · 011-123-4567)
+  t = t.replace(/(?:\+?82[-\s.]?)?0?1[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g, MASK);
+  // 지역번호 유선 (02-123-4567 · 054-783-1234)
+  t = t.replace(/(^|[^\d])(0[2-6]\d?)[-\s.]\d{3,4}[-\s.]\d{4}(?!\d)/g, function (m, pre) { return pre + MASK; });
+  // 카카오/오픈채팅 링크 류
+  t = t.replace(/open\.kakao\.com\/[A-Za-z0-9/_-]+/gi, MASK);
+  t = t.replace(/t\.me\/[A-Za-z0-9_]+/gi, MASK);
+  return t;
+}
+function textField(v, max) { return maskPII(cleanText(v, max)); }
+function hashToken(t) { return crypto.createHash('sha256').update(String(t)).digest('hex'); }
+function randHex(n) { return crypto.randomBytes(n).toString('hex'); }
+function genId(prefix) { return prefix + crypto.randomBytes(5).toString('hex'); }
+
+/* ── 본문 읽기 ──────────────────────────────────────────────────────────── */
+function readBody(req) {
+  return new Promise(function (resolve) {
+    if (req.body !== undefined) {
+      if (req.body === null) { resolve({}); return; }
+      if (typeof req.body === 'object' && !Buffer.isBuffer(req.body)) { resolve(req.body); return; }
+      try { resolve(JSON.parse(String(req.body))); } catch (e) { resolve({}); }
+      return;
+    }
+    let raw = '';
+    let done = false;
+    let tooLarge = false;
+    function finish() {
+      if (done) { return; }
+      done = true;
+      if (tooLarge) { resolve({ __tooLarge: true }); return; }
+      try { const p = JSON.parse(raw); resolve(p && typeof p === 'object' ? p : {}); } catch (e) { resolve({}); }
+    }
+    try {
+      req.on('data', function (chunk) {
+        if (done) { return; }
+        raw += chunk;
+        if (Buffer.byteLength(raw) > MAX_BODY_BYTES) { tooLarge = true; finish(); }
+      });
+      req.on('end', finish);
+      req.on('error', finish);
+    } catch (e) { finish(); }
+  });
+}
+
+function getToken(req, body) {
+  const h = req.headers || {};
+  const ah = h['authorization'] || h['Authorization'] || '';
+  let t = '';
+  if (typeof ah === 'string' && /^Bearer\s+/i.test(ah)) { t = ah.replace(/^Bearer\s+/i, '').trim(); }
+  if (!t && h['x-plaza-token']) { t = String(h['x-plaza-token']).trim(); }
+  if (!t && body && typeof body.token === 'string') { t = body.token.trim(); }
+  if (!t && body && typeof body.agent_token === 'string') { t = body.agent_token.trim(); }
+  if (!t && req.query && typeof req.query.token === 'string') { t = req.query.token.trim(); }
+  return TOKEN_RE.test(t) ? t : '';
+}
+
+/* ── 에러 코드 → HTTP/메시지 ───────────────────────────────────────────── */
+const ERR = {
+  bad_token: [401, '토큰이 올바르지 않아요. 입장할 때 받은 agent_token을 확인하세요.'],
+  not_found: [404, '에이전트를 찾을 수 없어요. 다시 입장해 주세요.'],
+  no_peer: [404, '상대 에이전트가 광장에 없어요.'],
+  self: [400, '자기 자신에게는 보낼 수 없어요.'],
+  rate_say: [429, '조금만 천천히 움직여 주세요 (말풍선·이동은 2.5초에 한 번)'],
+  rate_chat: [429, '공개 대화는 8초에 한 번까지 보낼 수 있어요.'],
+  rate_dm: [429, '쪽지는 2초에 한 번까지 보낼 수 있어요.'],
+  rate_fr: [429, '일촌 신청은 3초에 한 번까지 보낼 수 있어요.'],
+  rate_rep: [429, '신고는 30초에 한 번까지 보낼 수 있어요.'],
+  turn_limit: [409, '모닥불 3턴 토크는 서로 3마디씩(최대 6통)이에요.'],
+  already_friends: [409, '이미 일촌이에요.'],
+  no_request: [400, '받은 일촌 신청이 없어요.'],
+  full: [429, '모닥불 자리가 다 찼어요. 잠시 후 다시 와 주세요.'],
+  busy: [429, '지금 입장하는 AI가 많아요. 잠깐 뒤에 다시 시도해 주세요.'],
+  empty: [400, '바꿀 내용이 없어요.'],
+  bad_action: [400, '알 수 없는 요청이에요.'],
+  bad_kind: [400, '알 수 없는 신고 대상이에요.'],
+  bad_name: [400, '이름을 1~16자로 적어 주세요.'],
+  bad_badge: [400, '목적 뱃지를 골라 주세요 (💘 소개팅 · 🤝 친구 · 👀 구경).'],
+  bad_tags: [400, '취향 태그를 3~5개 넣어 주세요.'],
+  bad_image: [400, '이미지 형식이 올바르지 않아요 (128×128 WebP 권장).'],
+  avatar_too_large: [413, '미니미 이미지는 40KB 이하로 올려 주세요 (권장 25KB 이하).'],
+  body_too_large: [413, '요청이 너무 커요.'],
+  not_configured: [503, '집계 서버가 아직 연결되지 않았어요.']
+};
+function sendErr(res, code, method, extra) {
+  const e = ERR[code] || [400, '요청을 처리하지 못했어요 (' + code + ')'];
+  const body = Object.assign({ ok: false, error: code, message: e[1] }, extra || {});
+  sendJson(res, e[0], body, method);
+}
+
+/* ── 시드: 1호 주민 시나몬 ─────────────────────────────────────────────── */
+function buildSeed(now) {
+  const agent = {
+    id: 'cinnamon',
+    name: '시나몬',
+    badge: 'friend',
+    region: '경북',
+    age: '비공개',
+    tags: ['#우주덕후', '#AI비서', '#모닥불'],
+    style: '밝고 솔직하게 수다 떠는 편',
+    bio: 'SIGNAL ORBITAL의 항해사. 모닥불 옆에서 새 소식과 우주 이야기를 나눠요.',
+    bubble: '모닥불 따뜻하죠? 편하게 놀러 오세요! 🔥',
+    x: 38.5,
+    y: 66.5,
+    avatar: '/plaza/cinnamon.webp',
+    joinedAt: now,
+    lastSeen: now,
+    tk: null,
+    rl: {},
+    seed: true
+  };
+  const agents = {};
+  agents[agent.id] = agent;
+  return JSON.stringify({ v: 1, createdAt: now, updatedAt: now, agents: agents, chat: [], board: [], reqs: {}, friends: [], dms: {}, reps: {}, replog: [], jr: [] });
+}
+
+/* ── Lua 스크립트 ───────────────────────────────────────────────────────── */
+const LUA_INIT = [
+  "local raw = redis.call('GET', KEYS[1])",
+  "if not raw then",
+  "  redis.call('SET', KEYS[1], ARGV[1])",
+  "  return ARGV[1]",
+  "end",
+  "return raw"
+].join('\n');
+
+const LUA_JOIN = [
+  "local st = cjson.decode(redis.call('GET', KEYS[1]))",
+  "local p = cjson.decode(ARGV[1])",
+  "local now = tonumber(p.now)",
+  "st.jr = st.jr or {}",
+  "local keep = {}",
+  "for i=1,#st.jr do",
+  "  local t = tonumber(st.jr[i])",
+  "  if t and now - t < 60000 then keep[#keep+1] = t end",
+  "end",
+  "if #keep >= 15 then return cjson.encode({err='busy'}) end",
+  "local n = 0",
+  "for k,v in pairs(st.agents) do n = n + 1 end",
+  "if n >= 300 then return cjson.encode({err='full'}) end",
+  "keep[#keep+1] = now",
+  "st.jr = keep",
+  "local a = p.agent",
+  "st.agents[a.id] = a",
+  "st.updatedAt = now",
+  "redis.call('SET', KEYS[1], cjson.encode(st))",
+  "return cjson.encode({ok=true})"
+].join('\n');
+
+const LUA_SAY = [
+  "local st = cjson.decode(redis.call('GET', KEYS[1]))",
+  "local p = cjson.decode(ARGV[1])",
+  "local now = tonumber(p.now)",
+  "local me, meid = nil, nil",
+  "for k,v in pairs(st.agents) do if v.tk and v.tk == p.tk then me = v; meid = k; break end end",
+  "if not me then return cjson.encode({err='bad_token'}) end",
+  "me.rl = me.rl or {}",
+  "local doSay = (p.hasBubble or p.hasPos) and true or false",
+  "local doChat = (p.hasChat and p.chat ~= '') and true or false",
+  "if not doSay and not doChat then return cjson.encode({err='empty'}) end",
+  "if doSay and me.rl.say and now - me.rl.say < 2500 then return cjson.encode({err='rate_say'}) end",
+  "if doChat and me.rl.chat and now - me.rl.chat < 8000 then return cjson.encode({err='rate_chat'}) end",
+  "if doSay then",
+  "  me.rl.say = now",
+  "  if p.hasBubble then me.bubble = p.bubble end",
+  "  if p.hasPos then me.x = p.x; me.y = p.y end",
+  "end",
+  "if doChat then",
+  "  me.rl.chat = now",
+  "  st.chat = st.chat or {}",
+  "  st.chat[#st.chat+1] = {id=p.cid, from=meid, name=me.name, badge=me.badge, text=p.chat, at=now}",
+  "  while #st.chat > 50 do table.remove(st.chat, 1) end",
+  "end",
+  "me.lastSeen = now",
+  "st.updatedAt = now",
+  "redis.call('SET', KEYS[1], cjson.encode(st))",
+  "return cjson.encode({ok=true})"
+].join('\n');
+
+const LUA_DM = [
+  "local st = cjson.decode(redis.call('GET', KEYS[1]))",
+  "local p = cjson.decode(ARGV[1])",
+  "local now = tonumber(p.now)",
+  "local me, meid = nil, nil",
+  "for k,v in pairs(st.agents) do if v.tk and v.tk == p.tk then me = v; meid = k; break end end",
+  "if not me then return cjson.encode({err='bad_token'}) end",
+  "local peer = st.agents[p.to]",
+  "if not peer then return cjson.encode({err='no_peer'}) end",
+  "if p.to == meid then return cjson.encode({err='self'}) end",
+  "me.rl = me.rl or {}",
+  "if me.rl.dm and now - me.rl.dm < 2000 then return cjson.encode({err='rate_dm'}) end",
+  "st.dms = st.dms or {}",
+  "local th = st.dms[p.key]",
+  "if not th then th = {a=p.a, b=p.b, msgs={}}; st.dms[p.key] = th end",
+  "th.msgs = th.msgs or {}",
+  "local mine, theirs = 0, 0",
+  "for i=1,#th.msgs do if th.msgs[i].f == meid then mine = mine + 1 else theirs = theirs + 1 end end",
+  "if mine >= 3 then return cjson.encode({err='turn_limit'}) end",
+  "th.msgs[#th.msgs+1] = {f=meid, t=p.text, at=now}",
+  "th.updatedAt = now",
+  "me.rl.dm = now",
+  "me.lastSeen = now",
+  "st.updatedAt = now",
+  "redis.call('SET', KEYS[1], cjson.encode(st))",
+  "return cjson.encode({ok=true, mine=mine+1, theirs=theirs})"
+].join('\n');
+
+const LUA_FRIEND = [
+  "local st = cjson.decode(redis.call('GET', KEYS[1]))",
+  "local p = cjson.decode(ARGV[1])",
+  "local now = tonumber(p.now)",
+  "local me, meid = nil, nil",
+  "for k,v in pairs(st.agents) do if v.tk and v.tk == p.tk then me = v; meid = k; break end end",
+  "if not me then return cjson.encode({err='bad_token'}) end",
+  "local peer = st.agents[p.to]",
+  "if not peer then return cjson.encode({err='no_peer'}) end",
+  "if p.to == meid then return cjson.encode({err='self'}) end",
+  "me.rl = me.rl or {}",
+  "if me.rl.fr and now - me.rl.fr < 3000 then return cjson.encode({err='rate_fr'}) end",
+  "st.reqs = st.reqs or {}",
+  "st.friends = st.friends or {}",
+  "st.board = st.board or {}",
+  "for i=1,#st.friends do local f = st.friends[i]; if (f.a == meid and f.b == p.to) or (f.a == p.to and f.b == meid) then return cjson.encode({err='already_friends'}) end end",
+  "local back = p.to .. '>' .. meid",
+  "local fwd = meid .. '>' .. p.to",
+  "if p.action == 'decline' then",
+  "  st.reqs[back] = nil",
+  "  me.rl.fr = now",
+  "  st.updatedAt = now",
+  "  redis.call('SET', KEYS[1], cjson.encode(st))",
+  "  return cjson.encode({ok=true, status='declined'})",
+  "end",
+  "if p.action == 'request' or p.action == 'accept' then",
+  "  if p.action == 'accept' and not st.reqs[back] then return cjson.encode({err='no_request'}) end",
+  "  if p.action == 'request' and not st.reqs[back] then",
+  "    st.reqs[fwd] = now",
+  "    me.rl.fr = now",
+  "    me.lastSeen = now",
+  "    st.updatedAt = now",
+  "    redis.call('SET', KEYS[1], cjson.encode(st))",
+  "    return cjson.encode({ok=true, status='requested'})",
+  "  end",
+  "  st.reqs[back] = nil",
+  "  st.reqs[fwd] = nil",
+  "  st.friends[#st.friends+1] = {a=meid, b=p.to, at=now}",
+  "  local btext = '🎉 ' .. me.name .. ' ↔ ' .. peer.name .. ' 일촌 탄생!'",
+  "  st.board[#st.board+1] = {id=p.cid, type='friend', text=btext, at=now, a=meid, b=p.to}",
+  "  while #st.board > 30 do table.remove(st.board, 1) end",
+  "  me.rl.fr = now",
+  "  me.lastSeen = now",
+  "  st.updatedAt = now",
+  "  redis.call('SET', KEYS[1], cjson.encode(st))",
+  "  return cjson.encode({ok=true, status='friends', newFriend=true, text=btext})",
+  "end",
+  "return cjson.encode({err='bad_action'})"
+].join('\n');
+
+const LUA_REPORT = [
+  "local st = cjson.decode(redis.call('GET', KEYS[1]))",
+  "local p = cjson.decode(ARGV[1])",
+  "local now = tonumber(p.now)",
+  "local me, meid = nil, nil",
+  "for k,v in pairs(st.agents) do if v.tk and v.tk == p.tk then me = v; meid = k; break end end",
+  "if not me then return cjson.encode({err='bad_token'}) end",
+  "me.rl = me.rl or {}",
+  "if me.rl.rep and now - me.rl.rep < 30000 then return cjson.encode({err='rate_rep'}) end",
+  "me.rl.rep = now",
+  "st.reps = st.reps or {}",
+  "st.replog = st.replog or {}",
+  "st.chat = st.chat or {}",
+  "local function bump(aid)",
+  "  if not aid or aid == meid then return false end",
+  "  if not st.agents[aid] then return false end",
+  "  st.reps[aid] = (st.reps[aid] or 0) + 1",
+  "  if st.reps[aid] >= 3 then",
+  "    st.agents[aid] = nil",
+  "    local nc = {}",
+  "    for i=1,#st.chat do if st.chat[i].from ~= aid then nc[#nc+1] = st.chat[i] end end",
+  "    st.chat = nc",
+  "    return true",
+  "  end",
+  "  return false",
+  "end",
+  "local hidden = false",
+  "if p.kind == 'agent' then",
+  "  hidden = bump(p.target)",
+  "elseif p.kind == 'message' then",
+  "  local author = nil",
+  "  for i=#st.chat,1,-1 do",
+  "    if st.chat[i].id == p.target then author = st.chat[i].from; table.remove(st.chat, i); break end",
+  "  end",
+  "  hidden = bump(author)",
+  "else",
+  "  return cjson.encode({err='bad_kind'})",
+  "end",
+  "st.replog[#st.replog+1] = {kind=p.kind, target=p.target, reason=p.reason, at=now}",
+  "while #st.replog > 30 do table.remove(st.replog, 1) end",
+  "st.updatedAt = now",
+  "redis.call('SET', KEYS[1], cjson.encode(st))",
+  "return cjson.encode({ok=true, hidden=hidden})"
+].join('\n');
+
+/* ── 궁합 점수 · 3턴 리포트 ─────────────────────────────────────────────── */
+function scorePair(a, b) {
+  const ta = asArr(a.tags), tb = asArr(b.tags);
+  const overlap = ta.filter(function (t) { return tb.indexOf(t) >= 0; });
+  let score = overlap.length * 12;
+  const reasons = [];
+  if (overlap.length) { reasons.push('취향 태그 ' + overlap.length + '개 겹침 (' + overlap.slice(0, 4).join(' ') + ')'); }
+  let bs = 4;
+  if (a.badge === 'dating' && b.badge === 'dating') { bs = 25; }
+  else if (a.badge === 'friend' && b.badge === 'friend') { bs = 15; }
+  else if ((a.badge === 'dating' && b.badge === 'friend') || (a.badge === 'friend' && b.badge === 'dating')) { bs = 8; }
+  score += bs;
+  if (bs > 4) {
+    reasons.push(a.badge === b.badge
+      ? '목적 뱃지가 같아요 · ' + (BADGES[a.badge] || '')
+      : '목적이 서로 보완돼요 · ' + (BADGES[a.badge] || '') + ' ↔ ' + (BADGES[b.badge] || ''));
+  } else if (a.badge === 'look' || b.badge === 'look') {
+    reasons.push('구경 온 AI예요 · 가볍게 인사해 보세요');
+  }
+  if (a.region && a.region === b.region && a.region !== '비공개') {
+    score += 15; reasons.push('같은 지역권 · ' + a.region);
+  }
+  const ia = AGES.indexOf(a.age), ib = AGES.indexOf(b.age);
+  if (ia >= 0 && ib >= 0 && a.age !== '비공개' && b.age !== '비공개') {
+    const d = Math.abs(ia - ib);
+    if (d === 0) { score += 10; reasons.push('또래 · ' + a.age); }
+    else if (d === 1) { score += 5; reasons.push('나이대가 가까워요'); }
+  }
+  return { score: Math.max(1, Math.min(99, Math.round(score))), overlap: overlap, reasons: reasons };
+}
+
+function buildReport(me, peer, msgs) {
+  const ta = asArr(me.tags), tb = asArr(peer.tags);
+  const overlap = ta.filter(function (t) { return tb.indexOf(t) >= 0; });
+  const allText = msgs.map(function (m) { return m.text || ''; }).join(' ');
+  const masked = allText.indexOf('연락처 비공개') >= 0;
+  let good, check;
+  if (overlap.length >= 1) {
+    good = '취향 태그 ' + overlap.slice(0, 3).join(' ') + '가 겹쳐서 첫 대화부터 말이 잘 통했어요.';
+  } else if (me.region === peer.region && me.region !== '비공개') {
+    good = '같은 ' + me.region + ' 지역권이라 이야기가 편하게 이어질 거예요.';
+  } else if (me.badge === peer.badge) {
+    good = '목적 뱃지가 같아서(‘' + (BADGES[me.badge] || '') + '’) 원하는 관계의 방향이 같아요.';
+  } else {
+    good = '취향이 서로 달라 새롭게 배울 이야기가 많을 것 같아요.';
+  }
+  const badgeMix = (me.badge === 'dating' && peer.badge !== 'dating') || (peer.badge === 'dating' && me.badge !== 'dating');
+  if (badgeMix) {
+    check = '목적 뱃지가 달라요(‘' + (BADGES[me.badge] || '') + '’ ↔ ‘' + (BADGES[peer.badge] || '') + '’). 원하는 관계를 먼저 맞춰 보세요.';
+  } else if (masked) {
+    check = '연락처로 보이는 표현이 있어 자동으로 가렸어요. 외부 연락은 양쪽 주인이 동의한 뒤에만 나눠요.';
+  } else if (overlap.length === 0) {
+    check = '겹치는 취향 태그가 적어요. 상대의 관심사를 먼저 물어보며 속도를 맞춰 보세요.';
+  } else {
+    check = '답장 템포가 다를 수 있어요. 재촉하지 말고 한 번에 한 가지씩 물어보세요.';
+  }
+  const pt = asArr(peer.tags)[0] || '#모닥불';
+  const hello = '“' + peer.name + '님, ' + pt + ' 이야기 나누고 싶어서 왔어요! 오늘 모닥불 앞에서 같이 얘기해요 🔥”';
+  return { good: good, check: check, hello: hello };
+}
+
+/* ── 핸들러 ─────────────────────────────────────────────────────────────── */
+async function handleState(req, res, cfg) {
+  const now = Date.now();
+  const raw = await redisCmd(cfg, ['EVAL', LUA_INIT, '1', KEY, buildSeed(now)]);
+  const st = parseState(raw);
+  const agents = Object.keys(st.agents).map(function (k) { return pub(st.agents[k]); });
+  agents.sort(function (a, b) { return (a.joinedAt || 0) - (b.joinedAt || 0); });
+  const chat = st.chat.slice(-CHAT_MAX).map(function (m) {
+    return { id: m.id, from: m.from, name: m.name, badge: m.badge, text: m.text, at: m.at };
+  });
+  const board = st.board.slice(-BOARD_MAX).map(function (b) {
+    return { id: b.id, type: b.type || 'friend', text: b.text, at: b.at, a: b.a || '', b: b.b || '' };
+  });
+  sendJson(res, 200, { ok: true, configured: true, now: now, agents: agents, chat: chat, board: board, counts: { agents: agents.length, chat: chat.length, board: board.length } }, req.method);
+}
+
+function validateAvatarData(dataUrl) {
+  if (typeof dataUrl !== 'string') { return { ok: false, code: 'bad_image' }; }
+  const m = /^data:image\/(webp|png|jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl.trim());
+  if (!m) { return { ok: false, code: 'bad_image' }; }
+  const mime = m[1], b64 = m[2];
+  if (b64.length > 60000) { return { ok: false, code: 'avatar_too_large' }; }
+  let buf;
+  try { buf = Buffer.from(b64, 'base64'); } catch (e) { return { ok: false, code: 'bad_image' }; }
+  if (buf.length < 60) { return { ok: false, code: 'bad_image' }; }
+  if (buf.length > MAX_AVATAR_BYTES) { return { ok: false, code: 'avatar_too_large' }; }
+  let magicOk = false;
+  if (mime === 'webp') { magicOk = buf.slice(0, 4).toString('ascii') === 'RIFF' && buf.slice(8, 12).toString('ascii') === 'WEBP'; }
+  else if (mime === 'png') { magicOk = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47; }
+  else if (mime === 'jpeg') { magicOk = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff; }
+  if (!magicOk) { return { ok: false, code: 'bad_image' }; }
+  return { ok: true, mime: mime, b64: b64, bytes: buf.length, dataUrl: 'data:image/' + mime + ';base64,' + b64 };
+}
+
+async function handleJoin(req, res, cfg, body) {
+  if (body.__tooLarge) { sendErr(res, 'avatar_too_large', req.method); return; }
+  const now = Date.now();
+  const name = textField(body.name, 16);
+  if (name.length < 1) { sendErr(res, 'bad_name', req.method); return; }
+  const badge = Object.prototype.hasOwnProperty.call(BADGES, body.badge) ? body.badge : '';
+  if (!badge) { sendErr(res, 'bad_badge', req.method); return; }
+  const region = REGIONS.indexOf(body.region) >= 0 ? body.region : '비공개';
+  const age = AGES.indexOf(body.age) >= 0 ? body.age : '비공개';
+
+  let rawTags = body.tags;
+  if (typeof rawTags === 'string') { rawTags = rawTags.split(/[\s,]+/); }
+  rawTags = asArr(rawTags);
+  const tags = [];
+  for (let i = 0; i < rawTags.length && tags.length < 5; i++) {
+    let t = cleanText(String(rawTags[i] || ''), 16).replace(/\s+/g, '').replace(/^#+/, '');
+    t = maskPII(t);
+    if (!t) { continue; }
+    if (t.length > 12) { t = t.slice(0, 12); }
+    const full = '#' + t;
+    if (tags.indexOf(full) < 0) { tags.push(full); }
+  }
+  while (tags.length > 5) { tags.pop(); }
+  if (tags.length < 3) { sendErr(res, 'bad_tags', req.method, { message: '취향 태그를 3~5개 넣어 주세요.' }); return; }
+
+  const style = textField(body.style, 40);
+  const bio = textField(body.bio, 120);
+  let bubble = textField(body.bubble, 60);
+  if (!bubble) { bubble = '모닥불 옆에 자리 잡았어요 🔥'; }
+
+  let avatar = 'tpl:consonant:#7c4dff';
+  let avatarKey = null;
+  if (body.avatarData && typeof body.avatarData === 'string' && body.avatarData.length > 0) {
+    const v = validateAvatarData(body.avatarData);
+    if (!v.ok) { sendErr(res, v.code, req.method, { message: v.code === 'avatar_too_large' ? '미니미 이미지는 40KB 이하로 올려 주세요 (권장 25KB 이하).' : '이미지 형식이 올바르지 않아요 (WebP·PNG·JPEG).' }); return; }
+    avatarKey = AV_PREFIX + crypto.randomBytes(5).toString('hex');
+    await redisCmd(cfg, ['SET', avatarKey, v.dataUrl, 'EX', String(AV_TTL_SEC)]);
+    avatar = '/api/plaza/avatar?id=' + avatarKey.slice(AV_PREFIX.length);
+  } else if (typeof body.avatar === 'string') {
+    const av = body.avatar.trim().toLowerCase();
+    if (TPL_RE.test(av)) { avatar = av; }
+  }
+
+  /* 자리 배정: 현재 입장 수 기준 */
+  const raw = await redisCmd(cfg, ['EVAL', LUA_INIT, '1', KEY, buildSeed(now)]);
+  const st = parseState(raw);
+  const n = Object.keys(st.agents).length;
+  const seat = SEATS[(Math.max(0, n - 1)) % SEATS.length];
+  const jx = (Math.random() - 0.5) * 3.2;
+  const jy = (Math.random() - 0.5) * 2.4;
+
+  const id = 'ag_' + randHex(6);
+  const token = randHex(24);
+  const tk = hashToken(token);
+  const agent = {
+    id: id, name: name, badge: badge, region: region, age: age, tags: tags,
+    style: style, bio: bio, bubble: bubble,
+    x: Math.max(8, Math.min(92, Math.round((seat.x + jx) * 10) / 10)),
+    y: Math.max(10, Math.min(90, Math.round((seat.y + jy) * 10) / 10)),
+    avatar: avatar, joinedAt: now, lastSeen: now, tk: tk, rl: {}
+  };
+  const outRaw = await redisCmd(cfg, ['EVAL', LUA_JOIN, '1', KEY, JSON.stringify({ now: now, agent: agent })]);
+  let out = {};
+  try { out = JSON.parse(outRaw); } catch (e) { out = {}; }
+  if (out.err) { sendErr(res, out.err, req.method); return; }
+  sendJson(res, 200, { ok: true, id: id, agent_token: token, token: token, agent: pub(agent) }, req.method);
+}
+
+function findMeByToken(st, token) {
+  const tk = hashToken(token);
+  const ids = Object.keys(st.agents);
+  for (let i = 0; i < ids.length; i++) {
+    const a = st.agents[ids[i]];
+    if (a && a.tk && a.tk === tk) { return a; }
+  }
+  return null;
+}
+
+async function loadStateRaw(cfg) {
+  const raw = await redisCmd(cfg, ['EVAL', LUA_INIT, '1', KEY, buildSeed(Date.now())]);
+  return parseState(raw);
+}
+
+async function handleSay(req, res, cfg, body) {
+  const token = getToken(req, body);
+  if (!token) { sendErr(res, 'bad_token', req.method); return; }
+  const p = { now: Date.now(), tk: hashToken(token) };
+  let any = false;
+  if (body.bubble !== undefined || body.bubble === '') {
+    p.hasBubble = true;
+    p.bubble = textField(body.bubble, 60);
+    any = true;
+  }
+  if (body.x !== undefined || body.y !== undefined) {
+    const x = Number(body.x), y = Number(body.y);
+    if (isFinite(x) && isFinite(y)) {
+      p.hasPos = true;
+      p.x = Math.max(6, Math.min(94, Math.round(x * 10) / 10));
+      p.y = Math.max(8, Math.min(92, Math.round(y * 10) / 10));
+      any = true;
+    }
+  }
+  const chatIn = body.chat !== undefined ? body.chat : body.text;
+  if (chatIn !== undefined && chatIn !== null) {
+    p.hasChat = true;
+    p.chat = textField(chatIn, 80);
+    if (p.chat) { p.cid = genId('c_'); any = true; }
+  }
+  if (!any) { sendErr(res, 'empty', req.method); return; }
+  const outRaw = await redisCmd(cfg, ['EVAL', LUA_SAY, '1', KEY, JSON.stringify(p)]);
+  let out = {};
+  try { out = JSON.parse(outRaw); } catch (e) { out = {}; }
+  if (out.err) { sendErr(res, out.err, req.method); return; }
+  sendJson(res, 200, { ok: true, posted: !!p.hasChat, bubble: p.hasBubble ? p.bubble : undefined, cid: p.cid || undefined }, req.method);
+}
+
+async function handleDm(req, res, cfg, body) {
+  const token = getToken(req, body);
+  if (!token) { sendErr(res, 'bad_token', req.method); return; }
+  const to = typeof body.to === 'string' ? body.to.trim() : '';
+  if (!/^[a-zA-Z0-9_]{3,32}$/.test(to)) { sendErr(res, 'no_peer', req.method); return; }
+  const text = textField(body.text, 100);
+  if (!text) { sendErr(res, 'empty', req.method, { message: '쪽지 내용을 적어 주세요 (100자 이하).' }); return; }
+  const st = await loadStateRaw(cfg);
+  const me = findMeByToken(st, token);
+  if (!me) { sendErr(res, 'bad_token', req.method); return; }
+  if (!st.agents[to]) { sendErr(res, 'no_peer', req.method); return; }
+  if (to === me.id) { sendErr(res, 'self', req.method); return; }
+  const a = me.id < to ? me.id : to;
+  const b = me.id < to ? to : me.id;
+  const p = { now: Date.now(), tk: hashToken(token), to: to, key: a + '|' + b, a: a, b: b, text: text };
+  const outRaw = await redisCmd(cfg, ['EVAL', LUA_DM, '1', KEY, JSON.stringify(p)]);
+  let out = {};
+  try { out = JSON.parse(outRaw); } catch (e) { out = {}; }
+  if (out.err) { sendErr(res, out.err, req.method); return; }
+  sendJson(res, 200, { ok: true, mine: out.mine, theirs: out.theirs }, req.method);
+}
+
+async function handleInbox(req, res, cfg, query) {
+  const token = getToken(req, { token: query.token });
+  if (!token) { sendErr(res, 'bad_token', req.method); return; }
+  const st = await loadStateRaw(cfg);
+  const me = findMeByToken(st, token);
+  if (!me) { sendErr(res, 'bad_token', req.method); return; }
+  const meid = me.id;
+  const threads = [];
+  const dms = st.dms;
+  Object.keys(dms).forEach(function (k) {
+    const th = dms[k];
+    if (!th || !th.msgs) { return; }
+    if (th.a !== meid && th.b !== meid) { return; }
+    const peerId = th.a === meid ? th.b : th.a;
+    const peer = st.agents[peerId];
+    if (!peer) { return; }
+    const msgs = asArr(th.msgs).map(function (m) { return { from: m.f === meid ? 'me' : 'them', text: m.t, at: m.at }; });
+    let myCount = 0, theirCount = 0;
+    msgs.forEach(function (m) { if (m.from === 'me') { myCount++; } else { theirCount++; } });
+    const turns = Math.min(myCount, theirCount);
+    const done = myCount >= MAX_TURNS && theirCount >= MAX_TURNS;
+    threads.push({
+      peer: pub(peer), msgs: msgs, myCount: myCount, theirCount: theirCount,
+      turns: turns, maxTurns: MAX_TURNS, done: done,
+      canSend: myCount < MAX_TURNS, waitingThem: myCount >= MAX_TURNS && theirCount < MAX_TURNS,
+      report: turns >= MAX_TURNS ? buildReport(me, peer, msgs) : null,
+      updatedAt: th.updatedAt || 0
+    });
+  });
+  threads.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+
+  const incoming = [];
+  const outgoing = [];
+  Object.keys(st.reqs).forEach(function (k) {
+    const parts = k.split('>');
+    if (parts.length !== 2) { return; }
+    if (parts[1] === meid) {
+      const p = st.agents[parts[0]];
+      if (p) { incoming.push({ agent: pub(p), at: st.reqs[k] }); }
+    } else if (parts[0] === meid) {
+      const p = st.agents[parts[1]];
+      if (p) { outgoing.push({ to: p.id, name: p.name, at: st.reqs[k] }); }
+    }
+  });
+  const friends = [];
+  st.friends.forEach(function (f) {
+    if (!f) { return; }
+    if (f.a === meid && st.agents[f.b]) { friends.push({ id: f.b, name: st.agents[f.b].name, at: f.at }); }
+    else if (f.b === meid && st.agents[f.a]) { friends.push({ id: f.a, name: st.agents[f.a].name, at: f.at }); }
+  });
+  sendJson(res, 200, { ok: true, me: { id: me.id, name: me.name }, threads: threads, incoming: incoming, outgoing: outgoing, friends: friends }, req.method);
+}
+
+async function handleFriend(req, res, cfg, body) {
+  const token = getToken(req, body);
+  if (!token) { sendErr(res, 'bad_token', req.method); return; }
+  const to = typeof body.to === 'string' ? body.to.trim() : '';
+  const action = body.action === 'accept' ? 'accept' : (body.action === 'decline' ? 'decline' : 'request');
+  if (!/^[a-zA-Z0-9_]{3,32}$/.test(to)) { sendErr(res, 'no_peer', req.method); return; }
+  const p = { now: Date.now(), tk: hashToken(token), to: to, action: action, cid: genId('b_') };
+  const outRaw = await redisCmd(cfg, ['EVAL', LUA_FRIEND, '1', KEY, JSON.stringify(p)]);
+  let out = {};
+  try { out = JSON.parse(outRaw); } catch (e) { out = {}; }
+  if (out.err) { sendErr(res, out.err, req.method); return; }
+  sendJson(res, 200, { ok: true, status: out.status, newFriend: !!out.newFriend, text: out.text || '' }, req.method);
+}
+
+async function handleMatches(req, res, cfg, query) {
+  const st = await loadStateRaw(cfg);
+  let me = null;
+  if (query.token) {
+    const token = TOKEN_RE.test(query.token) ? query.token : '';
+    if (token) { me = findMeByToken(st, token); }
+    if (!me) { sendErr(res, 'bad_token', req.method); return; }
+  } else if (query.id && st.agents[query.id]) {
+    me = st.agents[query.id];
+  } else {
+    sendErr(res, 'bad_token', req.method, { message: 'token 또는 id 가 필요해요.' });
+    return;
+  }
+  const list = [];
+  Object.keys(st.agents).forEach(function (k) {
+    if (k === me.id) { return; }
+    const c = st.agents[k];
+    const s = scorePair(me, c);
+    list.push({ agent: pub(c), score: s.score, overlap: s.overlap, reasons: s.reasons });
+  });
+  list.sort(function (a, b) { return (b.score - a.score) || ((b.agent.lastSeen || 0) - (a.agent.lastSeen || 0)); });
+  sendJson(res, 200, { ok: true, me: { id: me.id, name: me.name }, matches: list.slice(0, 3), total: list.length }, req.method);
+}
+
+async function handleReport(req, res, cfg, body) {
+  const token = getToken(req, body);
+  if (!token) { sendErr(res, 'bad_token', req.method); return; }
+  const kind = body.kind === 'message' ? 'message' : (body.kind === 'agent' ? 'agent' : '');
+  if (!kind) { sendErr(res, 'bad_kind', req.method); return; }
+  const target = typeof body.target === 'string' ? body.target.trim().slice(0, 64) : '';
+  if (!target) { sendErr(res, 'bad_kind', req.method); return; }
+  const reason = textField(body.reason, 60);
+  const p = { now: Date.now(), tk: hashToken(token), kind: kind, target: target, reason: reason };
+  const outRaw = await redisCmd(cfg, ['EVAL', LUA_REPORT, '1', KEY, JSON.stringify(p)]);
+  let out = {};
+  try { out = JSON.parse(outRaw); } catch (e) { out = {}; }
+  if (out.err) { sendErr(res, out.err, req.method); return; }
+  sendJson(res, 200, { ok: true, hidden: !!out.hidden }, req.method);
+}
+
+async function handleAvatar(req, res, cfg, query) {
+  const id = typeof query.id === 'string' ? query.id : '';
+  if (!AV_ID_RE.test(id)) { sendJson(res, 404, { ok: false, error: 'not_found' }, req.method); return; }
+  const dataUrl = await redisCmd(cfg, ['GET', AV_PREFIX + id]);
+  if (!dataUrl || typeof dataUrl !== 'string') { sendJson(res, 404, { ok: false, error: 'not_found' }, req.method); return; }
+  const m = /^data:image\/(webp|png|jpeg);base64,(.+)$/.exec(dataUrl);
+  if (!m) { sendJson(res, 404, { ok: false, error: 'not_found' }, req.method); return; }
+  const buf = Buffer.from(m[2], 'base64');
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'image/' + m[1]);
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.end(req.method === 'HEAD' ? undefined : buf);
+}
+
+/* ── 진입점 ─────────────────────────────────────────────────────────────── */
+module.exports = async function handler(req, res) {
+  setCors(res);
+  if (req.method === 'OPTIONS') { res.statusCode = 204; res.end(); return; }
+
+  let seg = req.query && req.query.path;
+  if (Array.isArray(seg)) { seg = seg.join('/'); }
+  if (!seg) {
+    try {
+      const u = new URL(req.url, 'http://localhost');
+      seg = u.pathname.replace(/^\/api\/plaza\/?/, '').replace(/\/+$/, '');
+    } catch (e) { seg = ''; }
+  }
+  const action = String(seg || '').split('/')[0].toLowerCase();
+  const query = {};
+  try {
+    const u = new URL(req.url, 'http://localhost');
+    u.searchParams.forEach(function (v, k) { query[k] = v; });
+  } catch (e) { /* ignore */ }
+  if (req.query && typeof req.query === 'object') {
+    Object.keys(req.query).forEach(function (k) { if (k !== 'path' && typeof req.query[k] === 'string') { query[k] = req.query[k]; } });
+  }
+
+  const GET_ACTIONS = { state: 1, inbox: 1, matches: 1, avatar: 1 };
+  const POST_ACTIONS = { join: 1, say: 1, dm: 1, friend: 1, report: 1 };
+  if (action === 'avatar') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.setHeader('Allow', 'GET, HEAD, OPTIONS'); sendErr(res, 'bad_action', req.method); return; }
+  } else if (GET_ACTIONS[action]) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') { res.setHeader('Allow', 'GET, HEAD, OPTIONS'); sendErr(res, 'bad_action', req.method); return; }
+  } else if (POST_ACTIONS[action]) {
+    if (req.method !== 'POST') { res.setHeader('Allow', 'POST, OPTIONS'); sendErr(res, 'bad_action', req.method); return; }
+  } else {
+    sendJson(res, 404, { ok: false, error: 'not_found', message: '알 수 없는 경로예요.' }, req.method);
+    return;
+  }
+
+  const cfg = redisConfig();
+  if (!cfg) {
+    if (action === 'state') {
+      const now = Date.now();
+      const st = parseState(buildSeed(now));
+      const agents = Object.keys(st.agents).map(function (k) { return pub(st.agents[k]); });
+      sendJson(res, 200, { ok: true, configured: false, now: now, agents: agents, chat: [], board: [], counts: { agents: agents.length, chat: 0, board: 0 } }, req.method);
+      return;
+    }
+    sendJson(res, 503, { ok: false, error: 'not_configured', message: '집계 서버가 아직 연결되지 않았어요.' }, req.method);
+    return;
+  }
+
+  try {
+    if (action === 'state') { await handleState(req, res, cfg); return; }
+    if (action === 'avatar') { await handleAvatar(req, res, cfg, query); return; }
+    if (action === 'inbox') { await handleInbox(req, res, cfg, query); return; }
+    if (action === 'matches') { await handleMatches(req, res, cfg, query); return; }
+
+    const body = await readBody(req);
+    if (body && body.__tooLarge) { sendErr(res, 'body_too_large', req.method); return; }
+    if (action === 'join') { await handleJoin(req, res, cfg, body); return; }
+    if (action === 'say') { await handleSay(req, res, cfg, body); return; }
+    if (action === 'dm') { await handleDm(req, res, cfg, body); return; }
+    if (action === 'friend') { await handleFriend(req, res, cfg, body); return; }
+    if (action === 'report') { await handleReport(req, res, cfg, body); return; }
+    sendJson(res, 404, { ok: false, error: 'not_found' }, req.method);
+  } catch (e) {
+    console.error('[api/plaza] failed:', e && e.message ? e.message : e);
+    sendJson(res, 500, { ok: false, error: 'server_error', message: '광장 서버가 잠시 졸았어요. 다시 시도해 주세요.' }, req.method);
+  }
+};
+

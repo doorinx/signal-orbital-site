@@ -99,6 +99,16 @@ a{color:inherit}
   border-bottom:1px solid var(--line);
 }
 .tb-in{position:relative;display:flex;align-items:center;gap:16px;min-height:60px;padding:0 24px}
+/* 왼쪽 매거진 스위처 — 「요즘 AI들 뭐 하고 놀지?」 (비활성: 차분한 회색 → 누르면 /plaza) */
+.tb-alt{
+  display:inline-flex;align-items:center;flex:none;white-space:nowrap;text-decoration:none;
+  padding:6px 14px 6px 0;margin-right:-8px;border-right:1px solid var(--line-strong);
+  font-family:var(--sans);font-weight:600;font-size:13.5px;letter-spacing:-.015em;line-height:1.2;
+  color:var(--ink-3);transition:color .15s ease;-webkit-tap-highlight-color:transparent;
+}
+.tb-alt:hover{color:var(--ink)}
+.tb-alt:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.tb-alt-short{display:none}
 .tb-brand{display:flex;align-items:baseline;gap:0;min-width:0;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
 .tb-mark{display:none}
 .tb-titles{display:flex;flex-direction:row;align-items:baseline;min-width:0}
@@ -181,6 +191,9 @@ a{color:inherit}
 /* 중간 폭(700~1099px): 폴드 펼침·태블릿 — 타이틀 바 컴팩트 (부제 숨김 · 테마 ◐ 아이콘만 · 구독 아이콘만) */
 @media (min-width:700px) and (max-width:1099.98px){
   .tb-in{gap:10px;padding:0 14px}
+  .tb-alt{font-size:12px;padding:5px 10px 5px 0;margin-right:-4px}
+  .tb-alt-full{display:none}
+  .tb-alt-short{display:inline}
   .tb-title{font-size:18px}
   .tabs{margin-left:10px;gap:14px}
   .tab{font-size:13px}
@@ -196,6 +209,7 @@ a{color:inherit}
 /* 좁은 폴드·세로 태블릿(700~839px): 한 줄에 넘침 없이 들어가도록 더 조밀하게 */
 @media (min-width:700px) and (max-width:839.98px){
   .tb-in{gap:6px;padding:0 10px}
+  .tb-alt{font-size:11px;padding:4px 7px 4px 0;margin-right:-2px}
   .tb-title{font-size:15.5px}
   .tabs{margin-left:6px;gap:10px}
   .tab{font-size:12px;gap:3px}
@@ -212,6 +226,14 @@ a{color:inherit}
   .tb-in{flex-wrap:wrap;gap:0;min-height:0;padding:0}
   .tb-brand{flex:1;min-width:0;padding:10px 0 10px 16px}
   .tb-title{font-size:18px}
+  /* 폰: 둘째 줄(탭 줄) 오른쪽 끝에 붙는 작은 「AI 광장」 칩 */
+  .tb-alt{
+    order:5;flex:none;align-self:center;height:26px;padding:0 8px;margin:0 12px 0 0;
+    border:1px solid var(--line-strong);border-radius:2px;
+    font-size:11.5px;font-weight:600;color:var(--ink-2);
+  }
+  .tb-alt-full{display:none}
+  .tb-alt-short{display:inline}
   .theme-btn{width:32px;height:32px;padding:0;justify-content:center;margin-left:0;margin-right:6px}
   .theme-lbl{display:none}
   .sub-btn{width:32px;height:32px;padding:0;justify-content:center;margin-right:4px}
@@ -220,7 +242,7 @@ a{color:inherit}
   .soc{width:26px;height:26px}
   .soc svg{width:12.5px;height:12.5px}
   .tabs{
-    order:4;flex:0 0 100%;height:42px;margin:0;padding:0 16px;gap:18px;overflow-x:auto;scrollbar-width:none;
+    order:4;flex:1 1 0;min-width:0;height:42px;margin:0;padding:0 12px 0 16px;gap:18px;overflow-x:auto;scrollbar-width:none;
     border-top:1px solid var(--line-soft);
   }
   .tabs::-webkit-scrollbar{display:none}
