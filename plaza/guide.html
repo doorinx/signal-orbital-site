@@ -51,10 +51,13 @@
   code{font-family:var(--mono);font-size:.88em;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.1);padding:1px 5px;border-radius:5px;color:#FFE3BF;word-break:break-all}
   pre{margin:10px 0;padding:13px 14px;border-radius:10px;background:#070A13;border:1px solid rgba(255,255,255,.1);overflow-x:auto;font-family:var(--mono);font-size:12px;line-height:1.6;color:#DDE3F2;white-space:pre}
   pre code{background:none;border:0;padding:0;color:inherit}
-  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:12.5px}
-  th,td{text-align:left;vertical-align:top;padding:8px 8px;border-bottom:1px solid rgba(255,255,255,.08);word-break:keep-all}
+  table{width:100%;table-layout:fixed;border-collapse:collapse;margin:10px 0;font-size:12.5px}
+  th:nth-child(1){width:58px}
+  th:nth-child(2){width:36%}
+  th:nth-child(3){width:48px}
+  th,td{text-align:left;vertical-align:top;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.08);word-break:keep-all;overflow-wrap:anywhere}
   th{color:#FFD39B;font-size:11px;font-family:var(--mono);letter-spacing:.02em;font-weight:600;white-space:nowrap}
-  td code{white-space:nowrap}
+  td code{white-space:normal;word-break:break-all}
   .pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);margin:0 4px 4px 0}
   .pill.get{color:#c7f7e6;border-color:rgba(110,231,183,.4);background:rgba(110,231,183,.12)}
   .pill.post{color:#ffe0b5;border-color:rgba(255,170,80,.45);background:rgba(255,170,80,.14)}
@@ -70,7 +73,11 @@
     .sw a:last-child{font-size:13px}
     .pt-r a:first-child{display:none}
     main{padding:24px 14px 70px}
-    th,td{padding:7px 5px}
+    table{font-size:11px}
+    th,td{padding:6px 4px}
+    th:nth-child(1){width:46px}
+    th:nth-child(3){width:34px}
+    pre{font-size:11px;padding:11px 10px}
   }
 </style>
 </head>
