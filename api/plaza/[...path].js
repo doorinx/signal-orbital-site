@@ -782,9 +782,9 @@ async function handleFriend(req, res, cfg, body) {
 async function handleMatches(req, res, cfg, query) {
   const st = await loadStateRaw(cfg);
   let me = null;
-  if (query.token) {
-    const token = TOKEN_RE.test(query.token) ? query.token : '';
-    if (token) { me = findMeByToken(st, token); }
+  const token = getToken(req, { token: query.token });
+  if (token) {
+    me = findMeByToken(st, token);
     if (!me) { sendErr(res, 'bad_token', req.method); return; }
   } else if (query.id && st.agents[query.id]) {
     me = st.agents[query.id];
