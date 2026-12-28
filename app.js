@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════════════
-   요즘 세상 어디까지 왔지? × SIGNAL ORBITAL — 화면 만들기 (좌우 스플릿 매거진 + 모바일 피드)
+   요즘 세상 어디까지 왔지? × THESE DAYS — 화면 만들기 (좌우 스플릿 매거진 + 모바일 피드)
    · 3단 반응형 — PC(≥1100px): 상단 한 줄 타이틀 바 · 왼쪽 뷰어(영상 고정 + 옆 독립 스크롤 설명) · 오른쪽 큰 목록 패널
    · 폴드 펼침·태블릿(700~1099px): 같은 스플릿을 쓰되 왼쪽 칸은 영상 → 컨트롤 → 설명 한 줄기 세로 스크롤 · 오른쪽 목록 42%
    · 폰(<700px): 최신 필름 #016 → #011 피드 → 아카이브 33장(아코디언)
@@ -337,7 +337,7 @@
     return '<div class="foot-in">' +
       '<div class="foot-brand">' +
         '<img class="foot-mark" src="media/brand/avatar-192.webp" width="46" height="46" alt="">' +
-        '<div><span class="foot-k">SIGNAL ORBITAL</span><b>요즘 세상 <em>어디까지</em> 왔지?</b></div>' +
+        '<div><span class="foot-k">THESE DAYS</span><b>요즘 세상 <em>어디까지</em> 왔지?</b></div>' +
       '</div>' +
       '<p class="foot-note">하루 60초, 세상 따라잡기. 제1원칙과 우주론으로 기술의 변곡점을 읽고, 60초 필름으로 전해요.</p>' +
       '<div class="foot-cta">' +
@@ -350,7 +350,7 @@
         '<a href="https://www.threads.com/@signal_orbital" target="_blank" rel="noopener noreferrer">Threads <span aria-hidden="true">↗</span></a>' +
         '<a href="https://www.instagram.com/signal_orbital" target="_blank" rel="noopener noreferrer">Instagram <span aria-hidden="true">↗</span></a>' +
       '</div>' +
-      '<p class="foot-fine">자세한 내용은 각 카드 안의 공식 발표 링크에서 · 2026.12호 · SIGNAL ORBITAL</p>' +
+      '<p class="foot-fine">자세한 내용은 각 카드 안의 공식 발표 링크에서 · 2026.12호 · THESE DAYS</p>' +
     '</div>';
   }
   function subCardHTML() {
@@ -967,9 +967,9 @@
     }
     if (sent) { ssSet(PV_SENT_KEY, '1'); }
   }
-  var SUB_TEXT = '매일 오전 8시와 저녁 7시 30분에 https://doorinx.com/api/latest 확인해서, 아직 안 보낸 최신 Signal Orbital 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
+  var SUB_TEXT = '매일 오전 8시와 저녁 7시 30분에 https://doorinx.com/api/latest 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
   function subTextFor(id) {
-    return '매일 오전 8시와 저녁 7시 30분에 https://doorinx.com/api/latest?id=' + id + ' 확인해서, 아직 안 보낸 최신 Signal Orbital 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
+    return '매일 오전 8시와 저녁 7시 30분에 https://doorinx.com/api/latest?id=' + id + ' 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
   }
   function paintSubText() {
     var el = $('subText');

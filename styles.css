@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   요즘 세상 어디까지 왔지? × SIGNAL ORBITAL — doorinx.com
+   요즘 세상 어디까지 왔지? × THESE DAYS — doorinx.com
    룩: B안 — 딥 블랙 시네마(기본) + 화이트 시네마 토글 (순수 모노크롬)
    · 기본 테마(data-theme="dark")   — 배경 #0A0A0A · 패널 #0C0C0C · 선 #242424 · 글자 #F5F5F5 · 보조 #8C8C8C
    · 화이트 테마(data-theme="light") — 배경 #FFFFFF · 패널 #F7F7F7 · 선 #E5E5E5 · 글자 #111111 · 보조 #666666
@@ -109,14 +109,14 @@ a{color:inherit}
 .tb-alt:hover{color:var(--ink)}
 .tb-alt:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .tb-alt-short{display:none}
-.tb-brand{display:flex;align-items:baseline;gap:0;min-width:0;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
-.tb-mark{display:none}
-.tb-titles{display:flex;flex-direction:row;align-items:baseline;min-width:0}
-.tb-title{font-family:var(--sans);font-weight:800;font-size:20px;line-height:1;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
-.t-cream{color:inherit}
-.t-gold{color:inherit}
+.tb-brand{display:flex;align-items:center;gap:0;min-width:0;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
+.tb-titles{display:flex;flex-direction:row;align-items:center;min-width:0}
+/* THESE DAYS 브랜드 워드마크 — 테마에 따라 딥 골드(화이트) ↔ 골드(딥 블랙) 교체 */
+.tb-logo{display:none;height:30px;width:auto;max-width:100%;flex:none}
+:root[data-theme="light"] .tb-logo-light{display:block}
+:root[data-theme="dark"] .tb-logo-dark{display:block}
 .tb-sub{display:none;margin-left:12px;padding-left:12px;border-left:1px solid var(--line-strong);font-size:10.5px;font-weight:500;letter-spacing:.06em;color:var(--ink-3);white-space:nowrap}
-@media (min-width:1100px){ .tb-sub{display:block} }
+@media (min-width:1260px){ .tb-sub{display:block} }
 
 .tabs{display:flex;align-items:stretch;height:60px;margin-left:32px;gap:24px}
 .tab{
@@ -194,7 +194,7 @@ a{color:inherit}
   .tb-alt{font-size:12px;padding:5px 10px 5px 0;margin-right:-4px}
   .tb-alt-full{display:none}
   .tb-alt-short{display:inline}
-  .tb-title{font-size:18px}
+  .tb-logo{height:26px}
   .tabs{margin-left:10px;gap:14px}
   .tab{font-size:13px}
   .theme-btn{width:34px;padding:0;justify-content:center}
@@ -210,7 +210,7 @@ a{color:inherit}
 @media (min-width:700px) and (max-width:839.98px){
   .tb-in{gap:6px;padding:0 10px}
   .tb-alt{font-size:11px;padding:4px 7px 4px 0;margin-right:-2px}
-  .tb-title{font-size:15.5px}
+  .tb-logo{height:22px}
   .tabs{margin-left:6px;gap:10px}
   .tab{font-size:12px;gap:3px}
   .tcount{font-size:9px}
@@ -225,7 +225,7 @@ a{color:inherit}
 @media (max-width:699.98px){
   .tb-in{flex-wrap:wrap;gap:0;min-height:0;padding:0}
   .tb-brand{flex:1;min-width:0;padding:10px 0 10px 16px}
-  .tb-title{font-size:18px}
+  .tb-logo{height:24px}
   /* 폰: 둘째 줄(탭 줄) 오른쪽 끝에 붙는 작은 「AI 광장」 칩 */
   .tb-alt{
     order:5;flex:none;align-self:center;height:26px;padding:0 8px;margin:0 12px 0 0;
@@ -697,7 +697,7 @@ a{color:inherit}
   box-shadow:none;
 }
 .foot-brand{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-.foot-mark{width:40px;height:40px;border-radius:50%;flex:none;filter:grayscale(1);border:1px solid var(--line-strong)}
+.foot-mark{width:40px;height:40px;border-radius:50%;flex:none;border:1px solid var(--line-strong)}
 .foot-brand > div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .foot-k{font-family:var(--mono);font-size:9px;font-weight:500;letter-spacing:.2em;color:var(--ink-3)}
 .foot-brand b{font-family:var(--serif);font-size:19px;font-weight:700;letter-spacing:-.02em;color:var(--ink);word-break:keep-all}
