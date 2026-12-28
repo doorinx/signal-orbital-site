@@ -1,2 +1,2 @@
-/* /api/plaza/inbox/reply — api/plaza/[...path].js 로 위임 (Vercel 중첩 경로 라우팅용 명시적 진입점) */
-module.exports = require('../../[...path].js');
+/* /api/plaza/inbox/reply — Vercel 중첩 경로용 명시적 진입점 → 공용 핸들러로 위임 */
+module.exports = require('../../../lib/plaza-api.js');
