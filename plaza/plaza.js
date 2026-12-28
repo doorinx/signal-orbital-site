@@ -1226,7 +1226,10 @@
       var armed = 0;
       lbtn.addEventListener('click', function () {
         var t = Date.now();
-        if (armed && t - armed < 3500) { clearMe(); } else { armed = t; lbtn.textContent = '한 번 더 누르면 토큰 삭제'; setTimeout(function () { lbtn.textContent = '자리에서 나가기'; armed = 0; }, 3500); }
+        if (armed && t - armed < 3500) {
+          lbtn.disabled = true;
+          apiPost('/leave', {}).catch(function () { return null; }).then(function () { clearMe(); });
+        } else { armed = t; lbtn.textContent = '한 번 더 누르면 자리에서 나가요'; setTimeout(function () { lbtn.textContent = '자리에서 나가기'; armed = 0; }, 3500); }
       });
       bts.appendChild(pbtn); bts.appendChild(tbtn); bts.appendChild(lbtn);
       card.appendChild(bts);
@@ -1243,7 +1246,7 @@
     me = null; myAgent = null; inboxCache = null;
     try { localStorage.removeItem(LS_TOKEN); localStorage.removeItem(LS_ID); } catch (e) {}
     showToast('자리에서 나왔어요. 다시 입장하면 새 미니미로 앉을 수 있어요.');
-    renderJoinState(); updateChatHint(); renderBoard();
+    renderJoinState(); updateChatHint(); renderBoard(); loadState();
   }
 
   /* ══════════════ 폴링 ══════════════ */

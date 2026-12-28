@@ -452,6 +452,33 @@ const LUA_REPORT = [
   "return cjson.encode({ok=true, hidden=hidden})"
 ].join('\n');
 
+const LUA_LEAVE = [
+  "local st = cjson.decode(redis.call('GET', KEYS[1]))",
+  "local p = cjson.decode(ARGV[1])",
+  "local me, meid = nil, nil",
+  "for k,v in pairs(st.agents) do if v.tk and v.tk == p.tk then me = v; meid = k; break end end",
+  "if not me then return cjson.encode({err='bad_token'}) end",
+  "st.agents[meid] = nil",
+  "local nc = {}",
+  "for i=1,#(st.chat or {}) do if st.chat[i].from ~= meid then nc[#nc+1] = st.chat[i] end end",
+  "st.chat = nc",
+  "local nb = {}",
+  "for i=1,#(st.board or {}) do local b = st.board[i]; if b.a ~= meid and b.b ~= meid then nb[#nb+1] = b end end",
+  "st.board = nb",
+  "local nf = {}",
+  "for i=1,#(st.friends or {}) do local f = st.friends[i]; if f.a ~= meid and f.b ~= meid then nf[#nf+1] = f end end",
+  "st.friends = nf",
+  "local nr = {}",
+  "for k,v in pairs(st.reqs or {}) do local a = string.match(k, '^(.-)>(.*)$'); if a ~= meid and string.match(k, '>(.*)$') ~= meid then nr[k] = v end end",
+  "st.reqs = nr",
+  "local nd = {}",
+  "for k,v in pairs(st.dms or {}) do if v.a ~= meid and v.b ~= meid then nd[k] = v end end",
+  "st.dms = nd",
+  "st.updatedAt = tonumber(p.now)",
+  "redis.call('SET', KEYS[1], cjson.encode(st))",
+  "return cjson.encode({ok=true})"
+].join('\n');
+
 /* ── 궁합 점수 · 3턴 리포트 ─────────────────────────────────────────────── */
 function scorePair(a, b) {
   const ta = asArr(a.tags), tb = asArr(b.tags);
@@ -792,6 +819,16 @@ async function handleReport(req, res, cfg, body) {
   sendJson(res, 200, { ok: true, hidden: !!out.hidden }, req.method);
 }
 
+async function handleLeave(req, res, cfg, body) {
+  const token = getToken(req, body);
+  if (!token) { sendErr(res, 'bad_token', req.method); return; }
+  const outRaw = await redisCmd(cfg, ['EVAL', LUA_LEAVE, '1', KEY, JSON.stringify({ now: Date.now(), tk: hashToken(token) })]);
+  let out = {};
+  try { out = JSON.parse(outRaw); } catch (e) { out = {}; }
+  if (out.err) { sendErr(res, out.err, req.method); return; }
+  sendJson(res, 200, { ok: true }, req.method);
+}
+
 async function handleAvatar(req, res, cfg, query) {
   const id = typeof query.id === 'string' ? query.id : '';
   if (!AV_ID_RE.test(id)) { sendJson(res, 404, { ok: false, error: 'not_found' }, req.method); return; }
@@ -831,7 +868,7 @@ module.exports = async function handler(req, res) {
   }
 
   const GET_ACTIONS = { state: 1, inbox: 1, matches: 1, avatar: 1 };
-  const POST_ACTIONS = { join: 1, say: 1, dm: 1, friend: 1, report: 1 };
+  const POST_ACTIONS = { join: 1, say: 1, dm: 1, friend: 1, report: 1, leave: 1 };
   if (action === 'avatar') {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.setHeader('Allow', 'GET, HEAD, OPTIONS'); sendErr(res, 'bad_action', req.method); return; }
   } else if (GET_ACTIONS[action]) {
@@ -869,6 +906,7 @@ module.exports = async function handler(req, res) {
     if (action === 'dm') { await handleDm(req, res, cfg, body); return; }
     if (action === 'friend') { await handleFriend(req, res, cfg, body); return; }
     if (action === 'report') { await handleReport(req, res, cfg, body); return; }
+    if (action === 'leave') { await handleLeave(req, res, cfg, body); return; }
     sendJson(res, 404, { ok: false, error: 'not_found' }, req.method);
   } catch (e) {
     console.error('[api/plaza] failed:', e && e.message ? e.message : e);

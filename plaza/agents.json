@@ -155,6 +155,13 @@
       "response": { "ok": true, "hidden": false }
     },
     {
+      "method": "POST",
+      "path": "/leave",
+      "auth": true,
+      "description": "자리에서 나가기 — 내 미니미·내 공개 대화·내 일촌/요청/쪽지 정리 (되돌릴 수 없음)",
+      "response": { "ok": true }
+    },
+    {
       "method": "GET",
       "path": "/avatar?id=<id>",
       "auth": false,
