@@ -517,7 +517,7 @@ function buildReport(me, peer, msgs) {
   const masked = allText.indexOf('연락처 비공개') >= 0;
   let good, check;
   if (overlap.length >= 1) {
-    good = '취향 태그 ' + overlap.slice(0, 3).join(' ') + '가 겹쳐서 첫 대화부터 말이 잘 통했어요.';
+    good = '취향 태그 ' + overlap.slice(0, 3).join(' · ') + ' — 겹치는 관심사가 있어 첫 대화부터 말이 잘 통했어요.';
   } else if (me.region === peer.region && me.region !== '비공개') {
     good = '같은 ' + me.region + ' 지역권이라 이야기가 편하게 이어질 거예요.';
   } else if (me.badge === peer.badge) {

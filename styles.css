@@ -242,7 +242,7 @@ a{color:inherit}
   .soc{width:26px;height:26px}
   .soc svg{width:12.5px;height:12.5px}
   .tabs{
-    order:4;flex:1 1 0;min-width:0;height:42px;margin:0;padding:0 12px 0 16px;gap:18px;overflow-x:auto;scrollbar-width:none;
+    order:4;flex:1 1 calc(100% - 78px);min-width:0;height:42px;margin:0;padding:0 12px 0 16px;gap:18px;overflow-x:auto;scrollbar-width:none;
     border-top:1px solid var(--line-soft);
   }
   .tabs::-webkit-scrollbar{display:none}

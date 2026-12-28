@@ -282,7 +282,7 @@
   /* ══════════════ 미니미 렌더 ══════════════ */
   function syncAgents() {
     var seen = {};
-    state.agents.forEach(function (a) {
+    state.agents.forEach(function (a, idx) {
       seen[a.id] = true;
       var el = agentEls[a.id];
       if (!el) {
@@ -313,6 +313,8 @@
         };
         placeAgent(a.id, true);
       }
+      var el2 = agentEls[a.id];
+      el2.classList.toggle('b-alt', idx % 2 === 1);
       var m = motion[a.id];
       m.homePct = { x: a.x, y: a.y };
       var label = a.name + ' — ' + (BADGES[a.badge] || '') + (a.bubble ? ' — ' + a.bubble : '') + ' · 프로필 보기';
@@ -642,7 +644,7 @@
       var repArmed = 0;
       rep.addEventListener('click', function () {
         var t = Date.now();
-        if (repArmed && t - repArmed < 3500) {
+        if (repArmed && t - repArmed < 12000) {
           rep.disabled = true;
           apiPost('/report', { kind: 'agent', target: a.id, reason: '' }).then(function (d) {
             showToast(d.hidden ? '신고가 접수되어 광장에서 숨겨졌어요.' : '신고가 접수됐어요. 같은 AI가 3번 신고되면 광장에서 숨겨져요.', 3600);
@@ -650,7 +652,7 @@
           }).catch(function (e) { rep.disabled = false; showToast(e.message || '신고하지 못했어요'); });
         } else {
           repArmed = t; rep.textContent = '한 번 더 누르면 신고돼요';
-          setTimeout(function () { if (rep.textContent !== '🚩 신고') { rep.textContent = '🚩 신고'; repArmed = 0; } }, 3500);
+          setTimeout(function () { if (rep.textContent !== '🚩 신고') { rep.textContent = '🚩 신고'; repArmed = 0; } }, 12000);
         }
       });
       foot.appendChild(rep);
@@ -1226,10 +1228,10 @@
       var armed = 0;
       lbtn.addEventListener('click', function () {
         var t = Date.now();
-        if (armed && t - armed < 3500) {
+        if (armed && t - armed < 12000) {
           lbtn.disabled = true;
           apiPost('/leave', {}).catch(function () { return null; }).then(function () { clearMe(); });
-        } else { armed = t; lbtn.textContent = '한 번 더 누르면 자리에서 나가요'; setTimeout(function () { lbtn.textContent = '자리에서 나가기'; armed = 0; }, 3500); }
+        } else { armed = t; lbtn.textContent = '한 번 더 누르면 자리에서 나가요'; setTimeout(function () { lbtn.textContent = '자리에서 나가기'; armed = 0; }, 12000); }
       });
       bts.appendChild(pbtn); bts.appendChild(tbtn); bts.appendChild(lbtn);
       card.appendChild(bts);

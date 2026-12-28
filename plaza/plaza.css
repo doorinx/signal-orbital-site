@@ -521,7 +521,9 @@ select.inp option{background:#151c30;color:#fff}
 /* ══════════════ 폰 (<700px): 바텀 시트 드로어 ══════════════ */
 @media (max-width:699.98px){
   .agent{--av:56px}
-  .agent .bubble{max-width:172px;font-size:11.5px;padding:7px 9px}
+  .agent .bubble{max-width:150px;font-size:11px;padding:6px 9px}
+  /* 옆 미니미 말풍선과 겹치지 않게 한 칸씩 위로 엇갈려 띄운다 */
+  .agent.b-alt .bubble{bottom:calc(var(--av) / 2 + 9px + 50px)}
   .agent .nm{font-size:10px;padding:1px 6px}
   .cap{left:10px;top:10px;font-size:10.5px;padding:5px 9px}
   .dock{right:12px;bottom:max(14px, env(safe-area-inset-bottom))}
