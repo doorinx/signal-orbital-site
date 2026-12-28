@@ -77,12 +77,13 @@
     var h = '<div class="desc">';
     h += '<div class="core-box"><span class="core-k">한 줄 핵심</span><p class="core">' + c.one + '</p></div>';
     if (c.what && c.what.length) {
-      h += '<span class="sec">이게 뭐냐면</span>';
+      h += '<span class="sec">' + esc(c.whatTitle || '이게 뭐냐면') + '</span>';
       c.what.forEach(function (p) { h += '<p class="txt">' + p + '</p>'; });
     }
     if (c.fp) { h += '<span class="sec blue">제1원칙 한 줄</span><p class="fpbox">' + c.fp + '</p>'; }
     if (c.life) { h += '<span class="sec">그래서 내 삶엔?</span><p class="life">' + c.life + '</p>'; }
     if (c.watch && c.watch.length) { h += '<span class="sec green">앞으로 볼 것</span>' + watchList(c.watch); }
+    if (c.note && c.note.length) { h += '<span class="sec">참고</span>' + watchList(c.note); }
     h += linksHTML(c.links);
     h += '<p class="source"><b>출처</b> · ' + c.source + '</p>';
     return h + '</div>';
