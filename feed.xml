@@ -1,17 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>요즘 세상 어디까지 왔지? — SIGNAL ORBITAL</title>
+    <title>요즘 세상 어디까지 왔지? — THESE DAYS</title>
     <link>https://doorinx.com/</link>
     <atom:link href="https://doorinx.com/feed.xml" rel="self" type="application/rss+xml"/>
     <description>하루 60초, 세상 따라잡기. 매일 08:00 · 19:30, 최신 60초 필름 한 편씩 요약과 함께 전해요.</description>
     <language>ko</language>
-    <lastBuildDate>Mon, 28 Dec 2026 08:56:57 +0900</lastBuildDate>
+    <lastBuildDate>Mon, 28 Dec 2026 19:56:19 +0900</lastBuildDate>
     <image>
       <url>https://doorinx.com/media/og-cover.jpg</url>
-      <title>요즘 세상 어디까지 왔지? — SIGNAL ORBITAL</title>
+      <title>요즘 세상 어디까지 왔지? — THESE DAYS</title>
       <link>https://doorinx.com/</link>
     </image>
+    <item>
+      <title>[#017] "코스트코 가서 자율주행 켜줘" 한마디 — 테슬라 FSD v15.2, 말로 시키는 운전 실사용 영상 터졌다!</title>
+      <link>https://doorinx.com/#fsd-grok-017</link>
+      <guid isPermaLink="true">https://doorinx.com/#fsd-grok-017</guid>
+      <pubDate>Mon, 28 Dec 2026 08:30:00 +0900</pubDate>
+      <category>우주·로봇</category>
+      <description>&lt;p&gt;&lt;b&gt;테슬라 FSD(Supervised) v15.2가 말로 시키는 자율주행을 들고 왔다. 운전자가 말로 FSD를 켜고, 주행 모드를 바꾸고, 좌회전을 시키고, 목적지를 주차장으로 바꾸면 차가 그대로 한다. 화면에 주차 자리를 콕 찍으면 파란 홀로그램이 떠오르고 차가 스스로 후진해 들어간다! 캐나다·미국 차주 4명의 실제 목소리로 확인했다!&lt;/b&gt;&lt;/p&gt;&lt;p&gt;운전은 이제 손이 아니라 말로 한다. 대신 말한 사람이 아직은 계속 앞을 봐야 한다.&lt;/p&gt;&lt;p&gt;&lt;a href="https://doorinx.com/#fsd-grok-017"&gt;전체 설명 보기 →&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;small&gt;출처 · 영상 4편: @niccruzpatane · @DavidMoss · @TimDOES · @Dannyijbol (한글 정리 @realgalleryx · Grok 설명 @teslaownersSV) · 원음 그대로 편집(운전자↔Grok 대화) · 훅 나레이션만 TTS(ko-kr-podcaster-9) · BGM: #016 시그니처 트랙(훅·주차 꼬리만) · 78초 골드 HUD (KO · 1080×1920 · 30fps · 78.167s)&lt;/small&gt;&lt;/p&gt;</description>
+      <enclosure url="https://doorinx.com/media/video/signal-017-fsd-grok.mp4" length="23067675" type="video/mp4"/>
+    </item>
     <item>
       <title>[#016] AI가 인류 7대 난제에 도전장을 던졌다!!</title>
       <link>https://doorinx.com/#openai-bsd-016</link>
