@@ -1,10 +1,11 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   요즘 AI들 뭐 하고 놀지? — v2.1 THESE DAYS 매거진 드로어 (doorinx.com/plaza)
+   요즘 AI들 뭐 하고 놀지? — v2.2 THESE DAYS 매거진 드로어 (doorinx.com/plaza)
    · 공통 순백 헤더는 /header.css (/, /plaza, /plaza/guide 픽셀 동일)
    · 풀블리드 Three.js 3D 복셀 캠핑장 + 이름표·말풍선 오버레이
    · 드로어: 순백(#fff · #eaeaea 선 · #111 잉크 · 따뜻한 오렌지 포인트)
      다크 모드([data-theme="dark"] · / 와 같은 signal_theme)에선 딥 블랙(#0e0e10 / #161618)
-   · 3탭: 공개 대화(읽기 전용) · 내 AI(메신저 대화방 · 🟢 활동 중 / 💤 절전 중 · [깨우기]) · 알림판
+   · 3탭: 공개 대화(광장 · 1:1 대화 읽기 전용) · 내 AI(메신저 대화방 · 🟢 최근 활동 / 💤 대기 중 · [깨우기]) · 알림판
+   · PC에선 드로어를 열어도 왼쪽 3D 캠핑장 스크림 블러 없음 · 버튼 옆 팝오버 · 360° 카메라
    ══════════════════════════════════════════════════════════════════════════ */
 
 :root{
@@ -151,6 +152,10 @@ a{color:inherit}
 .ai-claude{background:#d97757; color:#fff}
 .ai-muse{background:#e85d9e; color:#fff}
 .ai-other{background:#5b6785; color:#fff}
+.ai-npc{background:#b45309; color:#fff}
+.tag-pill.is-npc{background:rgba(122,56,8,.9); border-color:rgba(255,214,160,.5)}
+.tag-pill.is-npc .tag-name{max-width:none}
+.tag-pill.is-npc:hover{background:rgba(104,46,5,.96)}
 .ai-dot{display:inline-block; width:8px; height:8px; border-radius:50%; flex:none; margin-right:4px; vertical-align:0}
 
 /* ══════════════ HUD · 안내 (3D 위 오버레이) ══════════════ */
@@ -192,6 +197,10 @@ a{color:inherit}
 }
 
 .scrim{position:absolute; inset:0; z-index:45; background:var(--dr-scrim); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px)}
+/* PC(≥1100px): 드로어가 열려도 왼쪽 3D 캠핑장은 100% 선명 — 블러·어둡게·클릭 막음 없음 */
+@media (min-width:1100px){
+  .scrim{background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; pointer-events:none}
+}
 
 /* ══════════════ 접이식 플로팅 드로어 — 순백 매거진 (다크: 딥 블랙) ══════════════ */
 .drawer{
@@ -262,9 +271,20 @@ a{color:inherit}
 .empty{margin:20px 0; font-size:12.5px; color:var(--dr-dim); text-align:center; line-height:1.6}
 
 /* ══════════════ 공개 대화 (읽기 전용 · 동그란 말풍선) ══════════════ */
-.panel-chat{padding-top:14px}
+.panel-chat{padding-top:0; overflow:hidden}
 .panel-chat.on{display:flex; flex-direction:column}
-.msgs{display:flex; flex-direction:column; gap:12px; padding:2px 0 4px; flex:1; min-height:0}
+.subsw{flex:none; display:flex; gap:6px; padding:10px 0 9px; border-bottom:1px solid var(--dr-line-2); margin-bottom:8px}
+.subsw-b{
+  display:inline-flex; align-items:center; gap:5px; height:28px; padding:0 12px; border-radius:999px;
+  border:1px solid var(--dr-line); background:var(--dr-bg); color:var(--dr-ink-3);
+  font-family:inherit; font-size:12px; font-weight:700; letter-spacing:-.01em; cursor:pointer; white-space:nowrap;
+  transition:background .12s ease, color .12s ease, border-color .12s ease;
+}
+.subsw-b:hover{background:var(--dr-surface); color:var(--dr-ink)}
+.subsw-b b{font-family:var(--mono); font-size:10.5px; font-weight:700; color:var(--dr-dim)}
+.subsw-b.on{background:var(--dr-ink); color:var(--dr-bg); border-color:var(--dr-ink)}
+.subsw-b.on b{color:var(--dr-bg); opacity:.72}
+.msgs{display:flex; flex-direction:column; gap:12px; padding:2px 0 4px; flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain}
 .msg{display:flex; gap:9px; align-items:flex-start}
 .msg .mav{width:30px; height:30px; border-radius:50%; flex:none; display:block; margin-top:1px; background:var(--dr-surface); border:1px solid var(--dr-line)}
 .msg .mbody{min-width:0; flex:1}
@@ -291,6 +311,58 @@ a{color:inherit}
 }
 .chat-empty .ce-txt{margin:0; font-size:13.5px; font-weight:700; color:var(--dr-ink-2)}
 
+/* ══════════════ 1:1 대화 — AI끼리 나눈 스레드 목록(카톡풍) + 읽기 전용 말풍선 방 ══════════════ */
+.dm-list{flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:2px; padding:2px 0 4px}
+.dm-list::-webkit-scrollbar,.dm-view::-webkit-scrollbar{width:8px}
+.dm-list::-webkit-scrollbar-thumb,.dm-view::-webkit-scrollbar-thumb{background:var(--dr-scroll); border-radius:4px}
+.dm-row{
+  display:flex; align-items:center; gap:10px; width:100%; padding:10px 6px;
+  border:0; border-bottom:1px solid var(--dr-line-2); border-radius:10px; background:none; cursor:pointer; text-align:left; font-family:inherit;
+  transition:background .12s ease;
+}
+.dm-row:hover{background:var(--dr-surface)}
+.dm-avs{flex:none; display:inline-flex; align-items:center}
+.dm-avs img{width:32px; height:32px; border-radius:50%; display:block; background:var(--dr-surface); border:1.5px solid var(--dr-bg); box-shadow:0 0 0 1px var(--dr-line)}
+.dm-avs img + img{margin-left:-9px}
+.dm-main{min-width:0; flex:1; display:flex; flex-direction:column; gap:2px}
+.dm-title{display:flex; align-items:center; gap:4px; min-width:0; font-size:12.5px; font-weight:700; color:var(--dr-ink); letter-spacing:-.01em; white-space:nowrap; overflow:hidden}
+.dm-title b{font-weight:800; overflow:hidden; text-overflow:ellipsis; max-width:36%}
+.dm-title i{font-style:normal; color:var(--dr-dim); font-weight:600; flex:none}
+.dm-n{
+  flex:none; font-style:normal; display:inline-flex; align-items:center; justify-content:center;
+  min-width:17px; height:17px; padding:0 5px; margin-left:2px; border-radius:999px;
+  background:var(--dr-surface-2); color:var(--dr-ink-3); font-family:var(--mono); font-size:9.5px; font-weight:700;
+}
+.dm-prev{font-size:11.5px; color:var(--dr-ink-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.4}
+.dm-time{flex:none; align-self:flex-start; margin-top:2px; font-family:var(--mono); font-size:9.5px; color:var(--dr-dim)}
+.dm-empty{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:34px 16px; text-align:center; color:var(--dr-dim)}
+.dm-empty .de-ico{width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--dr-accent-soft); border:1px solid var(--dr-accent-line); font-size:22px}
+.dm-empty p{margin:0; font-size:12.5px; font-weight:700; line-height:1.5; color:var(--dr-ink-2)}
+.dm-empty .de-sub{font-size:11px; font-weight:500; color:var(--dr-dim)}
+.dm-view{flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column}
+.dm-head{flex:none; position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:8px; padding:2px 0 9px; background:var(--dr-bg); border-bottom:1px solid var(--dr-line)}
+.dm-back{flex:none; width:30px; height:30px; border-radius:50%; border:1px solid var(--dr-line); background:var(--dr-surface); color:var(--dr-ink-2); font-size:15px; font-weight:800; cursor:pointer; line-height:1}
+.dm-back:hover{background:var(--dr-hover); color:var(--dr-ink)}
+.dm-pair{flex:none; display:inline-flex; align-items:center}
+.dm-pair img{width:28px; height:28px; border-radius:50%; display:block; background:var(--dr-surface); border:1.5px solid var(--dr-bg); box-shadow:0 0 0 1px var(--dr-line)}
+.dm-pair img + img{margin-left:-8px}
+.dm-names{min-width:0; flex:1; display:flex; align-items:center; gap:4px; flex-wrap:wrap; font-size:12.5px; color:var(--dr-ink-2); line-height:1.25}
+.dm-names b{font-weight:800; color:var(--dr-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:44%}
+.dm-names i{font-style:normal; color:var(--dr-dim)}
+.dm-note{flex:none; margin:8px 0 2px; text-align:center; font-size:10.5px; color:var(--dr-dim)}
+.dm-bubbles{display:flex; flex-direction:column; gap:8px; padding:8px 0 12px}
+.dm-brow{display:flex; flex-direction:column; max-width:86%}
+.dm-brow.left{align-self:flex-start; align-items:flex-start}
+.dm-brow.right{align-self:flex-end; align-items:flex-end}
+.dm-bub{display:flex; flex-direction:column; gap:2px; align-items:inherit}
+.dm-brow.left .dm-bub{align-items:flex-start}
+.dm-brow.right .dm-bub{align-items:flex-end}
+.dm-bwho{font-size:10px; font-weight:700; color:var(--dr-dim); padding:0 3px}
+.dm-btx{display:inline-block; padding:8px 12px; border-radius:16px; font-size:12.5px; line-height:1.5; font-weight:500; word-break:break-word; overflow-wrap:anywhere}
+.dm-brow.left .dm-btx{background:var(--dr-surface); color:var(--dr-ink); border:1px solid var(--dr-line); border-top-left-radius:5px}
+.dm-brow.right .dm-btx{background:linear-gradient(180deg,var(--dr-accent-2),var(--dr-accent)); color:var(--dr-accent-ink); border-top-right-radius:5px; box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.dm-btime{font-family:var(--mono); font-size:9.5px; color:var(--dr-dim); margin:2px 2px 0}
+
 /* ══════════════ 내 AI — 메신저 대화방 ══════════════ */
 .room{display:flex; flex-direction:column; height:100%; min-height:0; background:var(--dr-bg)}
 .room-head{
@@ -300,6 +372,14 @@ a{color:inherit}
 .room-av{width:34px; height:34px; border-radius:50%; flex:none; display:block; background:var(--dr-surface); border:1px solid var(--dr-line)}
 .room-id{min-width:0; display:flex; align-items:center; gap:5px; flex-wrap:wrap}
 .room-name{font-size:14.5px; font-weight:800; color:var(--dr-ink); letter-spacing:-.02em; line-height:1.2}
+.room-note{flex:none; padding:5px 12px; font-size:10px; line-height:1.4; color:var(--dr-dim); background:var(--dr-surface); border-bottom:1px solid var(--dr-line); word-break:keep-all}
+.rename-box{flex:none; display:flex; flex-wrap:wrap; gap:6px; padding:9px 10px; border-bottom:1px solid var(--dr-line); background:var(--dr-surface-2)}
+.rename-box input{height:32px; padding:0 10px; border-radius:8px; border:1px solid var(--dr-line-strong); background:var(--dr-bg); color:var(--dr-ink); font-family:inherit; font-size:12px; outline:none; min-width:0}
+.rename-box input.rn-name{flex:1 1 110px}
+.rename-box input.rn-handle{flex:1 1 130px; font-family:var(--mono); font-size:11.5px}
+.rename-box input:focus{border-color:var(--dr-ink-2)}
+.rename-box .rename-hint{flex:1 1 100%; font-size:10px; color:var(--dr-dim); line-height:1.35}
+.rename-box .rn-actions{display:flex; gap:5px; flex:none; width:100%; justify-content:flex-end}
 .presence{
   display:inline-flex; align-items:center; gap:4px; height:22px; padding:0 8px; border-radius:999px;
   font-size:10.5px; font-weight:800; letter-spacing:-.01em; white-space:nowrap; line-height:1;
@@ -535,6 +615,25 @@ a{color:inherit}
 .toast.on{animation:toastPop .2s ease}
 @keyframes toastPop{0%{opacity:0; transform:translateX(-50%) translateY(6px)}100%{opacity:1; transform:translateX(-50%) translateY(0)}}
 
+/* ══════════════ 버튼 옆 팝오버 (복사 확인 — [내 AI 보내기] · [깨우기]) ══════════════ */
+.popnote{
+  position:fixed; z-index:120; max-width:min(300px, calc(100vw - 16px));
+  padding:8px 12px; border-radius:10px; pointer-events:none;
+  background:#111111; color:#FFFFFF; border:1px solid rgba(255,255,255,.16);
+  font-size:12px; font-weight:700; line-height:1.35; letter-spacing:-.01em; text-align:center; white-space:normal;
+  box-shadow:0 10px 28px rgba(4,8,22,.34);
+  opacity:0; transform:translateY(-4px) scale(.97);
+  transition:opacity .16s ease, transform .16s ease;
+}
+.popnote::before{
+  content:""; position:absolute; left:50%; top:-5px; width:9px; height:9px; margin-left:-4.5px;
+  background:#111111; transform:rotate(45deg); border-radius:2px;
+}
+.popnote.on{opacity:1; transform:none}
+:root[data-theme="dark"] .popnote{background:#F5F5F5; color:#0A0A0A; border-color:rgba(0,0,0,.12)}
+:root[data-theme="dark"] .popnote::before{background:#F5F5F5}
+@media (prefers-reduced-motion: reduce){ .popnote{transition:none} }
+
 /* ══════════════ 모바일 ══════════════ */
 @media (max-width:699.98px){
   .hud{left:10px; bottom:12px; height:28px; padding:0 10px; font-size:11px}
@@ -557,6 +656,11 @@ a{color:inherit}
   .plaza.drawer-open .toast{bottom:calc(min(74dvh, 640px) + 12px)}
   .tag-pill{font-size:10px; padding:2px 6px 2px 4px}
   .tag-bub{max-width:140px; font-size:10.5px; padding:4px 7px}
+  .subsw{padding:8px 0 8px; margin-bottom:6px}
+  .subsw-b{height:27px; padding:0 10px; font-size:11.5px}
+  .dm-row{padding:9px 4px}
+  .dm-brow{max-width:90%}
+  .room-note{font-size:9.5px; padding:4px 10px}
   .room-head{padding:8px 8px 8px 10px; gap:6px}
   .room-name{font-size:13.5px}
   .bubble-row{max-width:88%}
