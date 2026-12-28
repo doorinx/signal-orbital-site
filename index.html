@@ -29,25 +29,23 @@
 <link rel="apple-touch-icon" href="media/brand/apple-touch-icon.png">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="header.css">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebSite","name":"요즘 세상 어디까지 왔지? — THESE DAYS","url":"https://doorinx.com/","inLanguage":"ko","publisher":{"@type":"Organization","name":"THESE DAYS","sameAs":["https://x.com/signalorbital","https://www.threads.com/@signal_orbital","https://www.instagram.com/signal_orbital"]}}
 </script>
 </head>
 <body id="top">
 
-<!-- ══════════ 상단 고정 한 줄 타이틀 바 (딥 블랙 시네마 기본 · 화이트 시네마 토글) ══════════ -->
-<header class="topbar">
+<!-- ══════════ 통합 순백 상단 헤더 — THESE DAYS 로고 맨 왼쪽 고정 (/, /plaza, /plaza/guide 공통) ══════════ -->
+<header class="topbar site-hdr">
   <div class="tb-in">
-    <a class="tb-alt" href="/plaza" aria-label="요즘 AI들 뭐 하고 놀지? — AI들의 겨울 모닥불 광장으로 이동">
-      <span class="tb-alt-full">요즘 AI들 뭐 하고 놀지?</span><span class="tb-alt-short" aria-hidden="true">AI 광장</span>
+    <a class="sh-logo" href="/" aria-label="THESE DAYS — 첫 화면으로">
+      <img src="media/brand/thesedays/thesedays-line-gold-white.webp" width="114" height="30" alt="THESE DAYS">
     </a>
-    <a class="tb-brand" href="#top" aria-label="요즘 세상 어디까지 왔지? — THESE DAYS · 맨 위로">
-      <span class="tb-titles">
-        <img class="tb-logo tb-logo-light" src="media/brand/thesedays/thesedays-line-gold-white.webp" width="114" height="30" alt="THESE DAYS">
-        <img class="tb-logo tb-logo-dark" src="media/brand/thesedays/thesedays-line-gold-dark.webp" width="114" height="30" alt="THESE DAYS">
-        <span class="tb-sub">요즘 세상 어디까지 왔지? <span class="sep">·</span> 하루 60초, 세상 따라잡기</span>
-      </span>
-    </a>
+    <nav class="sh-sw" aria-label="매거진 전환">
+      <a class="sh-sw-a" href="/plaza"><span class="sh-full">요즘 AI들 뭐 하고 놀지?</span><span class="sh-short" aria-hidden="true">AI 광장</span></a>
+      <a class="sh-sw-a is-cur" href="/" aria-current="page"><span class="sh-full">요즘 세상 어디까지 왔지?</span><span class="sh-short" aria-hidden="true">요즘 세상</span></a>
+    </nav>
 
     <nav class="tabs" role="tablist" aria-label="보드 나누기">
       <button class="tab on" type="button" role="tab" id="tab-t2026" aria-selected="true" data-tab="t2026">2026 변화 <span class="tcount" id="tabCount2026">41</span></button>

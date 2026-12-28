@@ -1,0 +1,150 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   THESE DAYS — 통합 순백 상단 헤더 (/, /plaza, /plaza/guide 공통)
+   · 모든 페이지에서 THESE DAYS 로고가 맨 왼쪽에 고정
+   · 왼쪽부터 [THESE DAYS 로고] | 요즘 AI들 뭐 하고 놀지? | 요즘 세상 어디까지 왔지? | 페이지별 컨트롤
+   · 페이지를 오가도 헤더 높이·배치·색(순백 바탕 + 검정 잉크)이 절대 바뀌지 않는다
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.topbar.site-hdr{
+  /* 헤더 안에서는 루트 테마(dark/light)와 무관하게 항상 화이트 시네마 토큰을 쓴다 */
+  --bg:#FFFFFF; --panel:#F7F7F7; --card:#FFFFFF; --active:#F0F0F0; --hover:#F4F4F4;
+  --line:#E5E5E5; --line-soft:#EEEEEE; --line-strong:#CFCFCF; --btn-line:#D2D2D2;
+  --ink:#111111; --ink-2:#333333; --ink-3:#666666; --muted:#8A8A8A; --lede:#1A1A1A;
+  --txt:#3D3D3D; --txt-2:#2A2A2A; --inv-bg:#111111; --inv-ink:#FFFFFF; --inv-hover:#000000;
+  --thumb-bg:#E9E9E9; --scrim:rgba(0,0,0,.42); --pulse-c:rgba(17,17,17,.35);
+  position:sticky; top:0; z-index:80;
+  background:#FFFFFF; color:#111111; border-bottom:1px solid #E5E5E5;
+  color-scheme:light;
+  font-family:var(--sans, "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif);
+}
+.topbar.site-hdr *{box-sizing:border-box}
+.topbar.site-hdr .tb-in{
+  display:flex; align-items:center; gap:16px;
+  height:60px; min-height:60px; padding:0 24px;
+  flex-wrap:nowrap; min-width:0;
+}
+/* THESE DAYS 워드마크 — 맨 왼쪽 고정 */
+.topbar.site-hdr .sh-logo{
+  display:inline-flex; align-items:center; flex:none; text-decoration:none;
+  height:40px; padding:0; margin:0 4px 0 0; -webkit-tap-highlight-color:transparent;
+}
+.topbar.site-hdr .sh-logo img{display:block; height:30px; width:auto; max-width:none}
+.topbar.site-hdr .sh-logo:focus-visible{outline:2px solid #111; outline-offset:4px}
+
+/* 매거진 스위처 — 두 항목 모두 같은 굵기로 폭이 흔들리지 않게 */
+.topbar.site-hdr .sh-sw{display:flex; align-items:stretch; height:60px; flex:none; min-width:0}
+.topbar.site-hdr .sh-sw-a{
+  display:inline-flex; align-items:center; height:60px;
+  text-decoration:none; white-space:nowrap;
+  font-size:14px; font-weight:600; letter-spacing:-.015em; line-height:1.2; color:#6B6B6B;
+  transition:color .15s ease; -webkit-tap-highlight-color:transparent;
+}
+.topbar.site-hdr .sh-sw-a + .sh-sw-a{margin-left:14px; padding-left:14px; border-left:1px solid #D6D6D6}
+.topbar.site-hdr .sh-sw-a:hover{color:#111111}
+.topbar.site-hdr .sh-sw-a.is-cur{color:#111111; box-shadow:inset 0 -2px 0 #111111}
+.topbar.site-hdr .sh-sw-a:focus-visible{outline:2px solid #111; outline-offset:3px}
+.topbar.site-hdr .sh-full{display:inline}
+.topbar.site-hdr .sh-short{display:none}
+
+/* 오른쪽 컨트롤 — 페이지마다 달라도 헤더 높이/로고/스위처 위치는 그대로 */
+.topbar.site-hdr .sh-right{margin-left:auto; display:flex; align-items:center; gap:10px; flex:none}
+.topbar.site-hdr .sh-guide{
+  display:inline-flex; align-items:center; height:34px; padding:0 12px;
+  border:1px solid #CFCFCF; border-radius:2px; text-decoration:none;
+  font-size:12px; font-weight:600; letter-spacing:.01em; color:#111111; white-space:nowrap;
+  transition:background .15s ease, color .15s ease, border-color .15s ease;
+}
+.topbar.site-hdr .sh-guide:hover{background:#111111; color:#FFFFFF; border-color:#111111}
+/* 따뜻한 오렌지 「내 AI 보내기」 버튼 (목업 바이브) */
+.topbar.site-hdr .sh-send{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  height:36px; padding:0 17px; border:0; border-radius:5px; cursor:pointer;
+  background:linear-gradient(180deg,#FFB75E 0%,#FF9A3D 100%);
+  color:#2A1502; font-family:inherit; font-size:13px; font-weight:800; letter-spacing:-.01em; line-height:1;
+  white-space:nowrap;
+  box-shadow:0 1px 2px rgba(160,80,10,.22), inset 0 1px 0 rgba(255,255,255,.45);
+  transition:filter .15s ease, transform .1s ease; -webkit-tap-highlight-color:transparent;
+}
+.topbar.site-hdr .sh-send:hover{filter:brightness(1.04)}
+.topbar.site-hdr .sh-send:active{transform:scale(.97)}
+.topbar.site-hdr .sh-send:focus-visible{outline:2px solid #111; outline-offset:2px}
+
+/* 모바일 둘째 줄 — /plaza · /plaza/guide 에서도 / 의 탭 줄(42px)과 같은 높이를 유지 */
+.topbar.site-hdr .sh-subrow{display:none}
+
+/* ── / (매거진) 페이지: 탭·테마·구독은 오른쪽 정렬 ── */
+.topbar.site-hdr .tabs{margin-left:auto; height:60px; gap:22px}
+.topbar.site-hdr .theme-btn{margin-left:0}
+.topbar.site-hdr .tab{font-size:13.5px}
+
+/* ── 폴드·태블릿 (700~1099px) ── */
+@media (min-width:700px) and (max-width:1099.98px){
+  .topbar.site-hdr .tb-in{gap:10px; padding:0 14px}
+  .topbar.site-hdr .sh-logo img{height:26px}
+  .topbar.site-hdr .sh-sw-a{font-size:12.5px}
+  .topbar.site-hdr .sh-sw-a + .sh-sw-a{margin-left:10px; padding-left:10px}
+  .topbar.site-hdr .tabs{margin-left:auto; gap:14px}
+  .topbar.site-hdr .sh-guide{padding:0 9px; font-size:11.5px}
+  .topbar.site-hdr .sh-send{height:32px; padding:0 12px; font-size:12px}
+}
+@media (min-width:700px) and (max-width:879.98px){
+  .topbar.site-hdr .tb-in{gap:8px; padding:0 10px}
+  .topbar.site-hdr .sh-logo img{height:22px}
+  .topbar.site-hdr .sh-sw-a{font-size:11.5px}
+  .topbar.site-hdr .sh-sw-a + .sh-sw-a{margin-left:8px; padding-left:8px}
+  .topbar.site-hdr .tabs{gap:10px}
+  .topbar.site-hdr .tab{font-size:12px}
+}
+
+/* ── 모바일 (<700px) ── */
+@media (max-width:699.98px){
+  .topbar.site-hdr .tb-in{
+    flex-wrap:wrap; gap:0; height:auto; min-height:0; padding:0;
+  }
+  .topbar.site-hdr .sh-logo{
+    order:0; flex:none; height:46px; padding:0 0 0 12px; margin:0;
+  }
+  .topbar.site-hdr .sh-logo img{height:21px}
+  .topbar.site-hdr .sh-sw{order:1; height:46px; margin-left:6px}
+  .topbar.site-hdr .sh-sw-a{font-size:11.5px; letter-spacing:-.02em}
+  .topbar.site-hdr .sh-sw-a + .sh-sw-a{margin-left:7px; padding-left:7px}
+  .topbar.site-hdr .sh-full{display:none}
+  .topbar.site-hdr .sh-short{display:inline}
+  .topbar.site-hdr .sh-right{order:2; margin-left:auto; gap:6px; padding-right:10px}
+  .topbar.site-hdr .sh-send{height:30px; padding:0 10px; font-size:11.5px; border-radius:4px}
+  .topbar.site-hdr .sh-guide{display:none}
+  .topbar.site-hdr .sh-subrow{
+    display:flex; order:10; flex:1 1 100%; height:42px; align-items:center; justify-content:space-between;
+    padding:0 14px; border-top:1px solid #EEEEEE;
+    font-size:12px; font-weight:600; color:#555555; letter-spacing:-.01em;
+  }
+  .topbar.site-hdr .sh-subrow b{font-family:var(--mono, ui-monospace, Menlo, monospace); font-weight:700; color:#111}
+  .topbar.site-hdr .sh-subrow a{
+    display:inline-flex; align-items:center; height:26px; padding:0 9px;
+    border:1px solid #CFCFCF; border-radius:2px; text-decoration:none; color:#111111; font-size:11.5px; font-weight:600;
+  }
+  .topbar.site-hdr .sh-subrow a:hover{background:#111; color:#fff; border-color:#111}
+
+  /* / 매거진 탭 줄 + 우측 버튼들을 둘째 줄로 (기존 매거진 모바일 헤더 높이 유지) */
+  .topbar.site-hdr .tabs{
+    order:20; flex:1 1 100%; height:42px; min-width:0; margin:0; padding:0 12px 0 14px; gap:18px;
+    overflow-x:auto; scrollbar-width:none; border-top:1px solid #EEEEEE;
+  }
+  .topbar.site-hdr .tabs::-webkit-scrollbar{display:none}
+  .topbar.site-hdr .tab{height:42px; padding:0; font-size:13.5px; gap:4px}
+  .topbar.site-hdr .theme-btn{
+    order:11; width:32px; height:32px; padding:0; justify-content:center; margin:0 4px 0 auto;
+  }
+  .topbar.site-hdr .sub-btn{
+    order:12; width:32px; height:32px; padding:0; justify-content:center; margin:0 4px 0 0;
+  }
+  .topbar.site-hdr .list-btn{order:13; height:30px; padding:0 8px; font-size:11.5px}
+  .topbar.site-hdr .socials{order:14; margin:0 10px 0 0; gap:0}
+  .topbar.site-hdr .soc{width:26px; height:26px}
+  .topbar.site-hdr .soc svg{width:12px; height:12px}
+}
+@media (max-width:374.98px){
+  .topbar.site-hdr .sh-logo img{height:18px}
+  .topbar.site-hdr .sh-sw-a{font-size:10.5px}
+  .topbar.site-hdr .sh-send{padding:0 8px; font-size:10.5px}
+}
