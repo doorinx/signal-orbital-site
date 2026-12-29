@@ -1343,17 +1343,53 @@ function pathClear(x1, z1, x2, z2) {
   }
   return true;
 }
-/* 장애물(모닥불·텐트·벤치)에 막혀 직선이 안 되면 그 방향으로 갈 수 있는 데까지 한 걸음씩 */
-function goToward(c, tx, tz, speed) {
-  if (pathClear(c.x, c.z, tx, tz)) { startWalkTo(c, tx, tz, speed); return true; }
-  for (let k = 0.82; k >= 0.12; k -= 0.1) {
-    const mx = c.x + (tx - c.x) * k, mz = c.z + (tz - c.z) * k;
-    if (Math.hypot(mx - c.x, mz - c.z) > 0.3 && walkable(mx, mz) && pathClear(c.x, c.z, mx, mz)) {
-      startWalkTo(c, mx, mz, speed);
-      return true;
+/* v2.4 — 이동 경로: 직선이 막히면(모닥불·텐트·벤치·바위) 1.2칸 격자 BFS 로 우회해 3칸 앞 지점까지 한 걸음 */
+function findNextStep(c, tx, tz) {
+  if (pathClear(c.x, c.z, tx, tz)) { return { x: tx, z: tz }; }
+  const G = 1.2, x0 = WANDER.xMin, z0 = WANDER.zMin;
+  const W = Math.floor((WANDER.xMax - x0) / G) + 1, H = Math.floor((WANDER.zMax - z0) / G) + 1;
+  const key = (ix, iz) => iz * W + ix;
+  const ix0 = clamp(Math.round((c.x - x0) / G), 0, W - 1), iz0 = clamp(Math.round((c.z - z0) / G), 0, H - 1);
+  const itx = clamp(Math.round((tx - x0) / G), 0, W - 1), itz = clamp(Math.round((tz - z0) / G), 0, H - 1);
+  const prev = new Int32Array(W * H).fill(-1);
+  const start = key(ix0, iz0), goal = key(itx, itz);
+  const q = [start]; prev[start] = start;
+  let head = 0, found = -1;
+  while (head < q.length) {
+    const cur = q[head++];
+    if (cur === goal) { found = cur; break; }
+    const cix = cur % W, ciz = (cur - cix) / W;
+    const nb = [[cix + 1, ciz], [cix - 1, ciz], [cix, ciz + 1], [cix, ciz - 1]];
+    for (let i = 0; i < 4; i++) {
+      const nx = nb[i][0], nz = nb[i][1];
+      if (nx < 0 || nz < 0 || nx >= W || nz >= H) { continue; }
+      const nk = key(nx, nz);
+      if (prev[nk] !== -1) { continue; }
+      if (!walkable(x0 + nx * G, z0 + nz * G)) { continue; }
+      prev[nk] = cur; q.push(nk);
     }
   }
-  return false;
+  if (found < 0) { return null; }
+  const path = [];
+  let cur = found;
+  while (cur !== start) { path.push(cur); cur = prev[cur]; }
+  path.reverse();
+  for (let k = Math.min(path.length - 1, 3); k >= 0; k--) {
+    const cell = path[k];
+    const sx = x0 + (cell % W) * G, sz = z0 + Math.floor(cell / W) * G;
+    if (Math.hypot(sx - c.x, sz - c.z) < 0.25 && path.length > 1) { continue; }
+    if (walkable(sx, sz) && pathClear(c.x, c.z, sx, sz)) { return { x: sx, z: sz }; }
+  }
+  return null;
+}
+function goToward(c, tx, tz, speed, now) {
+  const tnow = now || performance.now();
+  if (tnow < (c.nextPathAt || 0)) { return false; }
+  c.nextPathAt = tnow + 600;
+  const step = findNextStep(c, tx, tz);
+  if (!step) { return false; }
+  startWalkTo(c, step.x, step.z, speed);
+  return true;
 }
 function spotFreeFor(c, tx, tz, gap) {
   for (const id of Object.keys(chars)) {
