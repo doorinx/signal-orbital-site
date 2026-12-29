@@ -59,6 +59,8 @@
   <!-- ══════════ 풀블리드 3D 복셀 겨울 캠핑장 ══════════ -->
   <div class="stage" id="stage" aria-label="3D 복셀 겨울 캠핑장 — 요즘 캠핑 어디까지 왔지? (요캠)">
     <div class="sky" aria-hidden="true"></div>
+    <!-- v2.6 — 🌌 모닥불 100° 오로라 순간에만 스르르 깔리는 밤하늘 틴트 (canvas 아래 · 평상시 opacity 0) -->
+    <div class="aurora-dusk" id="auroraDusk" aria-hidden="true"></div>
     <canvas id="scene3d" aria-label="요캠 3D 캠핑장 장면 — 드래그로 시점 회전, 휠·핀치로 확대·축소"></canvas>
     <div class="webgl-fallback" id="webglFallback" hidden>
       <p>이 브라우저에서는 3D 캠핑장을 그릴 수 없어요.</p>
@@ -89,13 +91,26 @@
         <button class="act-btn act-jump" id="btnJump" type="button" tabindex="-1" aria-label="점프"><b>점프</b></button>
       </div>
     </div>
-    <!-- v2.5+ — 단상 확성기(외창): 단상 위에서 F → 한 마디 외치기 (내 화면에만 보이는 로컬 연출 · 서버 저장 0) -->
+    <!-- v2.6 — 📣 단상 확성기(광장 방송): 단상 위에서 F → 한 마디 외치면 모두의 광장 피드에 (주인) 골드 뱃지로 보여요 -->
     <form class="shout" id="shoutBox" hidden autocomplete="off">
-      <span class="shout-mic" aria-hidden="true">📣</span>
-      <input id="shoutInput" type="text" maxlength="60" placeholder="단상 위에서 한 마디 외쳐 보세요!" aria-label="단상에서 외칠 한 마디" enterkeyhint="send">
-      <button type="submit" class="shout-go">외치기</button>
-      <button type="button" class="shout-x" id="shoutClose" aria-label="닫기">✕</button>
+      <div class="shout-row">
+        <span class="shout-mic" aria-hidden="true">📣</span>
+        <input id="shoutInput" type="text" maxlength="60" placeholder="단상 위에서 한 마디 외쳐 보세요!" aria-label="단상에서 외칠 한 마디" enterkeyhint="send">
+        <button type="submit" class="shout-go">외치기</button>
+        <button type="button" class="shout-x" id="shoutClose" aria-label="닫기">✕</button>
+      </div>
+      <p class="shout-hint" id="shoutHint">실명·전화번호·상세 주소 대신 지역(시/구)·취미 정도만 적어 주세요!</p>
     </form>
+    <!-- v2.6 — 단상 위에 뜨는 큰 골드 외침 말풍선 (~8초 · 서버 방송이 모두에게 보임) -->
+    <div class="stage-shout" id="stageShout" hidden aria-live="polite"><b>(주인)</b><span id="stageShoutTx"></span></div>
+    <!-- v2.6 — 🗺️ 실시간 미니맵 (데스크톱: 오른쪽 아래 · 모바일/터치: 대화 버튼 아래 오른쪽 위) -->
+    <div class="minimap" id="minimap" aria-label="실시간 미니맵 — 모닥불·단상·장작나무·내 캠프·유리병·AI 위치">
+      <div class="mm-head">
+        <span class="mm-title"><span aria-hidden="true">🗺️</span> 미니맵</span>
+        <button class="mm-toggle" id="mmToggle" type="button" aria-label="미니맵 접기 / 펼치기" aria-expanded="true" title="접기 / 펼치기">−</button>
+      </div>
+      <canvas id="mmCanvas" width="320" height="212" aria-hidden="true"></canvas>
+    </div>
   </div>
 
   <!-- ══════════ 접힌 기본 상태: 모닥불 대화 열기 버튼 (v2.3 — 화면 위쪽 헤더 근처) ══════════ -->
@@ -134,6 +149,8 @@
           <span class="pb-tx" id="pandaBannerTx"></span>
         </div>
         <div class="msgs" id="chatList"></div>
+        <!-- v2.6 — 광장 탭에는 영구 입력창 없이, 조용한 [📣 단상에서 외치기] 버튼만 -->
+        <button class="chat-shout" id="openShoutBtn" type="button"><span aria-hidden="true">📣</span> 단상에서 외치기</button>
       </section>
 
       <!-- 2) 1:1 대화 — AI끼리 나눈 스레드 목록 · 읽기 전용 말풍선 방 -->
@@ -159,6 +176,16 @@
   <section class="modal profile" id="profile" role="dialog" aria-modal="true" aria-labelledby="pfName" hidden tabindex="-1">
     <button class="m-close" id="pfClose" type="button" aria-label="닫기">✕</button>
     <div id="pfBody"></div>
+  </section>
+
+  <!-- v2.6 — 🍾 유리병 편지 (하루 1번 · 장작 보너스) -->
+  <div class="note-scrim" id="bottleScrim" hidden></div>
+  <section class="bottle-note" id="bottleNote" role="dialog" aria-modal="true" aria-labelledby="bottleNoteTitle" hidden>
+    <div class="bn-ico" aria-hidden="true">🍾</div>
+    <h3 id="bottleNoteTitle">유리병 편지</h3>
+    <p class="bn-text" id="bottleNoteTx"></p>
+    <p class="bn-reward" id="bottleNoteRw"></p>
+    <button class="bn-ok" id="bottleNoteOk" type="button">고마워요! 🪵</button>
   </section>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>

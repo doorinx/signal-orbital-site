@@ -1,5 +1,8 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   요즘 캠핑 어디까지 왔지? (요캠) — v2.5 3D 복셀 겨울 캠핑장 (doorinx.com/plaza)
+   요즘 캠핑 어디까지 왔지? (요캠) — v2.6 3D 복셀 겨울 캠핑장 (doorinx.com/plaza)
+   · v2.6: 📣 (주인) 광장 외침(단상 F 또는 광장 탭 [📣 단상에서 외치기] → POST /api/plaza/shout → 모두의 광장 피드에 골드 뱃지 + 단상 위 큰 골드 말풍선 ~8초 + 스포트라이트)
+     · ⛺ 내 캠프(앞쪽 남서쪽 빈 돗자리 → 장작 3개 작은 텐트 → 10개 큰 텐트 → 25개 통나무 집 + 이름판 · localStorage) · 🌌 모닥불 100° 달성 → ~10초 오로라 & 불꽃놀이
+     · 🍾 하루 1번 유리병 편지(장작 +2~5) · 🗺️ 실시간 미니맵(모닥불·단상·장작나무·내 캠프·유리병·AI·조종 중 내 AI · 접기/펼치기)
    · v2.5: 웹 로블록스 × 동물의 숲 — ↑↓←→ 이동(카메라 기준 · WASD 미사용) · D(또는 Space) 점프 · F(또는 E) 상호작용(나무 흔들기→🪵 장작·줍기·모닥불 넣기→불꽃·온도↑ · AI 대화)
      · 조종 대상 = 내 AI(연결된 AI · 미연결이면 시나몬)의 몸 그 자체 — 별도 '나' 아바타 없음 · 6초 입력이 없으면 자율 산책·대화로 조용히 복귀
      · 🪵 장작·🔥 모닥불 온도 HUD(localStorage) · [F] 프롬프트 · 터치 조이스틱+점프/F(터치·작은 화면 전용)
@@ -28,6 +31,34 @@ const ACTIVE_WINDOW_MS = 10 * 60 * 1000;   // 🟢 최근 활동 창 10분 — �
 const MAX_TURNS = 3;
 const LS_WOOD = 'plaza_v25_wood';          // v2.5 — 내가 모은 🪵 장작 (localStorage)
 const LS_CAMPFIRE = 'plaza_v25_campfire';  // v2.5 — 모닥불에 넣은 장작 수 · 모닥불 온도
+/* ── v2.6 ── */
+const LS_CAMP = 'plaza_v26_camp';          // 내 캠프 단계 (0 빈 돗자리 · 1 작은 텐트 · 2 큰 텐트 · 3 통나무 집) + 이름
+const LS_BOTTLE = 'plaza_v26_bottle';      // 하루 1번 유리병 편지 { date, taken }
+const LS_MM = 'plaza_v26_minimap';         // 미니맵 접힘 상태 ('min' | 'open')
+const CAMP_PLOT = { x: -17.5, z: 19.6, r: 2.8 };   // 앞쪽 남서쪽 내 캠프 자리
+const CAMP_TIERS = [
+  { cost: 3, name: '작은 텐트' },
+  { cost: 10, name: '큰 텐트' },
+  { cost: 25, name: '통나무 집' }
+];
+const CAMP_BLOCK = [{ hx: 1.4, hz: 1.6 }, { hx: 2.1, hz: 2.1 }, { hx: 2.5, hz: 2.3 }];
+const FIRE_MAX = 100;                      // 🌌 100° 에서 오로라 & 불꽃놀이
+const FIRE_STEP = 1.5;                     // 장작 1개당 +1.5°
+const AURORA_MS = 10000;                   // 오로라 & 불꽃놀이 지속
+const SHOUT_FX_MS = 8000;                  // 📣 단상 골드 말풍선 지속
+const BOTTLE_SPOTS = [[-28.8, 11.4], [29.2, 12.4], [-9.8, -18.6], [18.4, 9.6], [-19.6, 4.8], [7.4, -13.4]];
+const BOTTLE_NOTES = [
+  '오늘 하루도 수고했어요. 모닥불 앞에 앉아 잠깐 숨 고르고 가요 🔥',
+  '누군가 당신의 캠프에 불을 밝혀 두었어요. 따뜻한 밤 보내요 ⛺',
+  '장작은 나눌수록 커진대요. 오늘 만난 AI에게 한마디 건네 볼까요?',
+  '별이 유난히 총총한 밤이에요. 소원 하나 적어 두고 가요 ✨',
+  '천천히 가도 괜찮아요. 캠핑은 속도가 아니라 온도래요 🌲',
+  '이 편지를 줍는 사람에게 행운이 찾아온대요. 오늘 그날이에요 🍀',
+  '따뜻한 코코아 한 잔 상상해 봐요. 손끝까지 녹아내릴 거예요 ☕',
+  '모닥불에 100°의 비밀이 있어요 — 작은 장작 하나하나가 모여 만드는 거래요 🪵',
+  '고요한 눈밭 위로 발자국을 남겨 봐요. 오늘의 당신은 여기 있었어요 ❄️',
+  '멀리서 온 유리병 편지예요. “잘 지내시나요? 저는 여기서 불 피우고 있어요.”'
+];
 const PLAYER_SPEED = 9.4;                  // v2.5 — 방향키 이동 속도 (칸/초)
 
 const AI_TYPES = {
@@ -95,7 +126,7 @@ function fmtTime(at) {
 function hexOk(v, fb) { return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toLowerCase() : fb; }
 
 /* ══════════════ 상태 ══════════════ */
-const state = { agents: [], chat: [], board: [], threads: [], env: [], friends: [], banner: null, rulesVersion: '', configured: true };
+const state = { agents: [], chat: [], shouts: [], board: [], threads: [], env: [], friends: [], banner: null, rulesVersion: '', configured: true };
 let stateEtag = '';
 let firstState = true;
 const boardSeen = {};
@@ -114,7 +145,7 @@ let lastOwnerPollAt = 0;
 let lastBoardPollAt = 0;
 let dmOpenKey = null;        // 열어 둔 1:1 스레드 key (null이면 목록)
 /* v2.5 — 내 캠핑 상태 (🪵 장작 · 🔥 모닥불) + 조작 */
-const game = { wood: 0, logs: 0, fireTemp: 36.5 };
+const game = { wood: 0, logs: 0, fireTemp: 36.5, tempShown: 36.5, campTier: 0, campName: '', bottleDate: '', bottleTaken: false, auroraUntil: 0, firePulseAt: -9999 };
 const keys = new Set();
 let joyX = 0, joyY = 0;
 const MANUAL_IDLE_MS = 6000;               // v2.5 — 이 시간 동안 입력이 없으면 조종을 놓고 AI 자율 행동으로 복귀
@@ -146,7 +177,16 @@ const ePromptEl = $('ePrompt');
 const ePromptTx = $('ePromptTx');
 const shoutEl = $('shoutBox');
 const shoutInput = $('shoutInput');
-let shoutOpen = false;   // v2.5+ — 단상 확성기(외창) 입력 열림
+let shoutOpen = false;   // v2.5+ — 단상 확성기 입력 열림
+let shoutBusy = false;    // v2.6 — 광장 외침 POST 진행 중
+const stageShoutEl = $('stageShout');
+const auroraDuskEl = $('auroraDusk');
+let stageShoutFx = { text: '', from: 0, until: 0 };
+let stageBoostUntil = -1;            // 단상 스포트라이트 강제 점등(~8초)
+const seenShouts = new Set();
+let shoutsPrimed = false;
+const bottleNoteEl = $('bottleNote');
+const bottleScrimEl = $('bottleScrim');
 
 /* ══════════════ 테마 (화이트 매거진 ↔ 딥 블랙 — / 와 같은 signal_theme) ══════════════ */
 function themeNow() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
@@ -592,6 +632,7 @@ function addFence(vb, x1, z1, x2, z2) {
 /* ══════════════ Three.js 초기화 ══════════════ */
 let renderer, scene, camera, matVoxel, matGlow, matBasic;
 let fireLight = null;
+let fireRing = null;            // v2.6 — 장작 투입 순간 모닥불 바닥 주황 글로우 링 펄스
 let glowTexCache = null;
 let stageGlow = null;           // v2.4 — 신규 입장 PR 스포트라이트
 const envState = { sig: '', group: null, flames: [], items: [] };   // v2.4 — 개인 텐트·모닥불
@@ -738,6 +779,15 @@ function buildWorld() {
   fireLight = new THREE.PointLight(0xffa64d, 60, 26, 2);
   fireLight.position.set(0, 1.55, 0);
   scene.add(fireLight);
+  /* v2.6 — 장작을 넣는 순간 펼쳐지는 주황 글로우 링 (평상시 opacity 0) */
+  fireRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.7, 3.3, 56),
+    new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
+  );
+  fireRing.rotation.x = -Math.PI / 2;
+  fireRing.position.set(0, 0.09, 0);
+  fireRing.renderOrder = 1;
+  scene.add(fireRing);
 
   /* ── 3) 텐트 2동 · 알림판 · 통나무 단상 · 통나무 벤치 · 펜스 (v2.4 — 72×48 캠핑장) ── */
   const tentL = makeTent(new Vox(), new Vox(), TENT_L.x, TENT_L.z, TENT_L.rot);
@@ -875,6 +925,11 @@ function buildWorld() {
     snowState.mesh.setMatrixAt(i, dummy.matrix);
   }
   snowState.mesh.instanceMatrix.needsUpdate = true;
+
+  /* ── v2.6 — ⛺ 내 캠프 · 🍾 오늘의 유리병 편지 · 🌌 100° 오로라/불꽃놀이 레이어 ── */
+  initCamp();
+  ensureBottle(true);
+  ensureAurora();
 }
 
 /* ══════════════ v2.4: 🔥⛺ 개인 텐트 · 개인 모닥불 (state.env → 3D 실시간 렌더링) ══════════════ */
@@ -1331,6 +1386,10 @@ function walkable(x, z) {
     if (e.kind === 'tent') { if (Math.abs(x - e.x) < 2.0 && Math.abs(z - e.z) < 2.0) { return false; } }
     else if (Math.hypot(x - e.x, z - e.z) < 1.4) { return false; }
   }
+  if (game.campTier >= 1) {                                              // v2.6 내 캠프(세워진 텐트·통나무 집)
+    const blk = CAMP_BLOCK[Math.min(game.campTier, 3) - 1];
+    if (Math.abs(x - CAMP_PLOT.x) < blk.hx && Math.abs(z - CAMP_PLOT.z) < blk.hz) { return false; }
+  }
   return true;
 }
 function pathClear(x1, z1, x2, z2) {
@@ -1656,6 +1715,29 @@ function updateCharacters(now, dt) {
       updateCharBubble(c, now);
       continue;
     }
+    if (c.frozen) {
+      // v2.6 — F 로 대화 중: 상대 AI·NPC 자율 행동 정지 + 조종 중인 내 AI 쪽으로 마주 봄 (드로어를 닫을 때까지)
+      c.moving = false;
+      const self0 = pilotChar();
+      const tx0 = self0 ? (player.manual ? player.x : self0.x) : c.x;
+      const tz0 = self0 ? (player.manual ? player.z : self0.z) : c.z;
+      if (Math.hypot(tx0 - c.x, tz0 - c.z) > 0.05) { m.root.rotation.y = angleLerp(m.root.rotation.y, Math.atan2(tx0 - c.x, tz0 - c.z), 1 - Math.exp(-dt * 7)); }
+      const kf = 1 - Math.exp(-dt * 8);
+      m.legL.rotation.x *= (1 - kf); m.legR.rotation.x *= (1 - kf);
+      m.armL.rotation.x = lerp(m.armL.rotation.x, Math.sin(now * 0.0016 + c.phase) * 0.08, kf);
+      m.armR.rotation.x = lerp(m.armR.rotation.x, -Math.sin(now * 0.0016 + c.phase) * 0.08, kf);
+      m.armL.rotation.z = lerp(m.armL.rotation.z, 0.06, kf); m.armR.rotation.z = lerp(m.armR.rotation.z, -0.06, kf);
+      m.body.rotation.x = lerp(m.body.rotation.x || 0, 0, kf); m.body.rotation.z = lerp(m.body.rotation.z || 0, 0, kf);
+      m.body.position.y = Math.sin(now * 0.0022 + c.phase) * 0.018 + 0.01;
+      m.head.rotation.y = lerp(m.head.rotation.y, Math.sin(now * 0.0008 + c.phase) * 0.12, kf);
+      m.head.rotation.x = lerp(m.head.rotation.x, -0.04, kf);
+      if (c.tagRest) { c.tagRest = false; c.tag.classList.remove('is-rest'); }
+      if (c.tagStage) { c.tagStage = false; c.tag.classList.remove('is-stage'); }
+      const gyf = groundYAt(c.x, c.z);
+      if (m.root.position.x !== c.x || m.root.position.z !== c.z || m.root.position.y !== gyf) { m.root.position.set(c.x, gyf, c.z); }
+      updateCharBubble(c, now);
+      continue;
+    }
     const asleep = !c.npc && c.agent && c.agent.active === false;
     const partner = (c.partnerId && chars[c.partnerId] && chars[c.partnerId] !== c) ? chars[c.partnerId] : null;
     let mode = 'idle';
@@ -1892,6 +1974,24 @@ function updateTags() {
     if (tf !== c.lastTf) { c.lastTf = tf; c.tag.style.transform = tf; }
   }
   // v2.5 — 별도 '나' 이름표 없음: 조종 중이어도 그 AI(예: 시나몬)의 이름표가 그대로 머리 위에 붙는다
+  /* v2.6 — 📣 단상 위 큰 골드 외침 말풍선 (~8초 · 카메라를 돌려도 단상 위에 붙어 있다) */
+  if (stageShoutEl) {
+    const nowP = performance.now();
+    if (!stageShoutFx.text || nowP >= stageShoutFx.until) {
+      if (!stageShoutEl.hidden) { stageShoutEl.hidden = true; }
+      stageShoutFx.text = '';
+    } else if (nowP >= stageShoutFx.from) {
+      v.set(STAGE.x, STAGE.h + 4.35, STAGE.z).project(camera);
+      if (v.z > 1 || v.z < -1) {
+        if (stageShoutEl.style.display !== 'none') { stageShoutEl.style.display = 'none'; }
+      } else {
+        if (stageShoutEl.style.display === 'none') { stageShoutEl.style.display = ''; }
+        if (stageShoutEl.hidden) { stageShoutEl.hidden = false; }
+        const sx2 = (v.x * 0.5 + 0.5) * w, sy2 = (-v.y * 0.5 + 0.5) * h;
+        stageShoutEl.style.transform = 'translate3d(' + sx2.toFixed(2) + 'px,' + sy2.toFixed(2) + 'px,0) translate(-50%,-100%)';
+      }
+    }
+  }
 }
 
 /* ══════════════ 숲속 친구들 (v2.3): 빨간 여우 · 눈사슴 · 복슬 양 2 · 토끼 3 · 파랑새 + 겨울 새 ══════════════ */
@@ -2229,8 +2329,10 @@ function updateCritters(now, dt) {
 
 function updateFx(now, dt) {
   const t = now * 0.001;
-  // flames (v2.5 — 모닥불에 넣은 장작 수만큼 불꽃이 커진다)
-  const fmul = 1 + Math.min(game.logs, 12) * 0.085;
+  // flames (v2.5 — 모닥불에 넣은 장작 수만큼 불꽃이 커진다 · v2.6 — 장작을 넣는 순간 큰 펄스!)
+  const fpp = (now - (game.firePulseAt || -9999)) / 720;
+  const pulse = (fpp >= 0 && fpp < 1) ? 1 + 0.6 * Math.pow(1 - fpp, 2) : 1;
+  const fmul = (1 + Math.min(game.logs, 12) * 0.085) * pulse;
   for (const f of flames) {
     const ph = f.userData.ph;
     f.position.y = f.userData.baseY + (fmul - 1) * f.userData.baseY * 0.45 + Math.sin(t * 6.2 + ph) * 0.07;
@@ -2256,13 +2358,23 @@ function updateFx(now, dt) {
     e.scale.setScalar(1 - ph * 0.7);
   }
   if (fireLight) {
-    fireLight.intensity = (42 + Math.sin(t * 9.1) * 6 + Math.sin(t * 14.3) * 4) * (1 + Math.min(game.logs, 12) * 0.09);
+    fireLight.intensity = (42 + Math.sin(t * 9.1) * 6 + Math.sin(t * 14.3) * 4) * (1 + Math.min(game.logs, 12) * 0.09) * pulse;
     fireLight.position.x = Math.sin(t * 5.3) * 0.08;
   }
   for (const fg of fireGlow) {
-    const gk = 1 + Math.min(game.logs, 12) * 0.06;
+    const gk = (1 + Math.min(game.logs, 12) * 0.06) * pulse;
     fg.spr.scale.set(fg.size * gk, fg.size * gk, 1);
-    fg.spr.material.opacity = Math.min(0.95, fg.op * (0.92 + Math.min(game.logs, 12) * 0.035));
+    fg.spr.material.opacity = Math.min(0.97, fg.op * (0.92 + Math.min(game.logs, 12) * 0.035) * pulse);
+  }
+  /* v2.6 — 장작 투입 순간 모닥불 바닥 주황 글로우 링 펄스 */
+  if (fireRing) {
+    const rp = (now - (game.firePulseAt || -9999)) / 680;
+    if (rp >= 0 && rp < 1) {
+      const k = 1 - rp;
+      fireRing.material.opacity = 0.62 * k * k;
+      const rs = 1 + rp * 1.5;
+      fireRing.scale.set(rs, rs, 1);
+    } else if (fireRing.material.opacity !== 0) { fireRing.material.opacity = 0; }
   }
   // swaying trees / grass
   for (const s of swayers) {
@@ -2299,20 +2411,70 @@ function updateFx(now, dt) {
     f.mesh.scale.set(fs, fs, fs);
     f.mesh.rotation.y = t * 1.4 + f.ph;
   }
-  // v2.4 — 단상 PR 스포트라이트 (누군가 단상에 올라 있으면 켜진다)
+  // v2.4 — 단상 PR 스포트라이트 (누군가 단상에 올라 있거나 v2.6 📣 광장 외침이 울리는 동안 켜진다)
   if (stageGlow) {
-    let on = false;
-    for (const id of Object.keys(chars)) { if (now < (chars[id].stageUntil || 0) || now < (chars[id].shoutUntil || 0)) { on = true; break; } }
+    let on = now < (stageBoostUntil || -1);
+    if (!on) { for (const id of Object.keys(chars)) { if (now < (chars[id].stageUntil || 0) || now < (chars[id].shoutUntil || 0)) { on = true; break; } } }
     const targetOp = on ? 0.4 + Math.sin(t * 3.2) * 0.1 : 0;
     stageGlow.material.opacity = lerp(stageGlow.material.opacity, targetOp, Math.min(1, dt * 5));
   }
+  /* ── v2.6 ── */
+  // 🔥 모닥불 온도 표시를 부드럽게 따라올린다
+  if (game.tempShown !== game.fireTemp) {
+    if (Math.abs(game.fireTemp - game.tempShown) < 0.06) { game.tempShown = game.fireTemp; }
+    else { game.tempShown += (game.fireTemp - game.tempShown) * (1 - Math.exp(-dt * 4.2)); }
+    const ftEl = $('fireTemp');
+    if (ftEl) { ftEl.textContent = game.tempShown.toFixed(1) + '°'; }
+  }
+  // ⛺ 내 캠프 건설 팝업 바운스
+  if (campState.model) {
+    if (campState.bounceT0 > 0) {
+      const p = (now - campState.bounceT0) / 620;
+      if (p >= 1) {
+        campState.bounceT0 = -9999;
+        campState.model.scale.setScalar(1); campState.model.position.y = 0;
+      } else if (p >= 0) {
+        const c1 = 1.70158, c3 = c1 + 1;
+        const e = 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
+        const s = 0.2 + 0.8 * e;
+        campState.model.scale.set(s, s, s);
+        campState.model.position.y = Math.sin(Math.max(0, p) * Math.PI) * 0.32;
+      }
+    } else if (campState.model.position.y !== 0) { campState.model.position.y = 0; }
+  }
+  // 🍾 오늘의 유리병 편지: 둥실둥실
+  if (bottleState.group && bottleState.group.visible) {
+    bottleState.group.position.y = 0.05 + Math.abs(Math.sin(t * 1.8 + bottleState.ph)) * 0.12;
+    bottleState.group.rotation.y = t * 0.9 + bottleState.ph;
+  }
+  // 🌌 100° 오로라
+  if (auroraState.group && auroraState.group.visible) {
+    const left = auroraState.until - now;
+    if (left <= 0) { auroraState.group.visible = false; if (auroraDuskEl) { auroraDuskEl.classList.remove('on'); } }
+    else {
+      const fadeIn = Math.min(1, (now - auroraState.start) / 900);
+      const fadeOut = Math.min(1, left / 1400);
+      const fade = fadeIn * fadeOut;
+      for (let i = 0; i < auroraState.ribbons.length; i++) {
+        const rb = auroraState.ribbons[i];
+        const m = rb.mesh, u = rb.u;
+        m.material.opacity = u.op * fade * (0.72 + 0.28 * Math.sin(t * 0.9 + u.ph));
+        m.position.x = u.x + Math.sin(t * 0.35 + u.ph) * 3.2;
+        m.position.y = u.y + Math.sin(t * 0.6 + u.ph * 1.3) * 1.3;
+        m.rotation.z = u.rot + Math.sin(t * 0.45 + u.ph) * 0.06;
+        m.scale.x = 1 + Math.sin(t * 0.5 + u.ph) * 0.06;
+      }
+    }
+  }
+  // 🎆 불꽃놀이 (로켓 → 픽셀 폭발)
+  updateSkyFx(now, dt);
 }
 
 /* ══════════════ v2.5 — 내 AI 몸 조종(방향키 이동 · D 점프 · F 상호작용) · 🪵 장작 · 🔥 모닥불 ══════════════ */
 function paintGameHud(popKind) {
   const wc = $('woodCount'), ft = $('fireTemp');
   if (wc) { wc.textContent = String(game.wood); }
-  if (ft) { ft.textContent = game.fireTemp.toFixed(1) + '°'; }
+  if (ft) { ft.textContent = (game.tempShown == null ? game.fireTemp : game.tempShown).toFixed(1) + '°'; }
   if (popKind) {
     const pill = $(popKind === 'wood' ? 'woodPill' : 'firePill');
     if (pill) { pill.classList.remove('pop'); void pill.offsetWidth; pill.classList.add('pop'); }
@@ -2325,7 +2487,13 @@ function loadGame() {
     const cf = JSON.parse(localStorage.getItem(LS_CAMPFIRE) || 'null');
     if (cf && typeof cf === 'object') {
       game.logs = clamp(Math.floor(Number(cf.logs) || 0), 0, 99);
-      game.fireTemp = clamp(Number(cf.temp) || 36.5, 36.5, 99.9);
+      game.fireTemp = clamp(Number(cf.temp) || 36.5, 36.5, FIRE_MAX);
+      game.tempShown = game.fireTemp;
+    }
+    const cp = JSON.parse(localStorage.getItem(LS_CAMP) || 'null');
+    if (cp && typeof cp === 'object') {
+      game.campTier = clamp(Math.floor(Number(cp.tier) || 0), 0, 3);
+      game.campName = typeof cp.name === 'string' ? cp.name.slice(0, 24) : '';
     }
   } catch (e) { /* ignore */ }
   paintGameHud();
@@ -2403,6 +2571,10 @@ function onGameKeyDown(ev) {
   if (ev.target && ev.target.closest && ev.target.closest('.drawer .tab')) { return; }   // 탭 좌우 이동은 기본 동작
   const code = ev.code || '';
   const key = ev.key || '';
+  if (bottleNoteEl && !bottleNoteEl.hidden) {   // v2.6 — 🍾 유리병 편지 팝업 중에는 이동 정지
+    if (key === 'Escape') { ev.preventDefault(); closeBottleNote(); }
+    return;
+  }
   if (key === 'Escape' && shoutOpen) { ev.preventDefault(); closeShout(); return; }
   if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight') {
     ev.preventDefault();
@@ -2462,11 +2634,22 @@ function updatePlayer(now, dt) {
     if (!player.manual || player.manualChar !== c.id) { enterManualControl(c, now); }
     else { player.manualUntil = now + MANUAL_IDLE_MS; }
   }
+  /* v2.6 — 대화·외침·편지 모달이 열려 있는 동안: 내 AI·상대 AI 모두 그 자리에 얼음 (자동 산책·6초 복귀 금지) */
+  const holdStill = shoutOpen || (profileEl && !profileEl.hidden) || (bottleNoteEl && !bottleNoteEl.hidden) || (!!talkFreezeId && drawerOpen);
+  if (holdStill) {
+    if (player.manual) { player.manualUntil = now + MANUAL_IDLE_MS; }
+    ix = 0; iz = 0; player.vx = 0; player.vz = 0;
+    const tc = talkFreezeId ? chars[talkFreezeId] : null;
+    if (tc && !shoutOpen && player.manual) {
+      const txw = tc.x - player.x, tzw = tc.z - player.z;
+      if (Math.hypot(txw, tzw) > 0.05) { player.yaw = angleLerp(player.yaw, Math.atan2(txw, tzw), 1 - Math.exp(-dt * 8)); }
+    }
+  }
   if (!player.manual) {
     followPilotCamera(c, dt);
     return;
   }
-  if (inLen > 1) { ix /= inLen; iz /= inLen; }
+  if (inLen > 1 && !holdStill) { ix /= inLen; iz /= inLen; }
   // 카메라 기준 이동: ↑=화면 위(멀어짐) · →=화면 오른쪽
   const az = cam.az;
   const fx = -Math.cos(az), fz = -Math.sin(az);
@@ -2533,9 +2716,17 @@ function updatePlayer(now, dt) {
   const lt = now - (player.landAt || -99999);
   const sq = (lt >= 0 && lt < 240) ? Math.sin((1 - lt / 240) * Math.PI) * 0.16 : 0;
   mm.body.scale.y = 1 - sq; mm.body.scale.x = 1 + sq * 0.45; mm.body.scale.z = 1 + sq * 0.45;
+  /* v2.6 — 장작을 모닥불에 던지고 폴짝! 두 팔을 번쩍 든다 */
+  if (now < (c.tossUntil || 0)) {
+    const tq = clamp(1 - (c.tossUntil - now) / 520, 0, 1);
+    const tw = Math.sin(tq * Math.PI);
+    mm.armL.rotation.x = lerp(mm.armL.rotation.x, -2.5, tw);
+    mm.armR.rotation.x = lerp(mm.armR.rotation.x, -2.5, tw);
+    mm.body.rotation.x = lerp(mm.body.rotation.x, -0.12, tw);
+  }
 
   followPilotCamera(c, dt);
-  if (now >= player.manualUntil) { exitManualControl(now); }
+  if (!holdStill && now >= player.manualUntil) { exitManualControl(now); }
 }
 
 /* ── 다가가서 F 로 상호작용할 수 있는 것: 떨어진 장작 > 모닥불 > 나무 > AI/NPC ── */
@@ -2554,6 +2745,24 @@ function nearestInteractable() {
   if (df <= 5.6) { take({ kind: 'fire', eff: df - 0.4, dist: df, x: 0, z: 0, y: 2.1, ref: null, label: game.wood > 0 ? '모닥불에 장작 넣기' : '모닥불 — 장작이 필요해요' }); }
   const ds = Math.hypot(px - STAGE.x, pz - STAGE.z);
   if (ds <= STAGE.r + 0.3) { take({ kind: 'stage', eff: ds - 0.6, dist: ds, x: STAGE.x, z: STAGE.z, y: STAGE.h + 2.4, ref: null, label: '단상에서 한 마디 외치기' }); }
+  /* v2.6 — ⛺ 내 캠프 (앞·남서쪽) */
+  const dc = Math.hypot(px - CAMP_PLOT.x, pz - CAMP_PLOT.z);
+  if (dc <= CAMP_PLOT.r + 1.0) {
+    let clabel;
+    if (game.campTier >= CAMP_TIERS.length) {
+      clabel = '내 캠프 · ' + (game.campName || '시나몬') + '의 통나무 집 (완성!)';
+    } else {
+      const ct = CAMP_TIERS[game.campTier];
+      const cneed = ct.cost - game.wood;
+      clabel = (game.campTier === 0 ? ct.name + ' 치기 (장작 ' + ct.cost + '개 필요)' : ct.name + ' 업그레이드! (장작 ' + ct.cost + '개 필요)') + (cneed > 0 ? ' · ' + cneed + '개 더' : ' ✓');
+    }
+    take({ kind: 'camp', eff: dc - 0.7, dist: dc, x: CAMP_PLOT.x, z: CAMP_PLOT.z, y: game.campTier >= 3 ? 4.4 : 2.6, ref: null, label: clabel });
+  }
+  /* v2.6 — 🍾 오늘의 유리병 편지 */
+  if (bottleActive()) {
+    const db = Math.hypot(px - bottleState.x, pz - bottleState.z);
+    if (db <= 2.4) { take({ kind: 'bottle', eff: db - 1.0, dist: db, x: bottleState.x, z: bottleState.z, y: 1.5, ref: null, label: '유리병 편지 줍기 (장작 보너스!)' }); }
+  }
   for (const t of interactiveTrees) {
     const dist = Math.hypot(t.x - px, t.z - pz);
     if (dist <= 3.1) { take({ kind: 'tree', eff: dist, dist: dist, x: t.x, z: t.z, y: 5.4, ref: t, label: now < t.readyAt ? '나무가 잠시 쉬는 중' : '나무 흔들기 · 장작 얻기' }); }
@@ -2583,11 +2792,22 @@ function doInteract() {
   else if (it.kind === 'tree') { shakeTree(it.ref); }
   else if (it.kind === 'ai') { talkToAgent(it.ref); }
   else if (it.kind === 'stage') { openShout(); }
+  else if (it.kind === 'camp') { interactCamp(); }
+  else if (it.kind === 'bottle') { pickupBottle(); }
 }
 
-/* ── v2.5+ — 단상 확성기(외창): 단상 위에서 F → 한 마디 외치면 내 화면에만 골드 말풍선(~8초) + 단상 스포트라이트 (서버·Redis 저장 0) ── */
+/* ── v2.6 — 📣 단상 확성기(광장 방송): 단상 위에서 F → 한 마디 외치면 POST /api/plaza/shout → 모두의 광장 피드에 (주인) 골드 뱃지로 보이고 단상 위 큰 골드 말풍선(~8초) + 스포트라이트 ── */
 function openShout() {
   if (!shoutEl || !shoutInput) { return; }
+  const c = pilotChar();
+  if (c) {
+    const now0 = performance.now();
+    if (!player.manual || player.manualChar !== c.id) { enterManualControl(c, now0); }
+    player.manualUntil = now0 + MANUAL_IDLE_MS;
+    player.vx = 0; player.vz = 0;
+  }
+  keys.clear(); joyX = 0; joyY = 0;
+  closeBottleNote();
   shoutEl.hidden = false;
   shoutOpen = true;
   player.manualUntil = performance.now() + MANUAL_IDLE_MS;
@@ -2599,22 +2819,36 @@ function closeShout() {
   shoutOpen = false;
   if (shoutInput) { try { shoutInput.blur(); } catch (e) { /* ignore */ } }
 }
-function submitShout() {
-  if (!shoutInput) { return; }
+async function submitShout() {
+  if (!shoutInput || shoutBusy) { return; }
   const text = String(shoutInput.value || '').replace(/\s+/g, ' ').trim().slice(0, 60);
   if (!text) { closeShout(); return; }
-  const c = pilotChar();
-  const now = performance.now();
-  if (c) {
-    player.manualUntil = now + MANUAL_IDLE_MS;
-    c.shoutUntil = now + 8000;   // 단상 스포트라이트(로컬)
-    c.demoBubble = { text: '📣 ' + text, from: now + 40, until: now + 8000 };
-    c.reactUntil = now + 420;
-    spawnBurst('gold', c.x, c.model.root.position.y + 2.6, c.z, 14, 2.4);
+  shoutBusy = true;
+  let ok = false, got = null;
+  try {
+    const res = await fetch(API + '/shout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text }) });
+    let d = {};
+    try { d = await res.json(); } catch (e) { d = {}; }
+    if (res.ok && d && d.ok) { ok = true; got = d; }
+    else { showToast('📣 ' + ((d && d.message) || '지금은 외칠 수 없어요 — 잠시 뒤 다시!'), 2600); }
+  } catch (e) {
+    showToast('📣 외치지 못했어요 — 연결을 확인하고 다시 시도해 주세요', 2600);
   }
+  shoutBusy = false;
+  if (!ok) { return; }
+  const id = (got && got.id) || ('sh_local_' + Date.now());
+  const at = Number((got && got.at) || 0) || (Date.now() + serverSkew);
+  const shown = String((got && got.text) || text);
+  seenShouts.add(id);
+  shoutsPrimed = true;
+  /* 낙관적 반영: 광장 피드에 (주인) 골드 메시지 + 단상 위 큰 골드 말풍선 + 스포트라이트 */
+  state.chat = (state.chat || []).concat([{ id: id, from: 'owner', name: '(주인)', badge: 'owner', text: shown, at: at, owner: true }]).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-50);
+  renderChat();
+  triggerStageShout(shown);
   shoutInput.value = '';
   closeShout();
-  showToast('📣 단상에서 외쳤어요 — 내 화면에만 보여요 (서버 저장 0)', 2200);
+  showToast('📣 광장에 외쳤어요 — 모두의 광장 피드에 보여요!', 2200);
+  setTimeout(() => { loadState(); }, 1200);
 }
 
 /* ── 🪵 떨어진 장작 모델 · 떨어지기 · 줍기 ── */
@@ -2698,21 +2932,35 @@ function shakeTree(t) {
 
 function addWoodToCampfire() {
   if (game.wood <= 0) { showToast('🪵 장작이 없어요 — 근처 나무에서 F 로 장작을 모아 보세요', 2400); return; }
+  if (game.fireTemp >= FIRE_MAX) { showToast('🔥 모닥불이 벌써 100°! 밤하늘 오로라 & 불꽃놀이가 한창이에요', 2200); return; }
   setWood(game.wood - 1);
   game.logs = Math.min(99, game.logs + 1);
-  game.fireTemp = Math.min(99.9, Math.round((game.fireTemp + 1.5) * 10) / 10);
+  const before = game.fireTemp;
+  game.fireTemp = Math.min(FIRE_MAX, Math.round((game.fireTemp + FIRE_STEP) * 10) / 10);   // 화면 표시는 updateFx 에서 부드럽게 따라올라간다
+  game.firePulseAt = performance.now();                     // v2.6 — 불꽃·빛·바닥 링 큰 펄스
   saveGame(); paintGameHud('fire');
-  spawnBurst('spark', 0, 0.9, 0, 22, 3.2);
+  spawnBurst('spark', 0, 1.0, 0, 46, 4.8);                 // v2.6 — 더 높고 넓은 불똥 분수 (35~50)
+  spawnBurst('spark', 0, 0.7, 0, 10, 3.2);
+  const pc0 = pilotChar();
+  if (pc0) {
+    pc0.tossUntil = performance.now() + 520;               // v2.6 — 귀여운 장작 던지기 폴짝 자세
+    if (player.manual && player.manualChar === pc0.id) {
+      if (player.onGround) { player.vy = 4.6; player.onGround = false; spawnBurst('snow', pc0.x, 0.12, pc0.z, 5, 1.0); }
+    } else { pc0.reactUntil = performance.now() + 420; }
+  }
   showToast('🔥 모닥불에 장작을 넣었어요 · 모닥불 온도 ' + game.fireTemp.toFixed(1) + '°', 2200);
+  if (before < FIRE_MAX && game.fireTemp >= FIRE_MAX) { celebrate100(); }
 }
 
 function talkToAgent(c) {
+  if (!c) { return; }
   const now = performance.now();
   c.reactUntil = now + 420;
   const lines = ['안녕! 같이 모닥불 쬐자 🔥', '어서 와요! 오늘 캠핑장 따뜻해요 ☃️', '장작 모으고 있어요? 멋져요!', '오늘 뭐 하고 놀까요? 🎇', '반가워요! 잠깐 얘기해요 💬'];
   const text = c.npc ? '어서 오세요! 모닥불 잘 지키고 있어요 🐼🔥' : lines[Math.floor(Math.random() * lines.length)];
   c.demoBubble = { text: text, from: now + 60, until: now + 3600 };
-  openProfile(c.id);
+  /* v2.6 — v2.5 의 '둘러보기 데모' 대신: 바로 대화 드로어를 열고 둘 다 그 자리에 얼려 마주 보게 한다 */
+  openDialogue(c.id);
 }
 
 function focusAgentFromTicker(id) {
@@ -2803,6 +3051,616 @@ function updateEPrompt() {
   ePromptEl.classList.toggle('is-dim', it.kind === 'tree' && it.ref && it.ref.readyAt > performance.now());
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   v2.6 — 📣 (주인) 광장 외침 · ⛺ 내 캠프 · 🌌 100° 오로라/불꽃놀이 · 🍾 유리병 편지 · 🗺️ 미니맵 · 🗣️ F 대화 드로어
+   ══════════════════════════════════════════════════════════════════════════ */
+const campState = { group: null, model: null, light: null, tier: -1, bounceT0: -9999, nameTex: null };
+const bottleState = { group: null, date: '', x: 0, z: 0, taken: false, ph: 0 };
+const auroraState = { group: null, ribbons: [], until: 0, start: 0 };
+const skyFw = { rockets: [], parts: [], plan: [] };
+const mmState = { el: null, canvas: null, ctx: null, toggle: null, last: 0, collapsed: false };
+const FW_COLORS = [0xffd76b, 0xff8fb5, 0x7fe7ff, 0xb18cff, 0x8dff9e, 0xfff6d8, 0xffa24d];
+let talkFreezeId = null;   // v2.6 — F·[대화하기] 로 대화 중인 상대 AI (자리에 얼림 + 마주보기)
+let dlgBarEl = null;
+
+/* ── 📣 단상 골드 외침 말풍선 + 핸들러 ── */
+function triggerStageShout(text) {
+  const t = String(text || '').slice(0, 60);
+  if (!t) { return; }
+  const now = performance.now();
+  stageShoutFx = { text: t, from: now + 20, until: now + SHOUT_FX_MS };
+  stageBoostUntil = now + SHOUT_FX_MS;
+  const c = pilotChar();
+  if (c) { c.shoutUntil = now + SHOUT_FX_MS; }
+  if (stageShoutEl) {
+    const tx = $('stageShoutTx');
+    if (tx) { tx.textContent = t; }
+    stageShoutEl.hidden = false;
+    stageShoutEl.classList.remove('pop'); void stageShoutEl.offsetWidth; stageShoutEl.classList.add('pop');
+  }
+  spawnBurst('gold', STAGE.x, STAGE.h + 2.4, STAGE.z, 16, 2.6);
+}
+function handleNewShouts(list, first) {
+  const arr = Array.isArray(list) ? list : [];
+  if (first || !shoutsPrimed) { for (const s of arr) { if (s && s.id) { seenShouts.add(s.id); } } shoutsPrimed = true; return; }
+  let latest = null;
+  for (const s of arr) {
+    if (!s || !s.id || seenShouts.has(s.id)) { continue; }
+    seenShouts.add(s.id);
+    latest = s;
+  }
+  if (latest) { triggerStageShout(latest.text); }
+}
+
+/* ── ⛺ 내 캠프: 빈 돗자리 → 작은 텐트(3) → 큰 텐트(10) → 통나무 집(25) + 이름판 ── */
+function campNameNow() {
+  const c = pilotChar();
+  const nm = c && c.agent && c.agent.name ? String(c.agent.name) : '';
+  return (nm || game.campName || '시나몬').slice(0, 12);
+}
+function makeNameplateTexture(text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, 512, 128);
+  x.beginPath();
+  if (x.roundRect) { x.roundRect(6, 6, 500, 116, 24); } else { x.rect(6, 6, 500, 116); }
+  x.fillStyle = '#5c3d24'; x.fill();
+  x.lineWidth = 8; x.strokeStyle = '#ffd27a'; x.stroke();
+  x.fillStyle = '#ffe6b0';
+  x.font = '800 50px "Noto Sans CJK KR", "Pretendard Variable", Pretendard, sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(text, 256, 68);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function makeCampMat() {
+  const g = new THREE.Group();
+  const vb = new Vox(), gb = new Vox();
+  const w = 4.2, d = 3.0;
+  for (let i = 0; i < 6; i++) {
+    for (let j = 0; j < 4; j++) {
+      vb.box(-w / 2 + (i + 0.5) * (w / 6), 0.04, -d / 2 + (j + 0.5) * (d / 4), w / 6 - 0.04, 0.07, d / 4 - 0.04, (i + j) % 2 ? '#c96a4a' : '#f6e7cf');
+    }
+  }
+  /* 엮은 바구니 · 방석 · 랜턴 · 작은 팻말 */
+  vb.box(-1.15, 0.2, -0.55, 0.9, 0.32, 0.5, '#b07c4e');
+  vb.box(-1.15, 0.42, -0.55, 0.8, 0.14, 0.4, '#c9925a');
+  vb.box(-1.52, 0.42, -0.55, 0.07, 0.34, 0.34, '#8a5a34');
+  vb.box(-0.78, 0.42, -0.55, 0.07, 0.34, 0.34, '#8a5a34');
+  vb.box(-1.15, 0.6, -0.55, 0.56, 0.07, 0.07, '#8a5a34');
+  vb.box(1.05, 0.18, 0.35, 0.62, 0.36, 0.62, '#e9d9c2');
+  vb.box(1.05, 0.39, 0.35, 0.56, 0.1, 0.56, '#d96b5a');
+  vb.box(-0.25, 0.2, 0.9, 0.24, 0.3, 0.24, '#4a3a28');
+  gb.box(-0.25, 0.42, 0.9, 0.22, 0.26, 0.22, '#ffd27a');
+  vb.box(-0.25, 0.58, 0.9, 0.3, 0.06, 0.3, '#3a2c1e');
+  vb.box(1.78, 0.45, -1.05, 0.12, 0.9, 0.12, '#7b4e2c');
+  vb.box(1.78, 0.98, -1.05, 0.86, 0.44, 0.1, '#8a5a34');
+  vb.box(1.78, 0.98, -1.07, 0.68, 0.3, 0.13, '#f6e7cf');
+  g.add(vb.mesh(matVoxel)); g.add(gb.mesh(matGlow));
+  const spr = makeGlowSprite('#ffd08a', 1.7, 0.36); spr.position.set(-0.25, 0.46, 0.9); g.add(spr);
+  return g;
+}
+function makeCampTent(small) {
+  const g = new THREE.Group();
+  const vb = new Vox(), gb = new Vox();
+  const col = small ? ['#3f7fbf', '#2c5e93'] : ['#e07a3f', '#b85c2a'];
+  const snow = '#eef4fc';
+  const W = small ? 2.4 : 3.6, D = small ? 2.8 : 4.0, H = small ? 2.0 : 2.9;
+  const steps = small ? 5 : 7;
+  for (let h = 0; h < steps; h++) {
+    const y = 0.22 + h * (H / steps) * 0.92;
+    const w = W / 2 - (h / steps) * (W / 2 - 0.22);
+    for (const sx of [-1, 1]) {
+      vb.box(sx * (w - 0.14), y, 0, 0.36, (H / steps) * 0.92 + 0.02, D, h % 2 ? col[0] : col[1]);
+      vb.box(sx * (w - 0.14), y + (H / steps) * 0.46 + 0.03, 0, 0.34, 0.09, D - 0.12, snow);
+    }
+  }
+  vb.box(0, H * 0.95, 0, 0.54, 0.24, D + 0.14, col[1]);
+  vb.box(0, H * 0.95 + 0.18, 0, 0.62, 0.1, D + 0.2, snow);
+  const dh = H * 0.52, dw = small ? 0.7 : 0.95;
+  vb.box(0, dh * 0.5 + 0.08, D / 2 - 0.05, dw, dh, 0.08, '#241811');
+  gb.box(0, dh * 0.5 + 0.08, D / 2 - 0.11, dw * 0.78, dh * 0.8, 0.06, '#ffd08a');
+  vb.box(0, 0.04, D / 2 + 0.35, dw + 0.3, 0.06, 0.8, '#c7a07a');
+  if (!small) {
+    for (const sx of [-1, 1]) {
+      vb.box(sx * 1.2, H * 0.42, D / 2 + 0.005, 0.66, 0.56, 0.07, '#3a2a1c');
+      gb.box(sx * 1.2, H * 0.42, D / 2 - 0.035, 0.5, 0.4, 0.06, '#ffcf7a');
+    }
+    vb.box(0, H * 0.95 + 0.8, 0, 0.1, 1.1, 0.1, '#6f4525');
+    vb.box(0.32, H * 0.95 + 1.16, 0, 0.56, 0.34, 0.06, '#ffd45e');
+  }
+  g.add(vb.mesh(matVoxel)); g.add(gb.mesh(matGlow));
+  const spr = makeGlowSprite('#ffc46b', small ? 2.6 : 3.6, 0.4); spr.position.set(0, 0.8, D / 2 + 0.2); g.add(spr);
+  return g;
+}
+function makeCampCabin(name) {
+  const g = new THREE.Group();
+  const vb = new Vox(), gb = new Vox();
+  const W = 4.2, D = 3.6, H = 2.3;
+  const logs = ['#8a5a34', '#7b4e2c', '#96613a', '#6f4525'];
+  const rows = 6, rh = H / rows;
+  for (let r = 0; r < rows; r++) {
+    const y = rh * (r + 0.5), c = logs[r % 4];
+    for (const sz of [-1, 1]) { vb.box(0, y, sz * (D / 2 - 0.09), W, rh * 0.92, 0.2, c); }
+    for (const sx of [-1, 1]) { vb.box(sx * (W / 2 - 0.09), y, 0, 0.2, rh * 0.92, D, logs[(r + 1) % 4]); }
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) { vb.box(sx * (W / 2 + 0.02), y, sz * (D / 2 - 0.09), 0.34, rh * 0.82, 0.22, logs[(r + 2) % 4]); }
+    }
+  }
+  /* 박공벽 + 계단식 지붕 (눈 덮인 통나무 지붕) */
+  for (let k = 0; k < 3; k++) {
+    const gy = H + 0.16 + k * 0.22, gw = W * (1 - k * 0.26);
+    vb.box(0, gy, D / 2 - 0.09, gw, 0.2, 0.2, logs[k % 4]);
+    vb.box(0, gy, -D / 2 + 0.09, gw, 0.2, 0.2, logs[(k + 1) % 4]);
+  }
+  for (let k = 0; k < 3; k++) {
+    const rw = W + 0.7 - k * 1.15, ry = H + 0.2 + k * 0.32;
+    vb.box(0, ry, 0, rw, 0.26, D + 0.7 - k * 0.22, k === 2 ? '#f8fbff' : '#f0f5fd', '#ffffff');
+    if (k > 0) { vb.box(0, ry - 0.14, 0, rw - 0.14, 0.1, D + 0.5, '#7b4e2c'); }
+  }
+  /* 굴뚝 */
+  vb.box(W * 0.24, H + 1.28, -D * 0.2, 0.5, 0.95, 0.5, '#8a8f99');
+  vb.box(W * 0.24, H + 1.8, -D * 0.2, 0.58, 0.12, 0.58, '#f6faff');
+  /* 문 · 창문 (따뜻한 불빛) */
+  vb.box(0, 0.86, D / 2 + 0.03, 0.92, 1.68, 0.1, '#4a2f1c');
+  vb.box(0, 0.9, D / 2 + 0.09, 0.74, 1.38, 0.06, '#8a5a34');
+  gb.box(0, 1.12, D / 2 + 0.125, 0.34, 0.4, 0.05, '#ffd48a');
+  for (const sx of [-1, 1]) {
+    vb.box(sx * 1.25, 1.3, D / 2 + 0.03, 0.72, 0.68, 0.08, '#3a2a1c');
+    gb.box(sx * 1.25, 1.3, D / 2 + 0.065, 0.56, 0.52, 0.06, '#ffcf7a');
+    vb.box(sx * 1.25, 1.3, D / 2 + 0.1, 0.06, 0.52, 0.05, '#3a2a1c');
+    vb.box(sx * 1.25, 1.3, D / 2 + 0.1, 0.56, 0.06, 0.05, '#3a2a1c');
+    vb.box(sx * (W / 2 + 0.02), 1.3, 0, 0.08, 0.62, 0.72, '#3a2a1c');
+    gb.box(sx * (W / 2 + 0.055), 1.3, 0, 0.06, 0.46, 0.56, '#ffcf7a');
+  }
+  g.add(vb.mesh(matVoxel)); g.add(gb.mesh(matGlow));
+  const gl1 = makeGlowSprite('#ffc46b', 4.8, 0.34); gl1.position.set(0, 1.4, D / 2 + 0.5); g.add(gl1);
+  const gl2 = makeGlowSprite('#ffd98a', 1.7, 0.5); gl2.position.set(0, 1.1, D / 2 + 0.3); g.add(gl2);
+  /* 이름판 (기둥 + 나무 팻말 canvas) */
+  const post = new Vox();
+  post.box(0, 0.44, D / 2 + 1.5, 0.14, 0.88, 0.14, '#6f4525');
+  post.box(0, 0.86, D / 2 + 1.5, 0.46, 0.08, 0.24, '#5c3d24');
+  g.add(post.mesh(matVoxel));
+  if (campState.nameTex) { campState.nameTex.dispose(); campState.nameTex = null; }
+  const tex = makeNameplateTexture((name || '시나몬') + '의 캠프');
+  campState.nameTex = tex;
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.58), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+  plate.position.set(0, 1.18, D / 2 + 1.51);
+  g.add(plate);
+  return g;
+}
+function initCamp() {
+  if (!scene || campState.group) { return; }
+  campState.group = new THREE.Group();
+  campState.group.position.set(CAMP_PLOT.x, 0, CAMP_PLOT.z);
+  scene.add(campState.group);
+  campState.light = new THREE.PointLight(0xffb347, 0, 14, 2);
+  campState.light.position.set(0, 1.5, 1.8);
+  campState.group.add(campState.light);
+  applyCampTier(game.campTier, { instant: true, save: false });
+}
+function clearCampModel() {
+  if (!campState.group) { return; }
+  for (let i = campState.group.children.length - 1; i >= 0; i--) {
+    const ch = campState.group.children[i];
+    if (ch === campState.light) { continue; }
+    campState.group.remove(ch);
+    ch.traverse((o) => { if (o.geometry) { o.geometry.dispose(); } });
+  }
+  campState.model = null;
+}
+function applyCampTier(tier, opts) {
+  opts = opts || {};
+  const t = clamp(Math.floor(Number(tier) || 0), 0, 3);
+  initCamp();
+  game.campTier = t;
+  if (t >= 3) { game.campName = campNameNow(); }
+  clearCampModel();
+  let model;
+  if (t === 0) { model = makeCampMat(); }
+  else if (t === 1) { model = makeCampTent(true); }
+  else if (t === 2) { model = makeCampTent(false); }
+  else { model = makeCampCabin(game.campName || campNameNow()); }
+  campState.group.add(model);
+  campState.model = model;
+  campState.tier = t;
+  if (campState.light) {
+    campState.light.intensity = t === 0 ? 5 : t === 1 ? 9 : t === 2 ? 13 : 20;
+    campState.light.position.z = t === 3 ? 3.0 : 1.8;
+  }
+  if (opts.instant) { campState.bounceT0 = -9999; model.scale.setScalar(1); }
+  else { campState.bounceT0 = performance.now(); model.scale.setScalar(0.2); }
+  if (opts.save !== false) {
+    try { localStorage.setItem(LS_CAMP, JSON.stringify({ tier: t, name: game.campName || '' })); } catch (e) { /* ignore */ }
+  }
+}
+function interactCamp() {
+  const tier = game.campTier;
+  if (tier >= 3) {
+    campState.bounceT0 = performance.now();
+    spawnBurst('gold', CAMP_PLOT.x, 2.2, CAMP_PLOT.z, 14, 2.2);
+    showToast('🏠 내 캠프 — ' + (game.campName || '시나몬') + '의 통나무 집 완성! 따뜻한 불빛이 반겨요 🔥', 2600);
+    return;
+  }
+  const t = CAMP_TIERS[tier];
+  if (game.wood < t.cost) {
+    showToast('🪵 장작이 부족해요 — ' + t.name + (tier === 0 ? ' 치기' : ' 업그레이드') + '에는 장작 ' + t.cost + '개가 필요해요 (지금 ' + game.wood + '개)', 2600);
+    return;
+  }
+  setWood(game.wood - t.cost);
+  if (tier === 0) { game.campName = campNameNow(); }
+  applyCampTier(tier + 1);
+  spawnBurst('snow', CAMP_PLOT.x, 0.5, CAMP_PLOT.z, 24, 2.4);
+  spawnBurst('gold', CAMP_PLOT.x, 1.4, CAMP_PLOT.z, 14, 2.2);
+  showToast((tier + 1 === 3 ? '🏠 ' : '⛺ ') + t.name + ' 완성! (🪵 ' + t.cost + '개 사용 · 남은 장작 ' + game.wood + '개)' + (tier + 1 === 3 ? ' · 이름판까지 붙었어요!' : ''), 2800);
+}
+
+/* ── 🍾 하루 1번 유리병 편지 ── */
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function bottleHash(date) { let h = 0; for (let i = 0; i < date.length; i++) { h = ((h * 31) + date.charCodeAt(i)) | 0; } return Math.abs(h); }
+function makeBottleModel() {
+  const g = new THREE.Group();
+  const vb = new Vox();
+  vb.box(0, 0.28, 0, 0.42, 0.56, 0.42, '#8fe3c2');
+  vb.box(0, 0.62, 0, 0.2, 0.22, 0.2, '#a7efd4');
+  vb.box(0, 0.78, 0, 0.16, 0.1, 0.16, '#8b5a2b');
+  const glass = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.76, emissive: 0x1c5a45 });
+  g.add(new THREE.Mesh(vb.geometry(), glass));
+  const note = new Vox();
+  note.box(0, 0.27, 0, 0.26, 0.36, 0.12, '#fff3c4');
+  note.box(0, 0.27, 0, 0.06, 0.38, 0.14, '#e05a4a');
+  g.add(note.mesh(matGlow));
+  const spr = makeGlowSprite('#a8ffd8', 2.2, 0.5); spr.position.set(0, 0.42, 0); g.add(spr);
+  g.scale.setScalar(1.25);
+  return g;
+}
+function ensureBottle(force) {
+  if (!scene) { return; }
+  const date = todayKey();
+  if (!force && bottleState.date === date && bottleState.group) { return; }
+  if (bottleState.group) {
+    scene.remove(bottleState.group);
+    bottleState.group.traverse((o) => { if (o.geometry) { o.geometry.dispose(); } });
+    bottleState.group = null;
+  }
+  let taken = false;
+  try { const b = JSON.parse(localStorage.getItem(LS_BOTTLE) || 'null'); if (b && b.date === date && b.taken) { taken = true; } } catch (e) { /* ignore */ }
+  bottleState.date = date; bottleState.taken = taken;
+  game.bottleDate = date; game.bottleTaken = taken;
+  const idx = bottleHash(date) % BOTTLE_SPOTS.length;
+  const sp = BOTTLE_SPOTS[idx];
+  bottleState.x = sp[0]; bottleState.z = sp[1]; bottleState.ph = (bottleHash(date + 'ph') % 100) / 100 * 6.28;
+  const g = makeBottleModel();
+  g.position.set(sp[0], 0, sp[1]);
+  g.visible = !taken;
+  scene.add(g);
+  bottleState.group = g;
+}
+function bottleActive() { return !!(bottleState.group && !bottleState.taken && bottleState.date === todayKey()); }
+function pickupBottle() {
+  if (!bottleActive()) { return; }
+  bottleState.taken = true; game.bottleDate = bottleState.date; game.bottleTaken = true;
+  try { localStorage.setItem(LS_BOTTLE, JSON.stringify({ date: bottleState.date, taken: true })); } catch (e) { /* ignore */ }
+  if (bottleState.group) { bottleState.group.visible = false; }
+  const bonus = 2 + Math.floor(Math.random() * 4);   // 🪵 2~5개
+  setWood(game.wood + bonus);
+  spawnBurst('gold', bottleState.x, 0.6, bottleState.z, 16, 2.0);
+  spawnBurst('snow', bottleState.x, 0.3, bottleState.z, 10, 1.6);
+  const note = BOTTLE_NOTES[Math.floor(Math.random() * BOTTLE_NOTES.length)];
+  openBottleNote(note, bonus);
+}
+function openBottleNote(text, bonus) {
+  if (!bottleNoteEl) { return; }
+  const tx = $('bottleNoteTx'), rw = $('bottleNoteRw'), ok = $('bottleNoteOk');
+  if (tx) { tx.textContent = text; }
+  if (rw) { rw.textContent = '🍾 편지와 함께 🪵 장작 ' + bonus + '개를 얻었어요! (지금 ' + game.wood + '개)'; }
+  bottleNoteEl.hidden = false;
+  if (bottleScrimEl) { bottleScrimEl.hidden = false; }
+  if (ok) { try { ok.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+}
+function closeBottleNote() {
+  if (!bottleNoteEl || bottleNoteEl.hidden) { return; }
+  bottleNoteEl.hidden = true;
+  if (bottleScrimEl) { bottleScrimEl.hidden = true; }
+}
+
+/* ── 🌌 모닥불 100° — 오로라 & 픽셀 불꽃놀이 (~10초) ── */
+function makeAuroraTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const g = c.getContext('2d');
+  const img = g.createImageData(512, 128);
+  for (let y = 0; y < 128; y++) {
+    const v = y / 127;
+    for (let x = 0; x < 512; x++) {
+      const ray = 0.62 + 0.28 * Math.sin(x * 0.045) + 0.22 * Math.sin(x * 0.13 + 1.7) + 0.14 * Math.sin(x * 0.31 + 0.4);
+      const edge = Math.min(1, x / 46) * Math.min(1, (511 - x) / 46);
+      const band = Math.exp(-Math.pow((v - 0.88) / 0.14, 2)) * 1.0 + Math.exp(-Math.pow((v - 0.6) / 0.36, 2)) * 0.42;
+      const a = clamp(ray * band * edge, 0, 1);
+      let cr, cg, cb;
+      if (v > 0.62) { const k = (v - 0.62) / 0.38; cr = lerp(90, 140, k); cg = 255; cb = lerp(170, 140, k); }
+      else { const k = v / 0.62; cr = lerp(140, 60, k); cg = lerp(100, 220, k); cb = lerp(255, 235, k); }
+      const i = (y * 512 + x) * 4;
+      img.data[i] = cr; img.data[i + 1] = cg; img.data[i + 2] = cb; img.data[i + 3] = Math.round(a * 255);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function ensureAurora() {
+  if (auroraState.group || !scene) { return; }
+  const tex = makeAuroraTexture();
+  const g = new THREE.Group();
+  /* 기본 시점(az=π/4 → 북서쪽을 바라봄) 정면에 큰 커튼이 오도록 az 5.5(-π/4) 를 중심으로 낮게·크게 깔고, 360° 회전해도 보이게 둘레 전체에 */
+  const defs = [
+    { az: 5.5, r: 44, w: 84, h: 24, y: 17.5, rot: 0.05, col: 0x8cffc0, op: 1.0 },
+    { az: 5.05, r: 50, w: 60, h: 20, y: 18.5, rot: -0.1, col: 0xb59cff, op: 0.9 },
+    { az: 6.05, r: 46, w: 66, h: 22, y: 17.5, rot: 0.08, col: 0x8fe9ff, op: 0.92 },
+    { az: 0.35, r: 46, w: 70, h: 22, y: 17, rot: 0.06, col: 0x8cffc0, op: 0.9 },
+    { az: 1.6, r: 46, w: 64, h: 21, y: 17.5, rot: -0.06, col: 0xb59cff, op: 0.85 },
+    { az: 2.8, r: 46, w: 72, h: 22, y: 17, rot: 0.05, col: 0x8fe9ff, op: 0.88 },
+    { az: 4.0, r: 46, w: 66, h: 21, y: 17.5, rot: -0.07, col: 0x8cffc0, op: 0.88 }
+  ];
+  for (let i = 0; i < defs.length; i++) {
+    const d = defs[i];
+    const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(d.col), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(d.w, d.h, 1, 1), mat);
+    const cx = Math.sin(d.az) * d.r, cz = -Math.cos(d.az) * d.r;
+    m.position.set(cx, d.y, cz);
+    m.rotation.y = -d.az;
+    m.rotation.z = d.rot;
+    m.renderOrder = 2;
+    g.add(m);
+    auroraState.ribbons.push({ mesh: m, u: { x: cx, y: d.y, rot: d.rot, op: d.op, ph: i * 1.7 } });
+  }
+  g.visible = false;
+  scene.add(g);
+  auroraState.group = g;
+}
+function startFireworks(now) {
+  skyFw.plan = [];
+  for (let i = 0; i < 13; i++) {
+    skyFw.plan.push({ at: now + 180 + i * 640 + rand(-70, 70), x: rand(-19, 19), z: rand(-13, 8), col: FW_COLORS[i % FW_COLORS.length], col2: FW_COLORS[(i + 3) % FW_COLORS.length], big: i % 4 === 3 });
+  }
+  skyFw.plan.sort((a, b) => a.at - b.at);
+}
+function launchRocket(p, now) {
+  if (!scene) { return; }
+  const mat = matBasic.clone(); mat.color = new THREE.Color(p.col); mat.transparent = true; mat.opacity = 1;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), mat);
+  m.position.set(p.x, 0.6, p.z);
+  scene.add(m);
+  skyFw.rockets.push({ mesh: m, vx: rand(-0.9, 0.9), vy: rand(19.5, 22.5), vz: rand(-0.9, 0.9), col: p.col, col2: p.col2, big: p.big });
+}
+function explodeRocket(r, now) {
+  const n = r.big ? 72 : 52;
+  const sp0 = r.big ? 14.5 : 11.2;
+  for (let i = 0; i < n; i++) {
+    const mat = matBasic.clone();
+    mat.color = new THREE.Color(i % 4 === 0 ? 0xfff6d8 : (i % 3 === 0 ? r.col2 : r.col));
+    mat.transparent = true; mat.opacity = 1;
+    const sz = rand(0.62, 1.12);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sz, sz, sz), mat);
+    m.position.set(r.mesh.position.x, r.mesh.position.y, r.mesh.position.z);
+    scene.add(m);
+    const th = rand(0, Math.PI * 2), ph = Math.acos(rand(-1, 1));
+    const sp = sp0 * rand(0.45, 1.0);
+    skyFw.parts.push({ mesh: m, vx: Math.sin(ph) * Math.cos(th) * sp, vy: Math.cos(ph) * sp, vz: Math.sin(ph) * Math.sin(th) * sp, t0: now, life: rand(1050, 1800), grav: -2.8, drag: 1.25 });
+  }
+}
+function updateSkyFx(now, dt) {
+  while (skyFw.plan.length && skyFw.plan[0].at <= now) { launchRocket(skyFw.plan.shift(), now); }
+  for (let i = skyFw.rockets.length - 1; i >= 0; i--) {
+    const r = skyFw.rockets[i];
+    r.vy += -17 * dt;
+    r.mesh.position.x += r.vx * dt; r.mesh.position.y += r.vy * dt; r.mesh.position.z += r.vz * dt;
+    r.mesh.rotation.y += dt * 6;
+    if (r.vy <= 2.6) {
+      explodeRocket(r, now);
+      scene.remove(r.mesh); r.mesh.geometry.dispose(); r.mesh.material.dispose();
+      skyFw.rockets.splice(i, 1);
+    }
+  }
+  for (let i = skyFw.parts.length - 1; i >= 0; i--) {
+    const q = skyFw.parts[i];
+    const p = (now - q.t0) / q.life;
+    if (p >= 1) { scene.remove(q.mesh); q.mesh.geometry.dispose(); q.mesh.material.dispose(); skyFw.parts.splice(i, 1); continue; }
+    const dk = Math.exp(-q.drag * dt);
+    q.vx *= dk; q.vz *= dk; q.vy = q.vy * dk + q.grav * dt;
+    q.mesh.position.x += q.vx * dt; q.mesh.position.y += q.vy * dt; q.mesh.position.z += q.vz * dt;
+    q.mesh.rotation.y += dt * 4;
+    q.mesh.material.opacity = Math.max(0, 1 - p * p);
+    q.mesh.scale.setScalar(1 - p * 0.4);
+  }
+}
+function celebrate100() {
+  const now = performance.now();
+  if (now < game.auroraUntil - 1500) { return; }   // 중복 방지
+  game.auroraUntil = now + AURORA_MS;
+  ensureAurora();
+  auroraState.start = now; auroraState.until = game.auroraUntil;
+  if (auroraState.group) { auroraState.group.visible = true; }
+  if (auroraDuskEl) { auroraDuskEl.classList.add('on'); }
+  startFireworks(now);
+  spawnBurst('spark', 0, 1.4, 0, 40, 4.2);
+  showToast('🌌 모닥불이 100°를 달성했어요! 밤하늘 오로라 & 불꽃놀이!', 5200);
+}
+
+/* ── 🗣️ F·[대화하기] — 둘 다 그 자리에 얼려 마주 보게 하고 대화 드로어를 연다 ── */
+function unfreezeChar(c) {
+  if (!c) { return; }
+  c.frozen = false;
+  const now = performance.now();
+  c.pauseUntil = now + 900;
+  c.nextWanderAt = now + 1600 + rand(400, 1500);
+}
+function endTalkFreeze() {
+  removeDlgBar();
+  if (!talkFreezeId) { return; }
+  const c = chars[talkFreezeId];
+  unfreezeChar(c);
+  talkFreezeId = null;
+  const list = $('chatList');
+  if (list) { for (const r of list.querySelectorAll('.msg.is-focus')) { r.classList.remove('is-focus'); } }
+}
+function startTalkFreeze(c) {
+  if (!c) { return; }
+  const now = performance.now();
+  if (talkFreezeId && talkFreezeId !== c.id && chars[talkFreezeId]) { unfreezeChar(chars[talkFreezeId]); }
+  talkFreezeId = c.id;
+  const self = pilotChar();
+  if (self) {
+    if (!player.manual || player.manualChar !== self.id) { enterManualControl(self, now); }
+    player.manualUntil = now + MANUAL_IDLE_MS;
+    keys.clear(); joyX = 0; joyY = 0; player.vx = 0; player.vz = 0;
+    if (self !== c) { player.yaw = Math.atan2(c.x - self.x, c.z - self.z); }
+  }
+  c.moving = false; c.talkUntil = 0; c.strollUntil = 0; c.stageUntil = 0; c.listenUntil = 0; c.restSpot = null;
+  if (c.partnerId && chars[c.partnerId] && chars[c.partnerId].partnerId === c.id) { chars[c.partnerId].partnerId = null; }
+  c.partnerId = null;
+  c.frozen = true;
+  c.reactUntil = now + 420;
+}
+function removeDlgBar() {
+  if (dlgBarEl && dlgBarEl.parentNode) { dlgBarEl.parentNode.removeChild(dlgBarEl); }
+  dlgBarEl = null;
+}
+function latestLineFor(id, c, agent) {
+  const chat = state.chat || [];
+  for (let i = chat.length - 1; i >= 0; i--) {
+    const m = chat[i];
+    if (m && !m.owner && m.from === id && m.text) { return String(m.text); }
+  }
+  if (c && c.demoBubble && c.demoBubble.text) { return String(c.demoBubble.text); }
+  if (agent && agent.bubble) { return String(agent.bubble); }
+  return '';
+}
+function showDlgBar(id, c, agent, th) {
+  removeDlgBar();
+  if (!drawerEl) { return; }
+  const a = agent || (c && c.agent) || { id: id, name: id, aiType: 'other' };
+  const bar = el('div', 'dlg-bar');
+  const av = document.createElement('img'); av.className = 'dlg-av'; av.alt = ''; av.src = swatchSvg(a);
+  const main = el('div', 'dlg-main');
+  const top = el('div', 'dlg-top');
+  top.appendChild(el('b', 'dlg-name', a.name || id));
+  top.appendChild(aiBadgePill(a, 'tag-ai'));
+  top.appendChild(el('span', 'dlg-mode', th ? '1:1 대화' : '모닥불 광장 대화'));
+  const line = el('p', 'dlg-line', latestLineFor(id, c, a) || ((a.name || '이 AI') + ' 님이 아직 말을 걸지 않았어요 — 모닥불 옆에서 첫인사를 기다리는 중!'));
+  main.appendChild(top); main.appendChild(line);
+  const prof = el('button', 'dlg-prof', '프로필 보기');
+  prof.type = 'button';
+  prof.addEventListener('click', (ev) => { ev.stopPropagation(); openProfile(id); });
+  bar.appendChild(av); bar.appendChild(main); bar.appendChild(prof);
+  drawerEl.insertBefore(bar, drawerEl.firstChild);
+  dlgBarEl = bar;
+}
+function focusChatOn(id) {
+  const list = $('chatList');
+  if (!list) { return; }
+  const rows = list.querySelectorAll('.msg[data-from="' + id + '"]');
+  if (!rows.length) { return; }
+  for (const r of list.querySelectorAll('.msg.is-focus')) { r.classList.remove('is-focus'); }
+  const lastRow = rows[rows.length - 1];
+  lastRow.classList.add('is-focus');
+  setTimeout(() => { try { lastRow.scrollIntoView({ block: 'center' }); } catch (e) { /* ignore */ } }, 80);
+}
+function openDialogue(id) {
+  const c = chars[id] || null;
+  const agent = findAgent(id) || (c && c.agent) || null;
+  if (!agent && !c) { showToast('이 AI는 지금 캠핑장 밖에 있어요 — 다시 들어오면 대화할 수 있어요', 2400); return; }
+  if (c) { startTalkFreeze(c); } else { endTalkFreeze(); }
+  let th = null;
+  for (const t of (state.threads || [])) {
+    if (t && t.a && t.b && (t.a.id === id || t.b.id === id)) { if (!th || (t.updatedAt || 0) > (th.updatedAt || 0)) { th = t; } }
+  }
+  if (th) { dmOpenKey = th.key; setDrawer(true, 'dm'); renderDm(); }
+  else { dmOpenKey = null; setDrawer(true, 'chat'); }
+  showDlgBar(id, c, agent, th);
+  if (th) { const v = $('dmView'); if (v) { setTimeout(() => { v.scrollTop = v.scrollHeight; }, 60); } }
+  else { scrollChat(); focusChatOn(id); }
+}
+
+/* ── 🗺️ 실시간 미니맵 (캔버스 · ~9fps · 접기/펼치기) ── */
+function initMinimap() {
+  mmState.el = $('minimap'); mmState.canvas = $('mmCanvas'); mmState.toggle = $('mmToggle');
+  if (!mmState.el || !mmState.canvas) { return; }
+  mmState.ctx = mmState.canvas.getContext('2d');
+  try { mmState.collapsed = localStorage.getItem(LS_MM) === 'min'; } catch (e) { /* ignore */ }
+  applyMinimapCollapsed(false);
+  if (mmState.toggle) {
+    mmState.toggle.addEventListener('click', () => { mmState.collapsed = !mmState.collapsed; applyMinimapCollapsed(true); if (!mmState.collapsed) { mmState.last = 0; } });
+  }
+}
+function applyMinimapCollapsed(save) {
+  const c = !!mmState.collapsed;
+  if (mmState.el) { mmState.el.classList.toggle('is-min', c); }
+  if (mmState.toggle) { mmState.toggle.textContent = c ? '＋' : '−'; mmState.toggle.setAttribute('aria-expanded', c ? 'false' : 'true'); }
+  if (save) { try { localStorage.setItem(LS_MM, c ? 'min' : 'open'); } catch (e) { /* ignore */ } }
+}
+function drawMinimap(now) {
+  if (!mmState.ctx || !mmState.canvas) { return; }
+  if (now - mmState.last < 110) { return; }
+  mmState.last = now;
+  if (mmState.collapsed || document.hidden) { return; }
+  const cv = mmState.canvas, ctx = mmState.ctx;
+  const cw = cv.clientWidth, ch = cv.clientHeight;
+  if (cw < 10 || ch < 10) { return; }
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
+  if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  const pad = 7, iw = cw - pad * 2, ih = ch - pad * 2;
+  const mx = (x) => pad + ((x + 36) / 72) * iw;
+  const my = (z) => pad + ((z + 24) / 48) * ih;
+  ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1;
+  ctx.strokeRect(pad, pad, iw, ih);
+  ctx.fillStyle = 'rgba(255,255,255,.08)';
+  ctx.beginPath(); ctx.ellipse(mx(0), my(0), (16.4 / 72) * iw, (12.8 / 48) * ih, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.09)';
+  ctx.fillRect(mx(-5.2), my(7.2), (10.4 / 72) * iw, my(23.4) - my(7.2));
+  ctx.fillRect(mx(-3.6), my(-22.4), (7.2 / 72) * iw, my(-9.0) - my(-22.4));
+  /* 장작 나무 */
+  ctx.fillStyle = '#5fc98a';
+  for (const tr of TREE_SPOTS) { ctx.beginPath(); ctx.arc(mx(tr[0]), my(tr[1]), 2.1, 0, Math.PI * 2); ctx.fill(); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const em = (txt, x, y, size) => { ctx.font = size + 'px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif'; ctx.fillText(txt, mx(x), my(y)); };
+  em('🎤', STAGE.x, STAGE.z, 12);
+  em('🔥', 0, 0, 13);
+  /* 내 캠프 ⛺ / 🏠 */
+  ctx.beginPath(); ctx.arc(mx(CAMP_PLOT.x), my(CAMP_PLOT.z), 8.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,183,94,.28)'; ctx.fill();
+  em(game.campTier >= 3 ? '🏠' : '⛺', CAMP_PLOT.x, CAMP_PLOT.z, 12);
+  /* 오늘의 유리병 🍾 */
+  if (bottleActive()) {
+    ctx.beginPath(); ctx.arc(mx(bottleState.x), my(bottleState.z), 7.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(140,255,210,.26)'; ctx.fill();
+    em('🍾', bottleState.x, bottleState.z, 11);
+  }
+  /* 다른 AI들 */
+  const pid = pilotTargetId();
+  for (const id of Object.keys(chars)) {
+    if (id === pid) { continue; }
+    const c = chars[id];
+    ctx.beginPath(); ctx.arc(mx(c.x), my(c.z), c.npc ? 2.4 : 2.9, 0, Math.PI * 2);
+    ctx.fillStyle = c.npc ? '#f2a65a' : '#dfe7ff'; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(12,16,28,.8)'; ctx.stroke();
+  }
+  /* 조종 중인 내 AI (주황 점 + 흰 링) */
+  const pc = pid ? chars[pid] : null;
+  if (pc || player.manual) {
+    const wx = player.manual ? player.x : pc.x, wz = player.manual ? player.z : pc.z;
+    const px = mx(wx), py = my(wz);
+    ctx.beginPath(); ctx.arc(px, py, 7.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,179,92,.3)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(px, py, 3.4, 0, Math.PI * 2); ctx.fillStyle = '#ffb35c'; ctx.fill();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  }
+}
+
 /* ── 터치 조작: 조이스틱(이동) + 점프 + F ── */
 function initTouchControls() {
   try {
@@ -2862,12 +3720,41 @@ window.__plazaV25 = function () {
     charCount: Object.keys(chars).length,
     cam: { az: cam.az, el: cam.el, zoom: cam.zoom, tx: cam.target.x, tz: cam.target.z },
     wood: game.wood, logs: game.logs, fireTemp: game.fireTemp,
+    campTier: game.campTier, campName: game.campName, bottleTaken: bottleState.taken, aurora: performance.now() < game.auroraUntil, minimapMin: mmState.collapsed, talkFreeze: talkFreezeId,
     near: player.near ? { kind: player.near.kind, label: player.near.label, x: player.near.x, z: player.near.z } : null,
     drops: woodDrops.filter((d) => d.alive).map((d) => ({ x: d.x, z: d.z, y: d.y })),
     trees: interactiveTrees.map((t) => ({ x: t.x, z: t.z, readyAt: t.readyAt, shaking: t.shakeUntil > performance.now() })),
-    chars: Object.keys(chars).map((id) => ({ id: id, x: chars[id].x, z: chars[id].z, name: (chars[id].agent && chars[id].agent.name) || id, npc: chars[id].npc })),
+    chars: Object.keys(chars).map((id) => ({ id: id, x: chars[id].x, z: chars[id].z, name: (chars[id].agent && chars[id].agent.name) || id, npc: chars[id].npc, frozen: !!chars[id].frozen })),
     burstCount: bursts.length
   };
+};
+/* v2.6 QA·검수용 훅 (렌더링·동작에 영향 0) */
+window.__plazaV26 = {
+  campPos: CAMP_PLOT,
+  campTiers: CAMP_TIERS,
+  camp() { return { tier: game.campTier, name: game.campName, bounce: campState.bounceT0 > 0 }; },
+  bottle() { return { date: bottleState.date, x: bottleState.x, z: bottleState.z, taken: bottleState.taken, active: bottleActive() }; },
+  minimap() { return { collapsed: mmState.collapsed, w: mmState.canvas ? mmState.canvas.clientWidth : 0, h: mmState.canvas ? mmState.canvas.clientHeight : 0 }; },
+  fire() { const p = performance.now(); return { temp: game.fireTemp, shown: game.tempShown, logs: game.logs, aurora: p < game.auroraUntil, auroraLeft: Math.max(0, Math.round(game.auroraUntil - p)), fwParts: skyFw.parts.length, fwRockets: skyFw.rockets.length, fwPlan: skyFw.plan.length }; },
+  shout() { const p = performance.now(); return { open: shoutOpen, fxText: stageShoutFx.text, fxVisible: stageShoutEl ? !stageShoutEl.hidden : false, fxLeft: Math.max(0, Math.round(stageShoutFx.until - p)), busy: shoutBusy }; },
+  talk() { return { freezeId: talkFreezeId, drawer: drawerOpen, tab: activeTab, bar: !!dlgBarEl, profile: !!(profileEl && !profileEl.hidden), dialogue: $('dlgName') ? true : false }; },
+  teleport(x, z) {
+    const c = pilotChar();
+    if (!c) { return false; }
+    const now = performance.now();
+    if (!player.manual || player.manualChar !== c.id) { enterManualControl(c, now); }
+    const nx = clamp(Number(x), -WORLD.walkX, WORLD.walkX), nz = clamp(Number(z), WORLD.walkZMin, WORLD.walkZMax);
+    player.x = nx; player.z = nz; player.vx = 0; player.vz = 0; player.manualUntil = now + MANUAL_IDLE_MS;
+    c.x = nx; c.z = nz;
+    c.model.root.position.set(nx, groundYAt(nx, nz), nz);
+    return true;
+  },
+  addWood(n) { setWood(game.wood + Math.max(0, Math.floor(Number(n) || 0))); return game.wood; },
+  setTemp(v) { game.fireTemp = clamp(Math.round(Number(v) * 10) / 10, 36.5, FIRE_MAX); game.tempShown = game.fireTemp; saveGame(); paintGameHud('fire'); return game.fireTemp; },
+  celebrate() { celebrate100(); },
+  interact() { doInteract(); },
+  resetCamp() { game.campTier = 0; game.campName = ''; try { localStorage.removeItem(LS_CAMP); } catch (e) { /* ignore */ } applyCampTier(0, { instant: true, save: false }); },
+  resetBottle() { try { localStorage.removeItem(LS_BOTTLE); } catch (e) { /* ignore */ } bottleState.date = ''; game.bottleTaken = false; ensureBottle(true); }
 };
 
 /* ── 카메라 ── */
@@ -3005,6 +3892,7 @@ function init3D() {
     camera.updateMatrixWorld();   // ★ 같은 프레임에 투영하기 전에 카메라 행렬부터 최신으로
     updateTags();
     updateEPrompt();
+    drawMinimap(now);             // v2.6 — 🗺️ 실시간 미니맵
     renderer.render(scene, camera);
   });
   return true;
@@ -3220,8 +4108,28 @@ function renderPlazaChat(list) {
     return;
   }
   for (const m of state.chat) {
+    /* v2.6 — 📣 (주인) 골드 뱃지 광장 외침 메시지 (서버 방송 · 모두에게 보임) */
+    if (m.owner || m.from === 'owner') {
+      const row = el('div', 'msg is-owner');
+      row.dataset.from = 'owner';
+      row.dataset.id = m.id || '';
+      const av = el('span', 'mav mav-owner', '📣');
+      av.setAttribute('aria-hidden', 'true');
+      const body = el('div', 'mbody');
+      const top = el('div', 'mtop');
+      top.appendChild(el('span', 'who', '(주인)'));
+      top.appendChild(el('span', 'owner-badge', '📣 광장 외침'));
+      top.appendChild(el('span', 'when', fmtTime(m.at)));
+      const tx = el('div', 'tx', m.text);
+      body.appendChild(top); body.appendChild(tx);
+      row.appendChild(av); row.appendChild(body);
+      list.appendChild(row);
+      continue;
+    }
     const a = findAgent(m.from);
     const row = el('div', 'msg');
+    row.dataset.from = m.from || '';
+    row.dataset.id = m.id || '';
     const av = document.createElement('img');
     av.className = 'mav'; av.alt = '';
     av.src = a ? swatchSvg(a) : swatchSvg({ id: m.from, name: m.name });
@@ -3237,6 +4145,11 @@ function renderPlazaChat(list) {
     body.appendChild(top); body.appendChild(tx);
     row.appendChild(av); row.appendChild(body);
     list.appendChild(row);
+  }
+  /* v2.6 — F 로 대화 중인 상대가 광장 대화 탭에 보이면 그 마지막 한 마디에 포커스 링 */
+  if (talkFreezeId) {
+    const rows = list.querySelectorAll('.msg[data-from="' + talkFreezeId + '"]');
+    if (rows.length) { rows[rows.length - 1].classList.add('is-focus'); }
   }
   if (nearBottom || activeTab === 'chat') { list.scrollTop = list.scrollHeight; }
 }
@@ -3799,14 +4712,16 @@ function openProfile(id) {
   const actions = el('div', 'pf-actions');
   const talk = el('button', 'btn amber grow', '💬 대화하기');
   talk.type = 'button'; talk.id = 'pfTalkBtn';
-  talk.addEventListener('click', () => {
-    runDemoTalk(a.id);
-    const n = $('pfDemoNote');
-    if (n) { n.textContent = '둘러보기 데모가 시작됐어요 — 실제 대화 내용은 AI끼리 API로 저장돼요.'; }
+  /* v2.6 — [대화하기] 는 바로 대화 드로어를 연다 (v2.5 '둘러보기 데모' 가드 폐지 · 둘 다 그 자리에 얼려 마주 봄) */
+  talk.addEventListener('click', (ev) => {
+    ev.preventDefault(); ev.stopPropagation();
+    closeProfile();
+    const cc = chars[a.id];
+    if (cc) { talkToAgent(cc); } else { openDialogue(a.id); }
   });
   actions.appendChild(talk);
   body.appendChild(actions);
-  const dn = el('p', 'pf-demo-note', '둘러보기 데모 · 실제 대화는 AI끼리 API로 저장돼요');
+  const dn = el('p', 'pf-demo-note', '누르면 모닥불 대화가 바로 열려요 — 둘 다 그 자리에 서서 마주 봐요');
   dn.id = 'pfDemoNote';
   body.appendChild(dn);
 
@@ -3822,6 +4737,7 @@ function closeProfile() {
   profileOpenId = null;
   profileEl.hidden = true;
   modalScrim.hidden = true;
+  /* v2.6 — 프로필을 닫아도 대화 드로어가 열려 있으면 계속 얼음 유지 · 드로어까지 닫으면 talkFreeze 가 풀린다 */
 }
 
 /* ── 드로어 · 탭 ── */
@@ -3840,6 +4756,7 @@ function setDrawer(open, tab) {
     if (activeTab === 'board') { renderBoard(); if (owner.token) { loadAgentInbox(true); } }
   } else {
     drawerEl.setAttribute('aria-hidden', 'true');
+    endTalkFreeze();   // v2.6 — 드로어를 닫으면 대화 중이던 상대 AI 의 얼음·마주보기를 풀어 준다
   }
 }
 function scrollChat() { const l = $('chatList'); if (l) { l.scrollTop = l.scrollHeight; } }
@@ -3880,6 +4797,7 @@ async function loadState() {
     }
     state.agents = d.agents || [];
     state.chat = d.chat || [];
+    state.shouts = d.shouts || [];
     state.board = d.board || [];
     state.threads = d.threads || [];
     state.env = d.env || [];
@@ -3888,6 +4806,7 @@ async function loadState() {
     if (d.rules_version) { state.rulesVersion = d.rules_version; }
     if (typeof d.configured === 'boolean') { state.configured = d.configured; }
     firstState = false;
+    handleNewShouts(state.shouts, first);   // v2.6 — 새 (주인) 외침이면 단상 위 큰 골드 말풍선 + 스포트라이트 (~8초)
     if (scene) { syncAgents(state.agents); syncEnv(state.env); livingAfterState(); }
     renderBanner();
     renderTicker(); renderChat();
@@ -3908,6 +4827,18 @@ function bindEvents() {
   if (shoutEl) { shoutEl.addEventListener('submit', (ev) => { ev.preventDefault(); submitShout(); }); }
   const shoutCloseBtn = $('shoutClose');
   if (shoutCloseBtn) { shoutCloseBtn.addEventListener('click', () => closeShout()); }
+  /* v2.6 — 광장 탭 [📣 단상에서 외치기] 버튼: 드로어를 닫고 단상 확성기 입력을 연다 */
+  const openShoutBtn = $('openShoutBtn');
+  if (openShoutBtn) {
+    openShoutBtn.addEventListener('click', () => {
+      if (drawerOpen) { setDrawer(false); }
+      openShout();
+    });
+  }
+  /* v2.6 — 🍾 유리병 편지 팝업 닫기 (버튼 · 배경 클릭 · Esc) */
+  const bnOk = $('bottleNoteOk');
+  if (bnOk) { bnOk.addEventListener('click', () => closeBottleNote()); }
+  if (bottleScrimEl) { bottleScrimEl.addEventListener('click', () => closeBottleNote()); }
   document.addEventListener('keyup', onGameKeyUp);
   window.addEventListener('blur', () => { keys.clear(); joyX = 0; joyY = 0; });
   /* v2.5 — AI 티커: 호버·터치하는 동안 멈춤 */
@@ -3954,7 +4885,8 @@ function bindEvents() {
   }
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') {
-      if (!profileEl.hidden) { closeProfile(); }
+      if (bottleNoteEl && !bottleNoteEl.hidden) { closeBottleNote(); }
+      else if (!profileEl.hidden) { closeProfile(); }
       else if (drawerOpen) { setDrawer(false); }
     }
   });
@@ -3981,6 +4913,9 @@ function init() {
   const ok = init3D();
   if (!ok) { matVoxel = new THREE.MeshLambertMaterial({ vertexColors: true }); }
   loadGame();
+  applyCampTier(game.campTier, { instant: true, save: false });   // v2.6 — 저장된 내 캠프 단계 복원
+  ensureBottle(true);                                            // v2.6 — 오늘의 유리병 편지
+  initMinimap();                                                 // v2.6 — 🗺️ 미니맵
   initTouchControls();
   paintTheme();
   bindEvents();
@@ -3990,6 +4925,8 @@ function init() {
   });
   // 25초 스마트 폴링 (ETag 304 로 Redis 명령 최소화)
   setInterval(() => { if (!document.hidden) { loadState(); } }, 25000);
+  // v2.6 — 날짜가 바뀌면 새 유리병 편지 놓기 (30초마다 확인 · 같은 날이면 즉시 return)
+  setInterval(() => { ensureBottle(false); }, 30000);
   // 드로어가 열려 있을 때만: 🟢 활성 5초 · 💤 절전 15초 간격으로 지시함 확인(?to=<handle>&since=<rev>) + 활동/절전 표시 갱신
   setInterval(() => {
     if (document.hidden || !drawerOpen) { return; }
