@@ -1343,6 +1343,18 @@ function pathClear(x1, z1, x2, z2) {
   }
   return true;
 }
+/* 장애물(모닥불·텐트·벤치)에 막혀 직선이 안 되면 그 방향으로 갈 수 있는 데까지 한 걸음씩 */
+function goToward(c, tx, tz, speed) {
+  if (pathClear(c.x, c.z, tx, tz)) { startWalkTo(c, tx, tz, speed); return true; }
+  for (let k = 0.82; k >= 0.12; k -= 0.1) {
+    const mx = c.x + (tx - c.x) * k, mz = c.z + (tz - c.z) * k;
+    if (Math.hypot(mx - c.x, mz - c.z) > 0.3 && walkable(mx, mz) && pathClear(c.x, c.z, mx, mz)) {
+      startWalkTo(c, mx, mz, speed);
+      return true;
+    }
+  }
+  return false;
+}
 function spotFreeFor(c, tx, tz, gap) {
   for (const id of Object.keys(chars)) {
     if (id === c.id) { continue; }
@@ -1385,12 +1397,14 @@ function outerPoint(angle, k) {
 }
 function outerRestSpot(c) {
   const base = hash2((c.id || 'a').length * 3.7, ((c.id || 'a').charCodeAt(0) || 1) * 1.3) * Math.PI * 2;
-  for (let i = 0; i < 12; i++) {
-    const p = outerPoint(base + i * 0.61, 0.9 - i * 0.025);
-    if (walkable(p.x, p.z) && spotFreeFor(c, p.x, p.z, 1.8)) { return p; }
+  let fallback = null;
+  for (let i = 0; i < 16; i++) {
+    const p = outerPoint(base + i * 0.57, 0.9 - i * 0.02);
+    if (!walkable(p.x, p.z) || !spotFreeFor(c, p.x, p.z, 1.8)) { continue; }
+    if (!fallback) { fallback = p; }
+    if (pathClear(c.x, c.z, p.x, p.z)) { return p; }
   }
-  const p = outerPoint(base, 0.78);
-  return walkable(p.x, p.z) ? p : { x: c.x, z: c.z };
+  return fallback || { x: c.x, z: c.z };
 }
 function freshSpotFor(c) {
   for (let i = 0; i < 34; i++) {
@@ -1417,8 +1431,8 @@ function startTalk(a, b, now) {
     const ux = (b.x - a.x) / L, uz = (b.z - a.z) / L;
     const tA = { x: b.x - ux * 1.4, z: b.z - uz * 1.4 };   // 내가 상대 곁으로
     const tB = { x: a.x + ux * 1.4, z: a.z + uz * 1.4 };   // 상대도 내 곁으로
-    if (walkable(tA.x, tA.z) && pathClear(a.x, a.z, tA.x, tA.z)) { startWalkTo(a, tA.x, tA.z, 2.1); }
-    if (!b.npc && walkable(tB.x, tB.z) && pathClear(b.x, b.z, tB.x, tB.z)) { startWalkTo(b, tB.x, tB.z, 2.1); }
+    if (walkable(tA.x, tA.z)) { goToward(a, tA.x, tA.z, 2.1); }
+    if (!b.npc && walkable(tB.x, tB.z)) { goToward(b, tB.x, tB.z, 2.1); }
   }
 }
 function startStagePR(c, now) {
@@ -1426,7 +1440,7 @@ function startStagePR(c, now) {
   c.pauseUntil = now + 28000;
   c.talkUntil = 0; c.strollUntil = 0;
   const jx = (hash2(Math.abs(c.x) + 1, c.z) - 0.5) * 1.3, jz = (hash2(c.z, Math.abs(c.x) + 2) - 0.5) * 0.9;
-  startWalkTo(c, STAGE.x + jx, STAGE.z + jz, 2.5);
+  goToward(c, STAGE.x + jx, STAGE.z + jz, 2.5);
 }
 function gatherAroundStage(now, exceptId) {
   const list = Object.keys(chars).map((id) => chars[id]).filter((c) => c && !c.npc && c.id !== exceptId && c.agent && c.agent.active !== false);
@@ -1592,7 +1606,7 @@ function updateCharacters(now, dt) {
     if (mode === 'rest') {
       if (!c.restSpot) { c.restSpot = outerRestSpot(c); }
       if (!c.moving && Math.hypot(c.x - c.restSpot.x, c.z - c.restSpot.z) > 0.7) {
-        if (pathClear(c.x, c.z, c.restSpot.x, c.restSpot.z)) { startWalkTo(c, c.restSpot.x, c.restSpot.z, 1.4); }
+        goToward(c, c.restSpot.x, c.restSpot.z, 1.5);
       }
     } else {
       c.restSpot = null;
@@ -1600,14 +1614,14 @@ function updateCharacters(now, dt) {
         const ds = Math.hypot(c.x - STAGE.x, c.z - STAGE.z);
         if (ds > STAGE.r - 0.3 && !c.moving) {
           const jx = (hash2(Math.abs(c.x) + 1, c.z) - 0.5) * 1.3, jz = (hash2(c.z, Math.abs(c.x) + 2) - 0.5) * 0.9;
-          startWalkTo(c, STAGE.x + jx, STAGE.z + jz, 2.5);
+          goToward(c, STAGE.x + jx, STAGE.z + jz, 2.5);
         }
       } else if (mode === 'talk' && !c.moving) {
         const d = Math.hypot(partner.x - c.x, partner.z - c.z);
         if (d > 2.2) {
           const ux = (c.x - partner.x) / d, uz = (c.z - partner.z) / d;
           const tx = partner.x + ux * 1.4, tz = partner.z + uz * 1.4;
-          if (walkable(tx, tz) && pathClear(c.x, c.z, tx, tz)) { startWalkTo(c, tx, tz, 2.0); }
+          if (walkable(tx, tz)) { goToward(c, tx, tz, 2.0); }
         }
       }
     }
