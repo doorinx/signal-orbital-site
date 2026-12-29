@@ -791,8 +791,8 @@ a{color:inherit}
 
 /* ══════════════════════════════════════════════════════════════════════════
    v2.5 — 요캠 = 웹 로블록스 × 동물의 숲
-   · 내 캐릭터(방향키 이동 · Space 점프 · E 상호작용) · 🪵 장작 · 🔥 모닥불 온도
-   · [E] 상호작용 프롬프트 · 터치 조이스틱 + 점프/E 버튼(터치·작은 화면 전용)
+   · 내 AI(연결된 AI · 미연결이면 시나몬)의 몸을 직접 조종(방향키 이동 · D 점프 · F 상호작용) · 🪵 장작 · 🔥 모닥불 온도
+   · [F] 상호작용 프롬프트 · 터치 조이스틱 + 점프/F 버튼(터치·작은 화면 전용) · 단상 확성기(외창)
    ══════════════════════════════════════════════════════════════════════════ */
 
 /* ── 내 캠핑 상태 HUD (🪵 장작 · 🔥 모닥불 온도) — 스테이지 왼쪽 위 ── */
@@ -809,7 +809,7 @@ a{color:inherit}
 .gh-pill.pop{animation:ghPop .32s ease}
 @keyframes ghPop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
 
-/* ── [E] 상호작용 프롬프트 — 이름표와 같은 3D 투영 좌표계 ── */
+/* ── [F] 상호작용 프롬프트 — 이름표와 같은 3D 투영 좌표계 ── */
 .eprompt{
   position:absolute; left:0; top:0; z-index:9; pointer-events:none;
   display:inline-flex; align-items:center; gap:6px; padding:5px 10px 5px 6px;
@@ -825,12 +825,33 @@ a{color:inherit}
 }
 .eprompt.is-dim{opacity:.72}
 
-/* ── 내 캐릭터 '나' 이름표 ── */
-.tag.is-me .tag-pill{
-  background:rgba(17,24,39,.86); border-color:rgba(255,255,255,.28); color:#FFF7EA;
-  pointer-events:none; cursor:default; padding:3px 9px 3px 7px; gap:5px;
+/* ── 조종 중인 내 AI(예: 시나몬) 이름표 — 주황 링 + 점 (별도 '나' 아바타 없음) ── */
+.tag.is-pilot .tag-pill{box-shadow:0 0 0 2px #ffb35c, 0 2px 12px rgba(255,150,60,.5)}
+.tag.is-pilot .tag-pill::before{content:""; width:7px; height:7px; border-radius:50%; background:#ffb35c; box-shadow:0 0 0 2px rgba(255,179,92,.28); flex:none}
+
+/* ── v2.5+ 단상 확성기(외창) — 단상 위에서 F 로 열리는 1줄 입력 ── */
+.shout{
+  position:absolute; left:50%; bottom:26px; transform:translateX(-50%); z-index:46;
+  display:flex; align-items:center; gap:6px; width:min(430px, calc(100% - 28px));
+  padding:6px 7px 6px 12px; border-radius:999px;
+  background:rgba(14,18,30,.9); border:1px solid rgba(255,214,150,.55);
+  box-shadow:0 6px 22px rgba(8,14,30,.38);
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
 }
-.tag.is-me .tag-pill::before{content:""; width:7px; height:7px; border-radius:50%; background:#ffb35c; box-shadow:0 0 0 2px rgba(255,179,92,.28); flex:none}
+.shout[hidden]{display:none}
+.shout-mic{font-size:15px; line-height:1; flex:none}
+.shout input{
+  flex:1; min-width:0; height:30px; border:0; outline:0; background:transparent; padding:0 2px;
+  color:#FFF7EA; font:inherit; font-size:13px; font-weight:700; letter-spacing:-.01em;
+}
+.shout input::placeholder{color:rgba(255,247,234,.62); font-weight:600}
+.shout-go{
+  flex:none; height:30px; padding:0 13px; border-radius:999px; cursor:pointer;
+  border:1px solid rgba(255,255,255,.55); background:linear-gradient(180deg,#FFB75E,#FF9A3D); color:#2A1502;
+  font:inherit; font-size:12px; font-weight:800; letter-spacing:-.01em;
+}
+.shout-x{flex:none; width:28px; height:28px; border-radius:50%; border:0; background:transparent; color:rgba(255,247,234,.75); font-size:13px; cursor:pointer}
+@media (max-width:699.98px){ .shout{bottom:152px} }
 
 /* ── 터치 조작 (터치 기기·작은 화면에서만 표시 · 드로어를 열면 숨김) ── */
 .touch-controls{position:absolute; inset:0; z-index:41; pointer-events:none; display:none; transition:opacity .18s ease}

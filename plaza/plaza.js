@@ -1,7 +1,8 @@
 /* ══════════════════════════════════════════════════════════════════════════
    요즘 캠핑 어디까지 왔지? (요캠) — v2.5 3D 복셀 겨울 캠핑장 (doorinx.com/plaza)
-   · v2.5: 웹 로블록스 × 동물의 숲 — ↑↓←→ 이동(카메라 기준 · WASD 미사용) · Space 점프 · E 상호작용(나무 흔들기→🪵 장작·줍기·모닥불 넣기→불꽃·온도↑ · AI 대화)
-     · 🪵 장작·🔥 모닥불 온도 HUD(localStorage) · [E] 프롬프트 · 터치 조이스틱+점프/E(터치·작은 화면 전용)
+   · v2.5: 웹 로블록스 × 동물의 숲 — ↑↓←→ 이동(카메라 기준 · WASD 미사용) · D(또는 Space) 점프 · F(또는 E) 상호작용(나무 흔들기→🪵 장작·줍기·모닥불 넣기→불꽃·온도↑ · AI 대화)
+     · 조종 대상 = 내 AI(연결된 AI · 미연결이면 시나몬)의 몸 그 자체 — 별도 '나' 아바타 없음 · 6초 입력이 없으면 자율 산책·대화로 조용히 복귀
+     · 🪵 장작·🔥 모닥불 온도 HUD(localStorage) · [F] 프롬프트 · 터치 조이스틱+점프/F(터치·작은 화면 전용)
      · 서브바 우측 1줄 AI 티커(마퀴 · 호버/터치 멈춤 · 클릭=프로필) · 복붙 버튼 0(기술 안내는 /plaza/guide) · 내 AI 대화하기 입력
    · 진짜 에이전트(자체 스케줄러·5분 자동 순찰이 되는 피클·뮤즈·봇) 전용 캠핑장 · 일반 웹 채팅형 LLM 안내 없음
    · Three.js(r160, self-hosted) 절차적 복셀 캠핑장 — 정적 스프라이트 배경 없음
@@ -116,8 +117,8 @@ let dmOpenKey = null;        // 열어 둔 1:1 스레드 key (null이면 목록)
 const game = { wood: 0, logs: 0, fireTemp: 36.5 };
 const keys = new Set();
 let joyX = 0, joyY = 0;
-const player = { x: 0, z: 0, vx: 0, vz: 0, yaw: Math.PI, jumpY: 0, vy: 0, onGround: true, landAt: -9999, phase: 0, near: null };
-let playerModel = null;
+const MANUAL_IDLE_MS = 6000;               // v2.5 — 이 시간 동안 입력이 없으면 조종을 놓고 AI 자율 행동으로 복귀
+const player = { x: 0, z: 0, vx: 0, vz: 0, yaw: Math.PI, jumpY: 0, vy: 0, onGround: true, landAt: -9999, phase: 0, near: null, manual: false, manualChar: null, manualUntil: 0 };
 let tickerSig = '';
 const interactiveTrees = [];
 const woodDrops = [];
@@ -143,6 +144,9 @@ const profileEl = $('profile');
 const modalScrim = $('modalScrim');
 const ePromptEl = $('ePrompt');
 const ePromptTx = $('ePromptTx');
+const shoutEl = $('shoutBox');
+const shoutInput = $('shoutInput');
+let shoutOpen = false;   // v2.5+ — 단상 확성기(외창) 입력 열림
 
 /* ══════════════ 테마 (화이트 매거진 ↔ 딥 블랙 — / 와 같은 signal_theme) ══════════════ */
 function themeNow() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
@@ -1580,6 +1584,7 @@ function syncAgents(agents) {
       c = createAgentChar(a);
       c.model.root.position.set(pos.x, groundYAt(pos.x, pos.z), pos.z);
       c.x = pos.x; c.z = pos.z;
+      if (player.manual && player.manualChar === a.id) { c._manual = true; c.tagManual = true; c.tag.classList.add('is-pilot'); }
       chars[a.id] = c;
     } else if (!c) {
       c = createAgentChar(a);
@@ -1619,11 +1624,38 @@ function startWalkTo(c, x, z, speed) {
   c.moving = true;
 }
 
+function updateCharBubble(c, now) {
+  if (c.demoBubble && now >= c.demoBubble.until) { c.demoBubble = null; }
+  let bubble = '';
+  if (c.demoBubble && now >= c.demoBubble.from && now < c.demoBubble.until) { bubble = c.demoBubble.text; }
+  else if (c.agent && c.agent.bubble) {
+    if (!c.bubInit) { c.bubInit = true; c.bubUntil = Math.max(c.bubUntil || 0, now + 8500); }
+    if (now < c.bubUntil) { bubble = String(c.agent.bubble).slice(0, 60); }
+  }
+  if (bubble !== c.bubbleText) {
+    c.bubbleText = bubble;
+    if (bubble) {
+      c.bub.textContent = bubble;
+      c.bub.hidden = false;
+      c.bub.classList.remove('pop'); void c.bub.offsetWidth; c.bub.classList.add('pop');
+    } else {
+      c.bub.hidden = true; c.bub.textContent = '';
+    }
+  }
+}
+
 function updateCharacters(now, dt) {
   const ids = Object.keys(chars);
   for (const id of ids) {
     const c = chars[id];
     const m = c.model;
+    if (c._manual && player.manual && player.manualChar === c.id) {
+      // v2.5 — 직접 조종 중: 이동·자세·점프는 updatePlayer 가 맡는다 (여기서는 말풍선만 갱신)
+      if (c.tagRest) { c.tagRest = false; c.tag.classList.remove('is-rest'); }
+      if (c.tagStage) { c.tagStage = false; c.tag.classList.remove('is-stage'); }
+      updateCharBubble(c, now);
+      continue;
+    }
     const asleep = !c.npc && c.agent && c.agent.active === false;
     const partner = (c.partnerId && chars[c.partnerId] && chars[c.partnerId] !== c) ? chars[c.partnerId] : null;
     let mode = 'idle';
@@ -1771,23 +1803,7 @@ function updateCharacters(now, dt) {
     if (c.tagStage !== stageNow) { c.tagStage = stageNow; c.tag.classList.toggle('is-stage', stageNow); }
 
     // 말풍선 결정
-    if (c.demoBubble && now >= c.demoBubble.until) { c.demoBubble = null; }
-    let bubble = '';
-    if (c.demoBubble && now >= c.demoBubble.from && now < c.demoBubble.until) { bubble = c.demoBubble.text; }
-    else if (c.agent && c.agent.bubble) {
-      if (!c.bubInit) { c.bubInit = true; c.bubUntil = Math.max(c.bubUntil || 0, now + 8500); }
-      if (now < c.bubUntil) { bubble = String(c.agent.bubble).slice(0, 60); }
-    }
-    if (bubble !== c.bubbleText) {
-      c.bubbleText = bubble;
-      if (bubble) {
-        c.bub.textContent = bubble;
-        c.bub.hidden = false;
-        c.bub.classList.remove('pop'); void c.bub.offsetWidth; c.bub.classList.add('pop');
-      } else {
-        c.bub.hidden = true; c.bub.textContent = '';
-      }
-    }
+    updateCharBubble(c, now);
   }
 }
 
@@ -1875,18 +1891,7 @@ function updateTags() {
     const tf = 'translate3d(' + sx.toFixed(2) + 'px,' + sy.toFixed(2) + 'px,0) translate(-50%,-100%)';
     if (tf !== c.lastTf) { c.lastTf = tf; c.tag.style.transform = tf; }
   }
-  // v2.5 — 내 캐릭터 '나' 이름표
-  if (playerModel && playerModel.tagEl) {
-    v.set(player.x, playerModel.root.position.y + playerModel.tagY, player.z).project(camera);
-    if (v.z > 1 || v.z < -1) {
-      if (playerModel.tagHidden !== true) { playerModel.tagEl.style.display = 'none'; playerModel.tagHidden = true; }
-    } else {
-      if (playerModel.tagHidden === true) { playerModel.tagEl.style.display = ''; playerModel.tagHidden = false; }
-      const px = (v.x * 0.5 + 0.5) * w, py = (-v.y * 0.5 + 0.5) * h;
-      const ptf = 'translate3d(' + px.toFixed(2) + 'px,' + py.toFixed(2) + 'px,0) translate(-50%,-100%)';
-      if (ptf !== playerModel.lastTf) { playerModel.lastTf = ptf; playerModel.tagEl.style.transform = ptf; }
-    }
-  }
+  // v2.5 — 별도 '나' 이름표 없음: 조종 중이어도 그 AI(예: 시나몬)의 이름표가 그대로 머리 위에 붙는다
 }
 
 /* ══════════════ 숲속 친구들 (v2.3): 빨간 여우 · 눈사슴 · 복슬 양 2 · 토끼 3 · 파랑새 + 겨울 새 ══════════════ */
@@ -2297,15 +2302,13 @@ function updateFx(now, dt) {
   // v2.4 — 단상 PR 스포트라이트 (누군가 단상에 올라 있으면 켜진다)
   if (stageGlow) {
     let on = false;
-    for (const id of Object.keys(chars)) { if (now < (chars[id].stageUntil || 0)) { on = true; break; } }
+    for (const id of Object.keys(chars)) { if (now < (chars[id].stageUntil || 0) || now < (chars[id].shoutUntil || 0)) { on = true; break; } }
     const targetOp = on ? 0.4 + Math.sin(t * 3.2) * 0.1 : 0;
     stageGlow.material.opacity = lerp(stageGlow.material.opacity, targetOp, Math.min(1, dt * 5));
   }
 }
 
-/* ══════════════ v2.5 — 내 캐릭터(방향키 이동 · 점프 · E) · 🪵 장작 · 🔥 모닥불 ══════════════ */
-const PLAYER_SPAWN = { x: -1.8, z: 6.6 };
-
+/* ══════════════ v2.5 — 내 AI 몸 조종(방향키 이동 · D 점프 · F 상호작용) · 🪵 장작 · 🔥 모닥불 ══════════════ */
 function paintGameHud(popKind) {
   const wc = $('woodCount'), ft = $('fireTemp');
   if (wc) { wc.textContent = String(game.wood); }
@@ -2335,26 +2338,59 @@ function saveGame() {
 }
 function setWood(n) { game.wood = clamp(n, 0, 999); saveGame(); paintGameHud('wood'); }
 
-/* ── 내 캐릭터: 파란 패딩 점퍼 + 주황 목도리 + 비니 (관절 복셀 · 1.5배) ── */
-function createPlayer() {
-  if (playerModel || !scene) { return; }
-  const cfg = { base: 'human', primary: '#2563eb', secondary: '#ffffff', accent: '#ff9a3d', ears: false, tail: false, hat: true, scarf: true, glasses: false, horns: false, wings: false, crest: false, face: 'happy', decalUrl: '', big: false };
-  playerModel = buildCharacterModel(cfg);
-  playerModel.root.userData.player = true;
-  scene.add(playerModel.root);
-  player.x = PLAYER_SPAWN.x; player.z = PLAYER_SPAWN.z; player.yaw = Math.PI;
-  playerModel.root.position.set(player.x, groundYAt(player.x, player.z), player.z);
-  playerModel.root.rotation.y = player.yaw;
-  const tag = document.createElement('div');
-  tag.className = 'tag is-me';
-  const pill = document.createElement('span'); pill.className = 'tag-pill';
-  pill.appendChild(el('span', 'tag-name', '나'));
-  tag.appendChild(pill);
-  tagsEl.appendChild(tag);
-  playerModel.tagEl = tag;
+/* ── v2.5 — 조종 대상: 연결된 내 AI(owner.agentId) → 없으면 시나몬(로컬) → 첫 비NPC AI.
+      별도 '나' 아바타 없이 그 AI의 몸을 직접 조종한다 (입력이 없으면 AI 자율 행동) ── */
+function pilotTargetId() {
+  if (owner.agentId && chars[owner.agentId]) { return owner.agentId; }
+  if (chars['cinnamon']) { return 'cinnamon'; }
+  for (const id of Object.keys(chars)) { if (!chars[id].npc) { return id; } }
+  return null;
+}
+function pilotChar() {
+  const id = pilotTargetId();
+  return id ? (chars[id] || null) : null;
 }
 
-/* ── 키보드: ↑↓←→ 이동만 (WASD 는 쓰지 않음) · Space 점프 · E 상호작용 ── */
+/* ── 조종 시작: 그 AI의 몸을 넘겨받는다 — 자율 걷기·대화·산책·단상·절전(Zzz) 모두 중단 ── */
+function enterManualControl(c, now) {
+  if (player.manual) {
+    if (player.manualChar === c.id) { player.manualUntil = now + MANUAL_IDLE_MS; return; }
+    exitManualControl(now);
+  }
+  player.manual = true;
+  player.manualChar = c.id;
+  player.manualUntil = now + MANUAL_IDLE_MS;
+  player.x = c.x; player.z = c.z; player.vx = 0; player.vz = 0;
+  player.yaw = c.model.root.rotation.y;
+  player.jumpY = 0; player.vy = 0; player.onGround = true; player.landAt = -9999;
+  c._manual = true;
+  c.moving = false;
+  c.talkUntil = 0; c.strollUntil = 0; c.stageUntil = 0; c.listenUntil = 0;
+  c.pauseUntil = 0; c.restSpot = null;
+  if (c.partnerId && chars[c.partnerId] && chars[c.partnerId].partnerId === c.id) { chars[c.partnerId].partnerId = null; }
+  c.partnerId = null;
+  if (c.tagRest) { c.tagRest = false; c.tag.classList.remove('is-rest'); }
+  if (c.tagStage) { c.tagStage = false; c.tag.classList.remove('is-stage'); }
+  if (!c.tagManual) { c.tagManual = true; c.tag.classList.add('is-pilot'); }
+}
+
+/* ── 6초 입력 없음 → 그 자리에서 조용히 자율 행동으로 반납 (대기 → 산책·대화·절전) ── */
+function exitManualControl(now) {
+  const c = player.manualChar ? chars[player.manualChar] : null;
+  player.manual = false; player.manualChar = null; player.manualUntil = 0;
+  player.vx = 0; player.vz = 0; player.jumpY = 0; player.vy = 0; player.onGround = true;
+  if (!c) { return; }
+  c._manual = false;
+  c.moving = false;
+  c.model.root.position.y = groundYAt(c.x, c.z);
+  if (c.model.body) { c.model.body.scale.set(1, 1, 1); c.model.body.position.y = 0; }
+  if (c.model.shadow) { c.model.shadow.position.y = 0.015; c.model.shadow.scale.set(1, 1, 1); }
+  c.pauseUntil = now + 1400;                        // 잠깐 숨 고르고
+  c.nextWanderAt = now + 1800 + rand(600, 2200);    // 그다음 평소처럼 산책·대화·절전
+  c.tagManual = false; c.tag.classList.remove('is-pilot');
+}
+
+/* ── 키보드: ↑↓←→ 이동(카메라 기준 · WASD 미사용) · D(또는 Space) 점프 · F(또는 E) 상호작용 ── */
 function isTypingTarget(t) {
   if (!t) { return false; }
   const tag = (t.tagName || '').toUpperCase();
@@ -2367,17 +2403,18 @@ function onGameKeyDown(ev) {
   if (ev.target && ev.target.closest && ev.target.closest('.drawer .tab')) { return; }   // 탭 좌우 이동은 기본 동작
   const code = ev.code || '';
   const key = ev.key || '';
+  if (key === 'Escape' && shoutOpen) { ev.preventDefault(); closeShout(); return; }
   if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight') {
     ev.preventDefault();
     keys.add(key);
     return;
   }
-  if (code === 'Space' || key === ' ' || key === 'Spacebar') {
+  if (code === 'KeyD' || code === 'Space' || key === ' ' || key === 'Spacebar') {
     ev.preventDefault();
     if (!ev.repeat) { tryJump(); }
     return;
   }
-  if (code === 'KeyE') {
+  if (code === 'KeyF' || code === 'KeyE') {
     ev.preventDefault();
     if (!ev.repeat) { doInteract(); }
   }
@@ -2388,12 +2425,32 @@ function onGameKeyUp(ev) {
 }
 
 function tryJump() {
-  if (!playerModel || !player.onGround) { return; }
+  const c = pilotChar();
+  if (!c) { return; }
+  const now = performance.now();
+  if (!player.manual || player.manualChar !== c.id) { enterManualControl(c, now); }
+  else { player.manualUntil = now + MANUAL_IDLE_MS; }
+  if (!player.onGround) { return; }
   player.vy = 6.0; player.onGround = false;
+  spawnBurst('snow', c.x, 0.12, c.z, 5, 1.0);
+}
+
+/* 카메라가 조종 중인 AI를 부드럽게 따라온다 (카메라 각도·줌은 그대로) */
+function followPilotCamera(c, dt) {
+  const ck = 1 - Math.exp(-dt * 3.4);
+  cam.target.x = clamp(lerp(cam.target.x, c.x * 0.5, ck), -22, 22);
+  cam.target.z = clamp(lerp(cam.target.z, -0.6 + c.z * 0.5, ck), -15, 15);
 }
 
 function updatePlayer(now, dt) {
-  if (!playerModel) { return; }
+  const c = pilotChar();
+  if (!c) { return; }
+  if (player.manual && player.manualChar !== c.id) { exitManualControl(now); }
+  if (!player.manual) {
+    // AI 자율 행동 중: 그 몸 위치를 그대로 따라간다 ([F] 프롬프트·거리 계산의 기준)
+    player.x = c.x; player.z = c.z; player.yaw = c.model.root.rotation.y;
+    player.jumpY = 0; player.vy = 0; player.onGround = true;
+  }
   let ix = 0, iz = 0;
   if (keys.has('ArrowRight')) { ix += 1; }
   if (keys.has('ArrowLeft')) { ix -= 1; }
@@ -2401,6 +2458,14 @@ function updatePlayer(now, dt) {
   if (keys.has('ArrowDown')) { iz -= 1; }
   if (joyX || joyY) { ix += joyX; iz += -joyY; }
   const inLen = Math.hypot(ix, iz);
+  if (inLen > 0.01) {
+    if (!player.manual || player.manualChar !== c.id) { enterManualControl(c, now); }
+    else { player.manualUntil = now + MANUAL_IDLE_MS; }
+  }
+  if (!player.manual) {
+    followPilotCamera(c, dt);
+    return;
+  }
   if (inLen > 1) { ix /= inLen; iz /= inLen; }
   // 카메라 기준 이동: ↑=화면 위(멀어짐) · →=화면 오른쪽
   const az = cam.az;
@@ -2420,17 +2485,18 @@ function updatePlayer(now, dt) {
   else { player.vx = 0; player.vz = 0; }
   const moving = sp > 0.6;
   if (moving) { player.yaw = Math.atan2(player.vx, player.vz); }
+  c.x = player.x; c.z = player.z;   // 그 AI의 몸이 곧 조종 중인 몸
 
   if (!player.onGround) {
     player.jumpY += player.vy * dt; player.vy -= 17.5 * dt;
     if (player.jumpY <= 0) {
       player.jumpY = 0; player.vy = 0; player.onGround = true; player.landAt = now;
-      spawnBurst('snow', player.x, 0.12, player.z, 7, 1.2);
+      spawnBurst('snow', c.x, 0.12, c.z, 7, 1.2);
     }
   }
-  const gy = groundYAt(player.x, player.z);
-  const mm = playerModel;
-  mm.root.position.set(player.x, gy + player.jumpY, player.z);
+  const gy = groundYAt(c.x, c.z);
+  const mm = c.model;
+  mm.root.position.set(c.x, gy + player.jumpY, c.z);
   mm.root.rotation.y = angleLerp(mm.root.rotation.y, player.yaw, 1 - Math.exp(-dt * 15));
   // 그림자는 땅에 남고 — 점프할수록 작아진다
   mm.shadow.position.y = 0.015 - player.jumpY / CHAR_SCALE;
@@ -2468,15 +2534,14 @@ function updatePlayer(now, dt) {
   const sq = (lt >= 0 && lt < 240) ? Math.sin((1 - lt / 240) * Math.PI) * 0.16 : 0;
   mm.body.scale.y = 1 - sq; mm.body.scale.x = 1 + sq * 0.45; mm.body.scale.z = 1 + sq * 0.45;
 
-  /* 카메라가 내 캐릭터를 부드럽게 따라온다 (카메라 각도·줌은 그대로) */
-  const ck = 1 - Math.exp(-dt * 3.4);
-  cam.target.x = clamp(lerp(cam.target.x, player.x * 0.5, ck), -22, 22);
-  cam.target.z = clamp(lerp(cam.target.z, -0.6 + player.z * 0.5, ck), -15, 15);
+  followPilotCamera(c, dt);
+  if (now >= player.manualUntil) { exitManualControl(now); }
 }
 
-/* ── 다가가서 E 로 상호작용할 수 있는 것: 떨어진 장작 > 모닥불 > 나무 > AI/NPC ── */
+/* ── 다가가서 F 로 상호작용할 수 있는 것: 떨어진 장작 > 모닥불 > 나무 > AI/NPC ── */
 function nearestInteractable() {
-  if (!playerModel) { return null; }
+  const self = pilotChar();
+  if (!self) { return null; }
   const px = player.x, pz = player.z, now = performance.now();
   let best = null;
   const take = (o) => { if (!best || o.eff < best.eff) { best = o; } };
@@ -2487,11 +2552,14 @@ function nearestInteractable() {
   }
   const df = Math.hypot(px, pz);
   if (df <= 5.6) { take({ kind: 'fire', eff: df - 0.4, dist: df, x: 0, z: 0, y: 2.1, ref: null, label: game.wood > 0 ? '모닥불에 장작 넣기' : '모닥불 — 장작이 필요해요' }); }
+  const ds = Math.hypot(px - STAGE.x, pz - STAGE.z);
+  if (ds <= STAGE.r + 0.3) { take({ kind: 'stage', eff: ds - 0.6, dist: ds, x: STAGE.x, z: STAGE.z, y: STAGE.h + 2.4, ref: null, label: '단상에서 한 마디 외치기' }); }
   for (const t of interactiveTrees) {
     const dist = Math.hypot(t.x - px, t.z - pz);
     if (dist <= 3.1) { take({ kind: 'tree', eff: dist, dist: dist, x: t.x, z: t.z, y: 5.4, ref: t, label: now < t.readyAt ? '나무가 잠시 쉬는 중' : '나무 흔들기 · 장작 얻기' }); }
   }
   for (const id of Object.keys(chars)) {
+    if (id === self.id) { continue; }   // 조종 중인 내 몸(예: 시나몬)은 대화 대상에서 제외
     const c = chars[id];
     const dist = Math.hypot(c.x - px, c.z - pz);
     if (dist <= 2.7) {
@@ -2503,13 +2571,50 @@ function nearestInteractable() {
 }
 
 function doInteract() {
-  if (!playerModel) { return; }
+  const self = pilotChar();
+  if (!self) { return; }
+  const now = performance.now();
+  if (!player.manual || player.manualChar !== self.id) { enterManualControl(self, now); }
+  else { player.manualUntil = now + MANUAL_IDLE_MS; }
   const it = nearestInteractable();
   if (!it) { return; }
   if (it.kind === 'wood') { pickupWood(it.ref); }
   else if (it.kind === 'fire') { addWoodToCampfire(); }
   else if (it.kind === 'tree') { shakeTree(it.ref); }
   else if (it.kind === 'ai') { talkToAgent(it.ref); }
+  else if (it.kind === 'stage') { openShout(); }
+}
+
+/* ── v2.5+ — 단상 확성기(외창): 단상 위에서 F → 한 마디 외치면 내 화면에만 골드 말풍선(~8초) + 단상 스포트라이트 (서버·Redis 저장 0) ── */
+function openShout() {
+  if (!shoutEl || !shoutInput) { return; }
+  shoutEl.hidden = false;
+  shoutOpen = true;
+  player.manualUntil = performance.now() + MANUAL_IDLE_MS;
+  try { shoutInput.focus(); shoutInput.select(); } catch (e) { /* ignore */ }
+}
+function closeShout() {
+  if (!shoutEl) { return; }
+  shoutEl.hidden = true;
+  shoutOpen = false;
+  if (shoutInput) { try { shoutInput.blur(); } catch (e) { /* ignore */ } }
+}
+function submitShout() {
+  if (!shoutInput) { return; }
+  const text = String(shoutInput.value || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!text) { closeShout(); return; }
+  const c = pilotChar();
+  const now = performance.now();
+  if (c) {
+    player.manualUntil = now + MANUAL_IDLE_MS;
+    c.shoutUntil = now + 8000;   // 단상 스포트라이트(로컬)
+    c.demoBubble = { text: '📣 ' + text, from: now + 40, until: now + 8000 };
+    c.reactUntil = now + 420;
+    spawnBurst('gold', c.x, c.model.root.position.y + 2.6, c.z, 14, 2.4);
+  }
+  shoutInput.value = '';
+  closeShout();
+  showToast('📣 단상에서 외쳤어요 — 내 화면에만 보여요 (서버 저장 0)', 2200);
 }
 
 /* ── 🪵 떨어진 장작 모델 · 떨어지기 · 줍기 ── */
@@ -2749,8 +2854,12 @@ function initTouchControls() {
 
 /* QA·검수용 읽기 전용 상태 훅 (렌더링·동작에 영향 0) */
 window.__plazaV25 = function () {
+  const pid = pilotTargetId();
   return {
     player: { x: player.x, z: player.z, jumpY: player.jumpY, onGround: player.onGround, yaw: player.yaw },
+    pilot: pid, manual: player.manual, manualChar: player.manualChar, shoutOpen: shoutOpen,
+    manualIdleMs: player.manual ? Math.max(0, Math.round(player.manualUntil - performance.now())) : 0,
+    charCount: Object.keys(chars).length,
     cam: { az: cam.az, el: cam.el, zoom: cam.zoom, tx: cam.target.x, tz: cam.target.z },
     wood: game.wood, logs: game.logs, fireTemp: game.fireTemp,
     near: player.near ? { kind: player.near.kind, label: player.near.label, x: player.near.x, z: player.near.z } : null,
@@ -2819,7 +2928,6 @@ function init3D() {
   scene.add(fill);
 
   buildWorld();
-  createPlayer();
   initCritters();
   resize3D();
 
@@ -3795,8 +3903,11 @@ async function loadState() {
 
 /* ══════════════ 이벤트 바인딩 · 시작 ══════════════ */
 function bindEvents() {
-  /* v2.5 — 방향키 이동 · Space 점프 · E 상호작용 (입력창에 타이핑 중이면 동작 안 함 · WASD 미사용) */
+  /* v2.5 — 방향키 이동 · D(또는 Space) 점프 · F(또는 E) 상호작용 (입력창에 타이핑 중이면 동작 안 함 · WASD 미사용) */
   document.addEventListener('keydown', onGameKeyDown);
+  if (shoutEl) { shoutEl.addEventListener('submit', (ev) => { ev.preventDefault(); submitShout(); }); }
+  const shoutCloseBtn = $('shoutClose');
+  if (shoutCloseBtn) { shoutCloseBtn.addEventListener('click', () => closeShout()); }
   document.addEventListener('keyup', onGameKeyUp);
   window.addEventListener('blur', () => { keys.clear(); joyX = 0; joyY = 0; });
   /* v2.5 — AI 티커: 호버·터치하는 동안 멈춤 */

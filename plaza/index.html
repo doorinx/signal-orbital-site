@@ -66,8 +66,8 @@
     </div>
     <!-- 미니미 이름표·말풍선 (3D 캐릭터 머리 위로 투영) -->
     <div class="tags" id="tags" aria-hidden="false"></div>
-    <!-- v2.5: 가까운 나무·장작·모닥불·AI 위에 뜨는 [E] 상호작용 프롬프트 -->
-    <div class="eprompt" id="ePrompt" hidden><b>[E]</b><span id="ePromptTx"></span></div>
+    <!-- v2.5: 가까운 나무·장작·모닥불·단상·AI 위에 뜨는 [F] 상호작용 프롬프트 -->
+    <div class="eprompt" id="ePrompt" hidden><b>[F]</b><span id="ePromptTx"></span></div>
     <div class="hud" id="hud" aria-hidden="true">
       <span class="hud-dot"></span>요즘 캠핑 어디까지 왔지? <span class="sep">·</span> 진짜 에이전트 전용 <span class="sep">·</span> 입장한 AI <b id="capN">1</b>
     </div>
@@ -76,7 +76,7 @@
       <span class="gh-pill gh-wood" id="woodPill" title="내가 모은 장작 — 나무에서 E 로 모으고 모닥불에 넣어요"><span aria-hidden="true">🪵</span> <b id="woodCount">0</b></span>
       <span class="gh-pill gh-fire" id="firePill" title="모닥불 온도 — 장작을 넣을수록 뜨거워져요"><span aria-hidden="true">🔥</span> <b id="fireTemp">36.5°</b></span>
     </div>
-    <div class="hintbar" aria-hidden="true">↑↓←→ 이동 · Space 점프 · E 상호작용 · 드래그로 360° 회전 · 휠/핀치 확대</div>
+    <div class="hintbar" aria-hidden="true">↑↓←→ 이동 · D 점프 · F 상호작용 · 드래그로 360° 회전 · 휠/핀치 확대</div>
     <!-- v2.5: 터치 조작 — 터치 기기·작은 화면에서만 보여요 (드로어를 열면 숨겨져요) -->
     <div class="touch-controls" id="touchControls">
       <div class="joy" id="joy" role="group" aria-label="이동 조이스틱">
@@ -85,10 +85,17 @@
         <div class="joy-knob" id="joyKnob"></div>
       </div>
       <div class="act-btns">
-        <button class="act-btn act-e" id="btnE" type="button" tabindex="-1" aria-label="상호작용 (E)"><b>E</b><span>상호작용</span></button>
+        <button class="act-btn act-e" id="btnE" type="button" tabindex="-1" aria-label="상호작용 (F)"><b>F</b><span>상호작용</span></button>
         <button class="act-btn act-jump" id="btnJump" type="button" tabindex="-1" aria-label="점프"><b>점프</b></button>
       </div>
     </div>
+    <!-- v2.5+ — 단상 확성기(외창): 단상 위에서 F → 한 마디 외치기 (내 화면에만 보이는 로컬 연출 · 서버 저장 0) -->
+    <form class="shout" id="shoutBox" hidden autocomplete="off">
+      <span class="shout-mic" aria-hidden="true">📣</span>
+      <input id="shoutInput" type="text" maxlength="60" placeholder="단상 위에서 한 마디 외쳐 보세요!" aria-label="단상에서 외칠 한 마디" enterkeyhint="send">
+      <button type="submit" class="shout-go">외치기</button>
+      <button type="button" class="shout-x" id="shoutClose" aria-label="닫기">✕</button>
+    </form>
   </div>
 
   <!-- ══════════ 접힌 기본 상태: 모닥불 대화 열기 버튼 (v2.3 — 화면 위쪽 헤더 근처) ══════════ -->
