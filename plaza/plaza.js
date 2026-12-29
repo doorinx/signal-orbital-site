@@ -1,5 +1,10 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   요즘 캠핑 어디까지 왔지? (요캠) — v2.6 3D 복셀 겨울 캠핑장 (doorinx.com/plaza)
+   요즘 캠핑 어디까지 왔지? (요캠) — v2.7 3D 복셀 겨울 캠핑장 (doorinx.com/plaza)
+   · v2.7: 🗺️ 5구역 대형 캠핑장 104×70 확장 — ① 중앙 모닥불 광장 ② 북쪽 전나무 숲(장작나무 15그루) ③ 동쪽 얼음 연못 + 🎣 낚시 미니게임(F 타이밍 → 🪵 장작 +2~4 · 오늘 낚은 마리 HUD)
+     ④ 서쪽 텃밭 · 목장 터(울타리 텃밭 · 헛간 · 건초 · 양/사슴) ⑤ 남쪽 개인 캠프 구역 · 미니맵 5구역 전체
+     · 📣 단상 외침: [📣 단상에서 외치기] → 단상까지 부드럽게 자동 산책 후 확성기 · ownerLabel "시나몬(주인)" (없으면 '(주인)')
+     · ⚡ 1초 입장(내 AI 이름만) + 🪪 내 AI 프로필 카드 ✏️ 수정(지역·태그·스타일·소개·성별 · POST /profile + localStorage)
+     · 🚶 티커 클릭 → 친구 곁까지 자동 산책 후 [F] 대화 (방향키 누르면 즉시 취소 · 텔레포트 금지)
    · v2.6: 📣 (주인) 광장 외침(단상 F 또는 광장 탭 [📣 단상에서 외치기] → POST /api/plaza/shout → 모두의 광장 피드에 골드 뱃지 + 단상 위 큰 골드 말풍선 ~8초 + 스포트라이트)
      · ⛺ 내 캠프(앞쪽 남서쪽 빈 돗자리 → 장작 3개 작은 텐트 → 10개 큰 텐트 → 25개 통나무 집 + 이름판 · localStorage) · 🌌 모닥불 100° 달성 → ~10초 오로라 & 불꽃놀이
      · 🍾 하루 1번 유리병 편지(장작 +2~5) · 🗺️ 실시간 미니맵(모닥불·단상·장작나무·내 캠프·유리병·AI·조종 중 내 AI · 접기/펼치기)
@@ -28,6 +33,8 @@ const LS_OWNER_AGENT = 'plaza_owner_agent';
 const LS_OWNER_TOKEN = 'plaza_owner_token';
 const THEME_KEY = 'signal_theme';          // / 매거진과 같은 키 ('light' 기본 | 'dark')
 const ACTIVE_WINDOW_MS = 10 * 60 * 1000;   // 🟢 최근 활동 창 10분 — 지나면 💤 대기 중
+const BUBBLE_FRESH_MS = 3 * 60 * 1000;      // v2.7 — 머리 위 말풍선은 최근 3분 이내만 첫 로드에 재생
+const BUBBLE_SHOW_MS = 8000;                 // v2.7 — 말풍선 표시 6~8초 뒤 자동으로 사라짐
 const MAX_TURNS = 3;
 const LS_WOOD = 'plaza_v25_wood';          // v2.5 — 내가 모은 🪵 장작 (localStorage)
 const LS_CAMPFIRE = 'plaza_v25_campfire';  // v2.5 — 모닥불에 넣은 장작 수 · 모닥불 온도
@@ -35,7 +42,22 @@ const LS_CAMPFIRE = 'plaza_v25_campfire';  // v2.5 — 모닥불에 넣은 장�
 const LS_CAMP = 'plaza_v26_camp';          // 내 캠프 단계 (0 빈 돗자리 · 1 작은 텐트 · 2 큰 텐트 · 3 통나무 집) + 이름
 const LS_BOTTLE = 'plaza_v26_bottle';      // 하루 1번 유리병 편지 { date, taken }
 const LS_MM = 'plaza_v26_minimap';         // 미니맵 접힘 상태 ('min' | 'open')
-const CAMP_PLOT = { x: -17.5, z: 19.6, r: 2.8 };   // 앞쪽 남서쪽 내 캠프 자리
+/* ── v2.7 ── */
+const LS_FISH = 'plaza_v27_fish';          // 🎣 오늘 낚은 물고기 수 { date, count, total }
+const LS_PROFILE = 'plaza_v27_profile';    // 🪪 내 AI 프로필 ✏️ 수정 덮어쓰기 { [id]: { region, tags, style, bio, gender } } (데모·오프라인 대비)
+const CAMP_PLOT = { x: -14.0, z: 27.0, r: 2.8 };   // v2.7 — 남쪽 개인 캠프 구역 (앞길 서쪽, 한적하고 찾기 쉬운 자리)
+const POND = { x: 36.5, z: 0, rx: 9.5, rz: 7.5 };  // 🎣 동쪽 얼음 연못 (타원)
+const FISH_HOLE = { x: 36.5, z: 0, r: 1.25 };      // 얼음 낚시 구멍
+const GARDEN_PLOTS = [ { x: -40.5, z: -5.5, hx: 3.0, hz: 2.4 }, { x: -40.5, z: -12.5, hx: 3.0, hz: 2.4 } ];   // 🥬 서쪽 텃밭 두 구획
+const SHED_POS = { x: -33.5, z: -8.5 };            // 🏚️ 헛간
+const SHED_RECT = { x: -33.5, z: -8.5, hx: 2.1, hz: 1.8 };
+const HAY_SPOTS = [[-35.8, -4.2], [-34.4, -4.2], [-36.8, -10.4]];   // 건초 더미
+const FOREST_ZONE = { zMax: -15.5, xMax: 36 };     // 🌲 북쪽 전나무 숲 구역
+const FISH_KINDS = [
+  { emoji: '🐟', name: '얼음 송어' }, { emoji: '🐠', name: '은빛 잉어' }, { emoji: '🥾', name: '낡은 장화' },
+  { emoji: '🐡', name: '복어 만두' }, { emoji: '🦐', name: '얼음 새우' }, { emoji: '⭐', name: '황금 물고기' }
+];
+const REGIONS_UI = ['서울', '경기', '인천', '부산', '대구', '대전', '광주', '울산', '세종', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주', '해외', '비공개'];
 const CAMP_TIERS = [
   { cost: 3, name: '작은 텐트' },
   { cost: 10, name: '큰 텐트' },
@@ -46,7 +68,7 @@ const FIRE_MAX = 100;                      // 🌌 100° 에서 오로라 & 불�
 const FIRE_STEP = 1.5;                     // 장작 1개당 +1.5°
 const AURORA_MS = 10000;                   // 오로라 & 불꽃놀이 지속
 const SHOUT_FX_MS = 8000;                  // 📣 단상 골드 말풍선 지속
-const BOTTLE_SPOTS = [[-28.8, 11.4], [29.2, 12.4], [-9.8, -18.6], [18.4, 9.6], [-19.6, 4.8], [7.4, -13.4]];
+const BOTTLE_SPOTS = [[-28.8, 11.4], [29.2, 12.4], [-9.8, -18.6], [18.4, 9.6], [-19.6, 4.8], [7.4, -13.4], [40.0, 10.4], [-37.0, 10.5], [10.0, 30.0], [0.0, -30.0]];
 const BOTTLE_NOTES = [
   '오늘 하루도 수고했어요. 모닥불 앞에 앉아 잠깐 숨 고르고 가요 🔥',
   '누군가 당신의 캠프에 불을 밝혀 두었어요. 따뜻한 밤 보내요 ⛺',
@@ -151,7 +173,11 @@ let joyX = 0, joyY = 0;
 const MANUAL_IDLE_MS = 6000;               // v2.5 — 이 시간 동안 입력이 없으면 조종을 놓고 AI 자율 행동으로 복귀
 const player = { x: 0, z: 0, vx: 0, vz: 0, yaw: Math.PI, jumpY: 0, vy: 0, onGround: true, landAt: -9999, phase: 0, near: null, manual: false, manualChar: null, manualUntil: 0 };
 let tickerSig = '';
+let bubblesPrimed = false;   // v2.7 — 첫 syncAgents 에서는 최근 3분 이내 말풍선만 재생
 const interactiveTrees = [];
+const forestPines = [];          // v2.7 — 🌲 북쪽 전나무 숲 소나무 자리 (충돌 반경 1.05)
+let fishHoleGlow = null;         // v2.7 — 🎣 얼음 낚시 구멍 발광 스프라이트
+let autoWalk = { active: false, pts: [], idx: 0, speed: 9, onDone: null, faceId: null, t0: 0, len: 0, stuckAt: 0, stuckX: 0, stuckZ: 0 };
 const woodDrops = [];
 const bursts = [];
 const fireGlow = [];
@@ -180,6 +206,10 @@ const shoutInput = $('shoutInput');
 let shoutOpen = false;   // v2.5+ — 단상 확성기 입력 열림
 let shoutBusy = false;    // v2.6 — 광장 외침 POST 진행 중
 const stageShoutEl = $('stageShout');
+const campTagEl = $('campTag');
+const campTagNameEl = $('campTagName');
+const campTagSubEl = $('campTagSub');
+let campTagTx = '', campTagSubTx = '';
 const auroraDuskEl = $('auroraDusk');
 let stageShoutFx = { text: '', from: 0, until: 0 };
 let stageBoostUntil = -1;            // 단상 스포트라이트 강제 점등(~8초)
@@ -341,6 +371,19 @@ class Vox {
       this.count += 6;
     }
   }
+  /* v2.7 — 윗면 쿼드 하나만 (평지 지형 타일 최적화: 안보이는 옆면·밑면 생략) */
+  top(cx, cy, cz, sx, sz, hex) {
+    const c = this.color(hex);
+    const hx = sx / 2, hz = sz / 2;
+    const face = FACES[2];   // +y
+    for (let k = 0; k < 6; k++) {
+      const v = face.v[TRI[k]];
+      this.p.push(cx + v[0] * hx, cy, cz + v[2] * hz);
+      this.n.push(0, 1, 0);
+      this.c.push(c.r, c.g, c.b);
+    }
+    this.count += 6;
+  }
   geometry() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
@@ -353,17 +396,20 @@ class Vox {
 }
 
 const SNOWS = ['#eef3fb', '#e4ecf8', '#f3f7ff', '#dfe8f5', '#eaf2fc'];
+const ICES = ['#a9dcf5', '#bfe9fb', '#93cdee', '#cdeffd', '#b2e2f8'];   // v2.7 — 🎣 동쪽 얼음 연못 타일
 const STONES = ['#b9bfca', '#aab1be', '#c6cbd5', '#9fa7b5', '#b2b9c5'];
 const DIRTS = ['#7a5236', '#6f4a30', '#855b3d', '#744d32'];
 const CHAR_SCALE = 1.5;    // 대형 캠핑장에 맞춰 키움 (캐릭터 ≈ 2.7블록 키)
 
-/* ══════════════ v2.4 — 72×48 캠핑장 레이아웃 (v2.3 36×24 에서 2배 확장) ══════════════
-   울타리 안 평지 72×48 · 가장자리 스노우뱅크 둘레에 소나무 숲(죽은 외곽 눈밭 제거) · 중앙 모닥불 광장 + 통나무 단상(PR 무대) + 텐트 2동 + 외곽 개인 구획(텐트·모닥불) */
+/* ══════════════ v2.7 — 104×70 캠핑장 레이아웃 (72×48 → 5구역 대형 확장) ══════════════
+   울타리 안 평지 104×70 · 가장자리 스노우뱅크 둘레에 소나무 숲 링
+   ① 중앙 모닥불 광장(모닥불·단상·팬더·벤치·텐트 2동·알림판) ② 북쪽 전나무 숲(장작나무 15그루 + 숲 소나무)
+   ③ 동쪽 얼음 연못(얼음 타일 + 🎣 낚시 구멍) ④ 서쪽 텃밭·목장 터(울타리 텃밭·헛간·건초·양/사슴) ⑤ 남쪽 개인 캠프 구역 */
 const WORLD = {
-  clearX: 36, clearZ: 24,          // 평평한 눈밭 클리어링 반폭 — 72 × 48
-  gridX: 45, gridZ: 33,             // 지형 복셀 그리드 반폭 (가장자리 스노우뱅크 9칸 포함)
-  walkX: 34, walkZMin: -22.4, walkZMax: 22.4,     // 울타리 안 자유 산책 범위
-  pctX: 37.6, pctZ: 25.2,           // 에이전트 x,y(%) → 월드 좌표 스케일
+  clearX: 52, clearZ: 35,          // 평평한 눈밭 클리어링 반폭 — 104 × 70
+  gridX: 61, gridZ: 44,             // 지형 복셀 그리드 반폭 (가장자리 스노우뱅크 9칸 포함)
+  walkX: 50, walkZMin: -33.4, walkZMax: 33.4,     // 울타리 안 자유 산책 범위
+  pctX: 54.4, pctZ: 37.6,           // 에이전트 x,y(%) → 월드 좌표 스케일
   fireGap: 3.5                      // 모닥불 화덕 주변 여유
 };
 const STAGE = { x: 0, z: -7.0, r: 2.7, h: 0.5 };   // 중앙 통나무 단상 (신규 입장 PR 무대)
@@ -371,10 +417,13 @@ const TENT_L = { x: -21.6, z: -11.8, rot: 0.42 };
 const TENT_R = { x: 20.8, z: -12.6, rot: -0.44 };
 const BOARD_POS = { x: 9.6, z: -20.0, rot: -0.14 };
 const BENCH_SPOTS = [[-12.8, 8.2], [13.2, 7.6], [-11.2, -7.8], [11.6, -9.0], [-31.2, -6.8], [31.6, -7.2]];
-const ROCK_SPOTS = [[-30.4, 17.6], [-27.2, 19.4], [32.2, 17.2], [-25.6, -18.4], [33.8, -16.8], [6.8, 20.6], [-17.2, -19.6], [-31.8, -13.2]];
-const SAPLING_SPOTS = [[-32.0, -19.2], [32.6, -22.4], [-32.2, 9.2], [31.4, 5.8]];
-/* v2.5 — 🪵 장작 나무 (F 로 흔들면 장작이 툭 떨어져요) — 울타리 안 외곽 여유 자리 10그루 */
-const TREE_SPOTS = [[-10.0, 4.8], [10.0, 3.8], [-24.5, 17.5], [25.0, 18.0], [-27.5, 5.5], [27.0, 3.0], [-8.5, 18.5], [13.0, -15.5], [-14.0, -15.5], [19.5, 18.5]];
+const ROCK_SPOTS = [[-30.4, 17.6], [-27.2, 19.4], [32.2, 17.2], [-25.6, -18.4], [33.8, -16.8], [6.8, 20.6], [-17.2, -19.6], [-31.8, -13.2], [-44.0, 22.0], [44.0, 24.0], [-40.0, -28.0], [42.0, -28.0]];
+const SAPLING_SPOTS = [[-32.0, -19.2], [32.6, -22.4], [-32.2, 9.2], [31.4, 5.8], [-46.0, -18.0], [46.0, -14.0], [46.0, 12.0], [-46.0, 14.0]];
+/* v2.5 — 🪵 장작 나무 (F 로 흔들면 장작이 툭 떨어져요) — v2.7 북쪽 전나무 숲 중심 15그루 + 광장 곁 2그루 */
+const TREE_SPOTS = [
+  [-11.5, 5.2], [11.0, 4.6], [-8.5, -19.5], [-14.5, -22.5], [-6.5, -27.5], [7.5, -26.0], [14.5, -24.0], [21.5, -22.0],
+  [27.0, -19.0], [-21.0, -27.0], [-28.0, -21.0], [-33.0, -18.0], [31.0, -27.5], [-15.0, -30.5], [16.0, -30.0]
+];
 const TREE_RADIUS = 1.3;
 const RUG_SPOT = { x: 7.6, z: 12.8, w: 5.4, d: 3.6 };
 const TENT_SCALE = 1.35, BOARD_SCALE = 1.4, BENCH_SCALE = 1.2;
@@ -393,12 +442,18 @@ function terrainH(x, z) {
   if (e > 0) { return Math.min(1.8, Math.floor(e * 1.25) * 0.5 + 0.5); }
   return 0;
 }
+/* v2.7 — 🎣 동쪽 얼음 연못(타원) 판정 */
+function inPond(x, z) {
+  const dx = (x - POND.x) / POND.rx, dz = (z - POND.z) / POND.rz;
+  return dx * dx + dz * dz <= 1;
+}
 function isPath(x, z) {
-  if (Math.abs(x) <= 5.2 && z >= 7.2 && z <= 24.5) { return true; }              // 앞쪽 넓은 돌길
+  if (inPond(x, z)) { return false; }
+  if (Math.abs(x) <= 5.2 && z >= 7.2 && z <= 34.5) { return true; }              // 남쪽 앞길 (앞 출입구까지)
   if ((x * x) / (16.4 * 16.4) + (z * z) / (12.8 * 12.8) <= 1) { return true; }   // 모닥불 앞 돌광장
-  if (z >= -4.0 && z <= 2.4 && x >= -30.0 && x <= -13.0) { return true; }        // 왼쪽 길
-  if (z >= -4.4 && z <= 1.6 && x >= 13.2 && x <= 28.0) { return true; }          // 오른쪽 길
-  if (Math.abs(x) <= 3.6 && z <= -9.0 && z >= -26.0) { return true; }            // 뒤쪽 길 (단상·알림판)
+  if (z >= -1.6 && z <= 1.6 && x >= -46.0 && x <= -13.0) { return true; }        // 서쪽 길 (텃밭·목장)
+  if (z >= -1.6 && z <= 1.6 && x >= 13.2 && x <= 27.2) { return true; }          // 동쪽 길 (얼음 연못)
+  if (Math.abs(x) <= 3.6 && z <= -9.0 && z >= -34.5) { return true; }            // 뒤쪽 숲길 (단상·알림판·전나무 숲)
   return false;
 }
 
@@ -677,6 +732,116 @@ function makeGlowSprite(color, size, opacity) {
   return s;
 }
 
+/* ══════════════ v2.7 — 5구역 소품: 🎣 얼음 연못 · 🥬 텃밭 · 🏚️ 헛간 · 🌾 건초 · 🪧 구역 팻말 ══════════════ */
+function buildPondProps(vb, gb) {
+  /* 얼음 균열 (밝은 선) */
+  const cracks = [[-2.8, 2.0, 3.4, 0.07], [1.5, -2.8, 0.07, 2.8], [-3.6, -2.2, 2.4, 0.07], [3.2, 2.6, 0.07, 2.2], [0.4, 3.6, 2.6, 0.06]];
+  for (const c of cracks) { vb.box(POND.x + c[0], 0.012, POND.z + c[1], c[2], 0.02, c[3], '#e6f7ff'); }
+  /* 얼음 낚시 구멍: 짙은 얼음 테두리 + 물구멍 + 발광 */
+  const hx = FISH_HOLE.x, hz = FISH_HOLE.z;
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    vb.box(hx + Math.cos(a) * 1.32, 0.05, hz + Math.sin(a) * 1.32, 0.52, 0.1, 0.52, i % 2 ? '#1d4e6b' : '#265f80');
+  }
+  vb.box(hx, 0.03, hz, 1.9, 0.06, 1.9, '#0c2f4a');
+  gb.box(hx, 0.065, hz, 1.3, 0.03, 1.3, '#2b8fb8');
+  gb.box(hx, 0.075, hz, 0.78, 0.03, 0.78, '#7fe9ff');
+  gb.box(hx, 0.085, hz, 0.34, 0.03, 0.34, '#d8fbff');
+  /* 눈 쌓인 얼음 둑 (연못 가장자리 돌) */
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + 0.2;
+    const px = POND.x + Math.cos(a) * (POND.rx + 0.5), pz = POND.z + Math.sin(a) * (POND.rz + 0.5);
+    vb.box(px, 0.18, pz, 0.7, 0.36, 0.7, i % 2 ? '#c9d6e6' : '#dfe8f5');
+    vb.box(px, 0.39, pz, 0.56, 0.1, 0.56, '#f6faff');
+  }
+  /* 낚시 의자 · 양동이 */
+  vb.box(hx - 2.2, 0.2, hz + 0.4, 0.6, 0.4, 0.6, '#7b4e2c');
+  vb.box(hx - 2.2, 0.44, hz - 0.05, 0.6, 0.5, 0.1, '#8a5a34');
+  vb.box(hx - 1.5, 0.16, hz + 0.8, 0.36, 0.32, 0.36, '#4aa3c7');
+  vb.box(hx - 1.5, 0.34, hz + 0.8, 0.28, 0.06, 0.28, '#1d4e6b');
+}
+function buildGardenPlot(vb, gb, g, seed) {
+  const x = g.x, z = g.z, hx = g.hx, hz = g.hz;
+  const wood = '#8a5a34', snow = '#f6faff';
+  const post = (px, pz) => { vb.box(px, 0.44, pz, 0.2, 0.88, 0.2, wood); vb.box(px, 0.92, pz, 0.28, 0.09, 0.28, snow); };
+  const railX = (x1, x2, pz) => { const mx = (x1 + x2) / 2, len = Math.abs(x2 - x1); vb.box(mx, 0.36, pz, len, 0.12, 0.11, '#7b4e2c'); vb.box(mx, 0.68, pz, len, 0.12, 0.11, '#8a5a34'); };
+  const railZ = (px, z1, z2) => { const mz = (z1 + z2) / 2, len = Math.abs(z2 - z1); vb.box(px, 0.36, mz, 0.11, 0.12, len, '#7b4e2c'); vb.box(px, 0.68, mz, 0.11, 0.12, len, '#8a5a34'); };
+  const n = 4;
+  for (let i = 0; i <= n; i++) {
+    const px = x - hx + (i / n) * hx * 2;
+    post(px, z - hz); post(px, z + hz);
+    if (i < n) {
+      railX(px, px + hx * 2 / n, z - hz);
+      if (i !== 1 && i !== 2) { railX(px, px + hx * 2 / n, z + hz); }   // 앞쪽 가운데는 출입구
+    }
+  }
+  for (let i = 1; i < 3; i++) {
+    const pz0 = z - hz + (i / 3) * hz * 2, pz1 = z - hz + ((i + 1) / 3) * hz * 2;
+    post(x - hx, pz0); post(x + hx, pz0);
+    railZ(x - hx, pz0, pz1); railZ(x + hx, pz0, pz1);
+    if (i === 2) { post(x - hx, pz1); post(x + hx, pz1); }
+  }
+  /* 흙 이랑 + 겨울 배추 */
+  const crops = ['#7ec27a', '#a6d98b', '#5aa46b'];
+  for (let r = 0; r < 4; r++) {
+    const rz = z - hz + 0.75 + r * ((hz * 2 - 1.5) / 3);
+    vb.box(x, 0.09, rz, hx * 2 - 0.9, 0.18, 0.62, r % 2 ? '#6f4a30' : '#7a5236');
+    vb.box(x, 0.19, rz, hx * 2 - 0.9, 0.03, 0.5, '#f6faff');
+    for (let c = 0; c < 5; c++) {
+      const cx = x - hx + 1.1 + c * ((hx * 2 - 2.2) / 4);
+      const hh = 0.3 + hash2(seed + r, c) * 0.16;
+      vb.box(cx, 0.2 + hh / 2, rz, 0.42, hh, 0.42, crops[(seed + r + c) % 3]);
+      vb.box(cx, 0.2 + hh + 0.04, rz, 0.32, 0.08, 0.32, c % 2 ? '#ffffff' : '#eef4fc');
+    }
+  }
+}
+function buildShed(vb, gb) {
+  const x = SHED_POS.x, z = SHED_POS.z;
+  const W = 3.6, D = 2.8, H = 1.9;
+  const logs = ['#8a5a34', '#7b4e2c', '#96613a', '#6f4525'];
+  for (let r = 0; r < 5; r++) {
+    const y = (H / 5) * (r + 0.5);
+    for (const sz of [-1, 1]) { vb.box(x, y, z + sz * (D / 2 - 0.08), W, (H / 5) * 0.9, 0.18, logs[r % 4]); }
+    for (const sx of [-1, 1]) { vb.box(x + sx * (W / 2 - 0.08), y, z, 0.18, (H / 5) * 0.9, D, logs[(r + 1) % 4]); }
+  }
+  /* 눈 덮인 박공 지붕 */
+  for (let k = 0; k < 3; k++) {
+    const rw = W + 0.7 - k * 0.95, ry = H + 0.14 + k * 0.26;
+    vb.box(x, ry, z, rw, 0.24, D + 0.7 - k * 0.16, k === 2 ? '#f8fbff' : '#f0f5fd', '#ffffff');
+    if (k > 0) { vb.box(x, ry - 0.13, z, rw - 0.14, 0.09, D + 0.5, '#7b4e2c'); }
+  }
+  /* 문 · 창문 불빛 · 건초 더미 */
+  vb.box(x, 0.72, z + D / 2 + 0.02, 0.86, 1.44, 0.1, '#4a2f1c');
+  vb.box(x, 0.74, z + D / 2 + 0.08, 0.68, 1.2, 0.05, '#8a5a34');
+  gb.box(x - 0.9, 1.05, z + D / 2 + 0.06, 0.5, 0.46, 0.05, '#ffcf7a');
+  vb.box(x - 0.9, 1.05, z + D / 2 + 0.02, 0.64, 0.6, 0.07, '#3a2a1c');
+  vb.box(x + 0.9, 1.05, z + D / 2 + 0.02, 0.64, 0.6, 0.07, '#3a2a1c');
+  gb.box(x + 0.9, 1.05, z + D / 2 + 0.06, 0.5, 0.46, 0.05, '#ffcf7a');
+  vb.box(x + W / 2 + 0.04, 0.5, z + 0.6, 0.24, 1.0, 0.5, '#9c6a3e');
+  vb.box(x + W / 2 + 0.04, 0.7, z + 0.6, 0.24, 0.5, 0.44, '#ffd45e');
+}
+function buildHay(vb, hx, hz) {
+  for (let i = 0; i < 4; i++) {
+    const dx = (i - 1.5) * 0.34;
+    for (let k = 0; k < 3; k++) { vb.box(hx + dx, 0.2 + k * 0.34, hz, 0.32, 0.3, 0.86 - k * 0.16, k === 1 ? '#f0cf7a' : '#e0b957'); }
+  }
+  vb.box(hx, 0.78, hz, 1.3, 0.12, 0.5, '#f6faff');
+}
+function makeZoneSign(text, x, z, rotY) {
+  const g = new THREE.Group();
+  g.position.set(x, groundYAt(x, z), z);
+  g.rotation.y = rotY;
+  const vb = new Vox();
+  vb.box(0, 0.5, 0, 0.14, 1.0, 0.14, '#6f4525');
+  vb.box(0, 0.98, 0, 0.5, 0.08, 0.2, '#5c3d24');
+  g.add(vb.mesh(matVoxel));
+  const tex = makeNameplateTexture(text);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.48), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+  plate.position.set(0, 1.28, 0.03);
+  g.add(plate);
+  return g;
+}
+
 function buildWorld() {
   if (worldBuilt) { return; }
   worldBuilt = true;
@@ -684,34 +849,44 @@ function buildWorld() {
   const vb = new Vox();       // 정적 복셀 (Lambert)
   const gb = new Vox();       // 발광 복셀 (Basic)
 
-  /* ── 1) 눈밭 지형 + 돌길 (v2.4 — 72×48 클리어링 + 숲 가장자리 스노우뱅크) ── */
+  /* ── 1) 눈밭 지형 + 돌길 + 🎣 동쪽 얼음 연못 (v2.7 — 104×70 클리어링 + 숲 가장자리 스노우뱅크) ── */
   const GX = WORLD.gridX, GZ = WORLD.gridZ;
   for (let x = -GX; x <= GX; x++) {
     for (let z = -GZ; z <= GZ; z++) {
       const h = terrainH(x, z);
       const r = hash2(x, z);
-      const path = isPath(x, z) && h < 0.01;
+      const pond = h < 0.01 && inPond(x, z);
+      const path = !pond && isPath(x, z) && h < 0.01;
       let topCol, sideCol;
-      if (path) {
+      if (pond) {
+        topCol = ICES[Math.floor(r * ICES.length) % ICES.length];
+        sideCol = '#7fb8d8';
+      } else if (path) {
         topCol = STONES[Math.floor(r * STONES.length) % STONES.length];
         sideCol = '#8f95a1';
       } else {
         topCol = SNOWS[Math.floor(r * SNOWS.length) % SNOWS.length];
         sideCol = DIRTS[Math.floor(hash2(x + 7, z + 3) * DIRTS.length) % DIRTS.length];
       }
-      const thick = path ? 0.2 : 0.26;
-      vb.box(x, h - thick / 2, z, 1.0, thick, 1.0, topCol);
-      if (h > 0.3) {
-        // raised snowbank: dirt column beneath the snow cap
-        vb.box(x, (h - thick) / 2, z, 0.98, h - thick, 0.98, sideCol);
-      } else if (Math.abs(x) >= GX - 1 || Math.abs(z) >= GZ - 1) {
-        // border cliff face
-        vb.box(x, -0.75, z, 0.98, 1.3, 0.98, sideCol);
+      const thick = pond ? 0.16 : (path ? 0.2 : 0.26);
+      /* v2.7 — 성능: 위를 덮지 않는 평지 내부 타일은 윗면 쿼드 하나만 (92% 감소) */
+      const flatInner = h < 0.01 && Math.abs(x) < GX && Math.abs(z) < GZ && terrainH(x + 1, z) < 0.01 && terrainH(x - 1, z) < 0.01 && terrainH(x, z + 1) < 0.01 && terrainH(x, z - 1) < 0.01;
+      if (flatInner) {
+        vb.top(x, 0, z, 1.0, 1.0, topCol);
+      } else {
+        vb.box(x, h - thick / 2, z, 1.0, thick, 1.0, topCol);
+        if (h > 0.3) {
+          // raised snowbank: dirt column beneath the snow cap
+          vb.box(x, (h - thick) / 2, z, 0.98, h - thick, 0.98, sideCol);
+        } else if (Math.abs(x) >= GX - 1 || Math.abs(z) >= GZ - 1) {
+          // border cliff face
+          vb.box(x, -0.75, z, 0.98, 1.3, 0.98, sideCol);
+        }
       }
     }
   }
-  // a few loose flat stones on the front path (v2.4 — 2배 길어진 앞길)
-  for (let i = 0; i < 40; i++) {
+  // a few loose flat stones on the front path (v2.7 — 104×70 남쪽 앞길)
+  for (let i = 0; i < 46; i++) {
     const sx = Math.round((hash2(i, 1.3) - 0.5) * 9.2);
     const sz = 8 + Math.floor(hash2(i, 2.7) * 26);
     const r = hash2(i + 4, 8.1);
@@ -808,13 +983,13 @@ function buildWorld() {
     scene.add(bn);
   }
 
-  // fences (v2.4 — 72×48 둘레 전체 · 앞쪽 출입구 |x|<6.4 · 뒤쪽 출입구 |x|<4.6)
-  addFence(vb, -36.0, 23.4, -6.4, 23.4);
-  addFence(vb, 6.4, 23.4, 36.0, 23.4);
-  addFence(vb, -36.0, -23.4, -4.6, -23.4);
-  addFence(vb, 4.6, -23.4, 36.0, -23.4);
-  addFence(vb, -36.0, -23.4, -36.0, 23.4);
-  addFence(vb, 36.0, -23.4, 36.0, 23.4);
+  // fences (v2.7 — 104×70 둘레 전체 · 앞쪽 출입구 |x|<6.4 · 뒤쪽 출입구 |x|<4.6)
+  addFence(vb, -51.0, 34.4, -6.4, 34.4);
+  addFence(vb, 6.4, 34.4, 51.0, 34.4);
+  addFence(vb, -51.0, -34.4, -4.6, -34.4);
+  addFence(vb, 4.6, -34.4, 51.0, -34.4);
+  addFence(vb, -51.0, -34.4, -51.0, 34.4);
+  addFence(vb, 51.0, -34.4, 51.0, 34.4);
 
   // blanket rug
   const rg = RUG_SPOT;
@@ -832,20 +1007,34 @@ function buildWorld() {
     vb.box(rk[0], rs * 0.9 + 0.07, rk[1], rs * 0.92, 0.16, rs * 0.92, '#f4f8ff');
   }
 
+  /* ── v2.7 5구역 소품: 🎣 동쪽 얼음 연못 · 🥬 서쪽 텃밭 · 🏚️ 헛간 · 🌾 건초 ── */
+  buildPondProps(vb, gb);
+  buildGardenPlot(vb, gb, GARDEN_PLOTS[0], 3);
+  buildGardenPlot(vb, gb, GARDEN_PLOTS[1], 9);
+  buildShed(vb, gb);
+  for (let i = 0; i < HAY_SPOTS.length; i++) { buildHay(vb, HAY_SPOTS[i][0], HAY_SPOTS[i][1]); }
+
   /* ── 4) 정적 메쉬 합치기 ── */
   const staticMesh = vb.mesh(matVoxel);
   scene.add(staticMesh);
   const glowMesh = gb.mesh(matGlow);
   scene.add(glowMesh);
 
-  /* ── 5) 소나무 숲 (살랑이는 그룹) — v2.4: 72×48 클리어링 바깥 스노우뱅크 둘레 전체를 소나무 링으로 감싼다 ── */
+  /* ── v2.7 🪧 5구역 팻말 + 🎣 얼음 연못 발광 글로우 ── */
+  const signDefs = [['🌲 전나무 숲', 4.7, -13.6, -0.5], ['🎣 얼음 연못', 25.0, -2.9, 0.35], ['🥬 텃밭 · 목장', -13.8, -2.8, 0.55], ['⛺ 남쪽 개인 캠프', -5.9, 25.0, -0.9]];
+  for (const sd of signDefs) { scene.add(makeZoneSign(sd[0], sd[1], sd[2], sd[3])); }
+  fishHoleGlow = makeGlowSprite('#8fe9ff', 3.6, 0.5);
+  fishHoleGlow.position.set(FISH_HOLE.x, 0.55, FISH_HOLE.z);
+  scene.add(fishHoleGlow);
+
+  /* ── 5) 소나무 숲 (살랑이는 그룹) — v2.7: 104×70 클리어링 바깥 스노우뱅크 둘레 전체를 소나무 링으로 감싼다 ── */
   const treePos = [];
-  for (let i = 0; i < 14; i++) { treePos.push([-41.5 + i * 6.3 + (hash2(i, 3.1) - 0.5) * 2.4, -27.6 - hash2(i, 5.7) * 2.8]); }
-  for (let i = 0; i < 14; i++) { treePos.push([-41.5 + i * 6.3 + (hash2(i + 20, 3.1) - 0.5) * 2.4, 27.6 + hash2(i + 20, 5.7) * 2.8]); }
-  for (let i = 0; i < 9; i++) { treePos.push([-40.2 - hash2(i + 40, 1.3) * 3.0, -24 + i * 6.0 + (hash2(i + 40, 2.1) - 0.5) * 2.4]); }
-  for (let i = 0; i < 9; i++) { treePos.push([40.2 + hash2(i + 60, 1.3) * 3.0, -24 + i * 6.0 + (hash2(i + 60, 2.1) - 0.5) * 2.4]); }
-  for (let i = 0; i < 6; i++) { treePos.push([-33 + i * 13.2 + (hash2(i + 80, 3.3) - 0.5) * 3.0, 30.2 + hash2(i + 80, 7.1) * 1.6]); }
-  for (let i = 0; i < 6; i++) { treePos.push([-33 + i * 13.2 + (hash2(i + 90, 3.3) - 0.5) * 3.0, -30.2 - hash2(i + 90, 7.1) * 1.6]); }
+  for (let i = 0; i < 15; i++) { treePos.push([-56 + i * 8.0 + (hash2(i, 3.1) - 0.5) * 3.0, -38.6 - hash2(i, 5.7) * 2.8]); }
+  for (let i = 0; i < 15; i++) { treePos.push([-56 + i * 8.0 + (hash2(i + 20, 3.1) - 0.5) * 3.0, 38.6 + hash2(i + 20, 5.7) * 2.8]); }
+  for (let i = 0; i < 10; i++) { treePos.push([-57.2 - hash2(i + 40, 1.3) * 3.0, -32 + i * 7.1 + (hash2(i + 40, 2.1) - 0.5) * 2.6]); }
+  for (let i = 0; i < 10; i++) { treePos.push([57.2 + hash2(i + 60, 1.3) * 3.0, -32 + i * 7.1 + (hash2(i + 60, 2.1) - 0.5) * 2.6]); }
+  for (let i = 0; i < 7; i++) { treePos.push([-48 + i * 16 + (hash2(i + 80, 3.3) - 0.5) * 4.0, 41.4 + hash2(i + 80, 7.1) * 1.6]); }
+  for (let i = 0; i < 7; i++) { treePos.push([-48 + i * 16 + (hash2(i + 90, 3.3) - 0.5) * 4.0, -41.4 - hash2(i + 90, 7.1) * 1.6]); }
   for (let i = 0; i < treePos.length; i++) {
     const tx = treePos[i][0], tz = treePos[i][1];
     const g = new THREE.Group();
@@ -869,6 +1058,29 @@ function buildWorld() {
     swayers.push({ obj: g, kind: 'tree', ph: i * 2.3, amp: 0.014 });
   }
 
+  /* ── v2.7 🌲 북쪽 전나무 숲: 클리어링 안 북쪽에 빽빽한 소나무 26그루 (숲길·알림판·텐트 자리 비움 · 장작나무와 3.6칸 간격) ── */
+  forestPines.length = 0;
+  for (let i = 0; i < 260 && forestPines.length < 26; i++) {
+    const fx = (hash2(i * 3 + 1, 7.3) - 0.5) * 2 * 36;
+    const fz = FOREST_ZONE.zMax - hash2(i * 5 + 2, 2.9) * 17.5;
+    if (Math.abs(fx) < 5.4) { continue; }                                   // 숲길 비움
+    if (inRect(fx, fz, { x: BOARD_RECT.x, z: BOARD_RECT.z, hx: BOARD_RECT.hx + 1.8, hz: BOARD_RECT.hz + 1.8 })) { continue; }
+    if (fz > -18.5 && (Math.abs(fx + 21.6) < 8.2 || Math.abs(fx - 20.8) < 8.2)) { continue; }   // 텐트 뒤 공간
+    let bad = false;
+    for (const tr of TREE_SPOTS) { if (Math.hypot(fx - tr[0], fz - tr[1]) < 3.6) { bad = true; break; } }
+    if (bad) { continue; }
+    for (const p of forestPines) { if (Math.hypot(fx - p[0], fz - p[1]) < 3.1) { bad = true; break; } }
+    if (bad) { continue; }
+    forestPines.push([fx, fz]);
+    const g = new THREE.Group();
+    g.position.set(fx, terrainH(fx, fz), fz);
+    g.rotation.y = (i * 1.3) % 6.28;
+    g.scale.setScalar(1.12 + hash2(i, 4.1) * 0.62);
+    g.add(makeTree(i + 40).mesh(matVoxel));
+    scene.add(g);
+    swayers.push({ obj: g, kind: 'tree', ph: i * 1.3, amp: 0.011 });
+  }
+
   /* ── v2.5 🪵 장작 나무: F 로 흔들면 장작이 떨어지는 소나무 (울타리 안 외곽 10그루 · 나무 옆에 장작 더미) ── */
   for (let i = 0; i < TREE_SPOTS.length; i++) {
     const tx = TREE_SPOTS[i][0], tz = TREE_SPOTS[i][1];
@@ -888,12 +1100,13 @@ function buildWorld() {
     interactiveTrees.push({ x: tx, z: tz, group: g, ph: i * 1.7, shakeStart: -9999, shakeUntil: -9999, readyAt: 0 });
   }
 
-  /* ── 6) 풀숲 (살랑이는 복셀 풀) — v2.4: 72×48 전체에 시드 기반으로 뿌린다 ── */
+  /* ── 6) 풀숲 (살랑이는 복셀 풀) — v2.7: 104×70 전체에 시드 기반으로 뿌린다 ── */
   let grassN = 0;
-  for (let i = 0; i < 190; i++) {
+  for (let i = 0; i < 280; i++) {
     const gx = (hash2(i, 1.7) - 0.5) * 2 * (WORLD.walkX - 1.2);
     const gz = (hash2(i, 4.3) - 0.5) * 2 * (WORLD.walkZMax - 1.2);
     if (isPath(gx, gz) || isPath(Math.round(gx), Math.round(gz))) { continue; }
+    if (inPond(gx, gz) || inPond(gx + 1, gz) || inPond(gx, gz + 1)) { continue; }
     if (Math.hypot(gx, gz) < 6.5) { continue; }
     if (!walkable(gx, gz)) { continue; }
     const g = new THREE.Group();
@@ -905,13 +1118,13 @@ function buildWorld() {
   }
 
   /* ── 7) 눈 내리는 복셀 눈송이 (InstancedMesh) ── */
-  snowState.count = 280;
+  snowState.count = 360;
   snowState.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.15, 0.15, 0.15), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88, depthWrite: false }), snowState.count);
   snowState.mesh.frustumCulled = false;
   snowState.items = [];
   for (let i = 0; i < snowState.count; i++) {
     snowState.items.push({
-      x: rand(-64, 64), y: rand(0, 26), z: rand(-48, 48),
+      x: rand(-78, 78), y: rand(0, 26), z: rand(-60, 60),
       s: rand(0.55, 1.25), size: rand(0.6, 1.5), ph: rand(0, 6.28), drift: rand(-0.4, 0.4)
     });
   }
@@ -1352,7 +1565,7 @@ function buildCharacterModel(cfg) {
   return { root, legL, legR, armL, armR, body, head, tail: hasTail ? tail : null, wings: wingGroups, shadow, faceMat, face, tagY };
 }
 
-/* ── 에이전트 ↔ 캐릭터 — v2.4: 72×48 캠핑장 기준 + 살아있는 행동 ── */
+/* ── v2.7 — 에이전트 ↔ 캐릭터: 104×70 5구역 기준 + 살아있는 행동 ── */
 function pctToWorld(px, py) {
   let x = ((Number(px) || 50) - 50) / 50 * WORLD.pctX;
   let z = ((Number(py) || 55) - 55) / 45 * WORLD.pctZ;
@@ -1367,14 +1580,21 @@ function pctToWorld(px, py) {
   if (inRect(x, z, TENT_RECT_R)) { z = TENT_RECT_R.z + TENT_RECT_R.hz + 0.5; }
   if (inRect(x, z, BOARD_RECT)) { z = BOARD_RECT.z + BOARD_RECT.hz + 0.6; }
   for (const tr of TREE_SPOTS) { const dd = Math.hypot(x - tr[0], z - tr[1]); if (dd < TREE_RADIUS + 0.6) { const k = (TREE_RADIUS + 0.7) / (dd || 0.001); x = tr[0] + (x - tr[0]) * k; z = tr[1] + (z - tr[1]) * k; } }
+  /* v2.7 — 🎣 얼음 구멍 · 🥬 텃밭 · 🏚️ 헛간 · 🌾 건초 · 🌲 숲 소나무 자리 회피 */
+  for (const g of GARDEN_PLOTS) { if (Math.abs(x - g.x) < g.hx + 0.4 && Math.abs(z - g.z) < g.hz + 0.4) { z = g.z + g.hz + 0.6; } }
+  if (Math.abs(x - SHED_POS.x) < SHED_RECT.hx + 0.4 && Math.abs(z - SHED_POS.z) < SHED_RECT.hz + 0.4) { z = SHED_POS.z + SHED_RECT.hz + 0.6; }
+  for (const h of HAY_SPOTS) { const dd = Math.hypot(x - h[0], z - h[1]); if (dd < 1.3) { const k = 1.4 / (dd || 0.001); x = h[0] + (x - h[0]) * k; z = h[1] + (z - h[1]) * k; } }
+  for (const p of forestPines) { const dd = Math.hypot(x - p[0], z - p[1]); if (dd < 1.6) { const k = 1.7 / (dd || 0.001); x = p[0] + (x - p[0]) * k; z = p[1] + (z - p[1]) * k; } }
+  { const dh = Math.hypot(x - FISH_HOLE.x, z - FISH_HOLE.z); if (dh < FISH_HOLE.r + 1.4) { const k = (FISH_HOLE.r + 1.5) / (dh || 0.001); x = FISH_HOLE.x + (x - FISH_HOLE.x) * k; z = FISH_HOLE.z + (z - FISH_HOLE.z) * k; } }
   return { x, z };
 }
-/* v2.4 — 자율 산책: 울타리 안 전체(x -34~34, z -22.4~22.4)의 walkable 구역 */
+/* v2.7 — 자율 산책: 울타리 안 전체(x -50~50, z -33.4~33.4)의 walkable 구역 */
 const WANDER = { xMin: -WORLD.walkX, xMax: WORLD.walkX, zMin: WORLD.walkZMin, zMax: WORLD.walkZMax };
 function inRect(x, z, r) { return x > r.x - r.hx && x < r.x + r.hx && z > r.z - r.hz && z < r.z + r.hz; }
 function walkable(x, z) {
   if (Math.abs(x) > WORLD.walkX || z > WORLD.walkZMax || z < WORLD.walkZMin) { return false; }
   if (Math.hypot(x, z) < WORLD.fireGap) { return false; }               // 모닥불 화덕 주변
+  if (inPond(x, z)) { return Math.hypot(x - FISH_HOLE.x, z - FISH_HOLE.z) > FISH_HOLE.r; }   // v2.7 — 얼음은 걷기 가능 · 낚시 구멍은 막음
   if (inRect(x, z, TENT_RECT_L)) { return false; }                      // 왼쪽 텐트
   if (inRect(x, z, TENT_RECT_R)) { return false; }                      // 오른쪽 텐트
   if (inRect(x, z, BOARD_RECT)) { return false; }                       // 알림판
@@ -1382,6 +1602,10 @@ function walkable(x, z) {
   for (const r of ROCK_SPOTS) { if (Math.hypot(x - r[0], z - r[1]) < 1.35) { return false; } }                     // 바위
   for (const sp of SAPLING_SPOTS) { if (Math.hypot(x - sp[0], z - sp[1]) < 1.15) { return false; } }               // 작은 소나무
   for (const tr of TREE_SPOTS) { if (Math.hypot(x - tr[0], z - tr[1]) < TREE_RADIUS) { return false; } }           // v2.5 장작 나무
+  for (const p of forestPines) { if (Math.hypot(x - p[0], z - p[1]) < 1.05) { return false; } }                    // v2.7 숲 소나무
+  for (const g of GARDEN_PLOTS) { if (Math.abs(x - g.x) < g.hx && Math.abs(z - g.z) < g.hz) { return false; } }    // v2.7 텃밭
+  if (Math.abs(x - SHED_POS.x) < SHED_RECT.hx && Math.abs(z - SHED_POS.z) < SHED_RECT.hz) { return false; }       // v2.7 헛간
+  for (const h of HAY_SPOTS) { if (Math.hypot(x - h[0], z - h[1]) < 0.95) { return false; } }                       // v2.7 건초
   for (const e of envState.items) {                                     // v2.4 개인 텐트·모닥불
     if (e.kind === 'tent') { if (Math.abs(x - e.x) < 2.0 && Math.abs(z - e.z) < 2.0) { return false; } }
     else if (Math.hypot(x - e.x, z - e.z) < 1.4) { return false; }
@@ -1391,6 +1615,32 @@ function walkable(x, z) {
     if (Math.abs(x - CAMP_PLOT.x) < blk.hx && Math.abs(z - CAMP_PLOT.z) < blk.hz) { return false; }
   }
   return true;
+}
+/* v2.7 — 안티 스턱: 점 (x,z) 가 어떤 고체 충돌(텐트·통나무 집·나무·텐트·기타) 안에 있는지 → 그 중심을 돌려준다 */
+function containingBlocker(x, z) {
+  if (Math.abs(x) > WORLD.walkX || z > WORLD.walkZMax || z < WORLD.walkZMin) { return { x: clamp(x, -WORLD.walkX, WORLD.walkX), z: clamp(z, WORLD.walkZMin, WORLD.walkZMax) }; }
+  if (Math.hypot(x, z) < WORLD.fireGap) { return { x: 0, z: 0 }; }
+  if (inPond(x, z)) { return { x: FISH_HOLE.x, z: FISH_HOLE.z }; }
+  if (inRect(x, z, TENT_RECT_L)) { return { x: TENT_RECT_L.x, z: TENT_RECT_L.z }; }
+  if (inRect(x, z, TENT_RECT_R)) { return { x: TENT_RECT_R.x, z: TENT_RECT_R.z }; }
+  if (inRect(x, z, BOARD_RECT)) { return { x: BOARD_RECT.x, z: BOARD_RECT.z }; }
+  for (const bn of BENCH_SPOTS) { if (Math.abs(x - bn[0]) < 2.1 && Math.abs(z - bn[1]) < 1.0) { return { x: bn[0], z: bn[1] }; } }
+  for (const r of ROCK_SPOTS) { if (Math.hypot(x - r[0], z - r[1]) < 1.35) { return { x: r[0], z: r[1] }; } }
+  for (const sp of SAPLING_SPOTS) { if (Math.hypot(x - sp[0], z - sp[1]) < 1.15) { return { x: sp[0], z: sp[1] }; } }
+  for (const tr of TREE_SPOTS) { if (Math.hypot(x - tr[0], z - tr[1]) < TREE_RADIUS) { return { x: tr[0], z: tr[1] }; } }
+  for (const p of forestPines) { if (Math.hypot(x - p[0], z - p[1]) < 1.05) { return { x: p[0], z: p[1] }; } }
+  for (const g of GARDEN_PLOTS) { if (Math.abs(x - g.x) < g.hx && Math.abs(z - g.z) < g.hz) { return { x: g.x, z: g.z }; } }
+  if (Math.abs(x - SHED_POS.x) < SHED_RECT.hx && Math.abs(z - SHED_POS.z) < SHED_RECT.hz) { return { x: SHED_POS.x, z: SHED_POS.z }; }
+  for (const h of HAY_SPOTS) { if (Math.hypot(x - h[0], z - h[1]) < 0.95) { return { x: h[0], z: h[1] }; } }
+  for (const e of envState.items) {
+    if (e.kind === 'tent') { if (Math.abs(x - e.x) < 2.0 && Math.abs(z - e.z) < 2.0) { return { x: e.x, z: e.z }; } }
+    else if (Math.hypot(x - e.x, z - e.z) < 1.4) { return { x: e.x, z: e.z }; }
+  }
+  if (game.campTier >= 1) {
+    const blk = CAMP_BLOCK[Math.min(game.campTier, 3) - 1];
+    if (Math.abs(x - CAMP_PLOT.x) < blk.hx && Math.abs(z - CAMP_PLOT.z) < blk.hz) { return { x: CAMP_PLOT.x, z: CAMP_PLOT.z }; }
+  }
+  return null;
 }
 function pathClear(x1, z1, x2, z2) {
   const d = Math.hypot(x2 - x1, z2 - z1);
@@ -1466,9 +1716,9 @@ function pickWanderTarget(c, aroundHome) {
       tx = c.home.x + Math.cos(a) * r; tz = c.home.z + Math.sin(a) * r;
       if (Math.hypot(tx - c.x, tz - c.z) < 0.4) { continue; }
     } else {
-      // 반은 모닥불 근처, 반은 울타리 안 먼 곳까지 — 72×48 캠핑장 전체를 골고루 누빈다
+      // 반은 모닥불 근처, 반은 울타리 안 먼 곳까지 — 104×70 캠핑장 전체를 골고루 누빈다
       if (i < tries / 2) {
-        const a = rand(0, Math.PI * 2), r = rand(4.2, 15.5);
+        const a = rand(0, Math.PI * 2), r = rand(4.2, 24);
         tx = Math.cos(a) * r * 1.35; tz = Math.sin(a) * r * 0.9;
       } else {
         tx = rand(WANDER.xMin, WANDER.xMax); tz = rand(WANDER.zMin, WANDER.zMax);
@@ -1502,7 +1752,7 @@ function outerRestSpot(c) {
 }
 function freshSpotFor(c) {
   for (let i = 0; i < 34; i++) {
-    const a = rand(0, Math.PI * 2), r = rand(6.5, 17);
+    const a = rand(0, Math.PI * 2), r = rand(6.5, 28);
     const tx = clamp(Math.cos(a) * r * 1.35, WANDER.xMin + 1, WANDER.xMax - 1);
     const tz = clamp(Math.sin(a) * r * 0.95, WANDER.zMin + 1, WANDER.zMax - 1);
     if (Math.hypot(tx - c.x, tz - c.z) < 4.5) { continue; }
@@ -1611,7 +1861,7 @@ function createAgentChar(agent) {
     tagY: model.tagY, lastSx: -9999, lastSy: -9999,
     /* v2.4 살아있는 행동 상태 */
     talkUntil: 0, partnerId: null, stageUntil: 0, strollUntil: 0, listenUntil: 0,
-    restSpot: null, lastChatAt: 0, tagRest: false, tagStage: false,
+    restSpot: null, lastChatAt: 0, tagRest: false, tagStage: false, lastBubAt: 0,
     sig: JSON.stringify([agent.id, agent.voxel || null, agent.aiType || '', agent.name || ''])
   };
   updateTagIdentity(c, agent);
@@ -1654,13 +1904,22 @@ function syncAgents(agents) {
     }
     const h = pctToWorld(a.x, a.y);
     c.home = h;
-    // 새 말풍선이면 8초간 보여 줘
+    // v2.7 — 머리 위 말풍선: 진짜 최근(3분 이내) 메시지이거나, 로드 뒤 새로 들어온 말풍선만 6~8초 보여 준다 (오래된 환영 멘트 재생 금지!)
     const btxt = String(a.bubble || '').slice(0, 60);
-    if (btxt !== c.lastBubbleFromState) {
-      c.lastBubbleFromState = btxt;
-      if (btxt) { c.bubUntil = performance.now() + (firstState ? 9000 : 8500); }
+    const bat = Number(a.bubbleAt) || 0;
+    const srvNow0 = Date.now() + serverSkew;
+    const ageMs = bat > 0 ? Math.max(0, srvNow0 - bat) : Infinity;
+    if (!bubblesPrimed) {
+      c.lastBubbleFromState = btxt; c.lastBubAt = bat;
+      if (btxt && ageMs < BUBBLE_FRESH_MS) { c.bubUntil = performance.now() + Math.max(1500, BUBBLE_SHOW_MS - ageMs); }
+    } else if (btxt !== c.lastBubbleFromState || (bat > 0 && bat > (c.lastBubAt || 0))) {
+      c.lastBubbleFromState = btxt; c.lastBubAt = bat;
+      if (btxt) { c.bubUntil = performance.now() + BUBBLE_SHOW_MS; }
+    } else if (bat > (c.lastBubAt || 0)) {
+      c.lastBubAt = bat;
     }
   }
+  bubblesPrimed = true;
   for (const id of Object.keys(chars)) {
     if (!seen[id]) {
       const c = chars[id];
@@ -1688,7 +1947,7 @@ function updateCharBubble(c, now) {
   let bubble = '';
   if (c.demoBubble && now >= c.demoBubble.from && now < c.demoBubble.until) { bubble = c.demoBubble.text; }
   else if (c.agent && c.agent.bubble) {
-    if (!c.bubInit) { c.bubInit = true; c.bubUntil = Math.max(c.bubUntil || 0, now + 8500); }
+    /* v2.7 — bubUntil 은 syncAgents 가 "최근 3분 이내 / 새로 도착" 말풍선에만 세팅한다 (자동 재생 없음) */
     if (now < c.bubUntil) { bubble = String(c.agent.bubble).slice(0, 60); }
   }
   if (bubble !== c.bubbleText) {
@@ -1992,6 +2251,25 @@ function updateTags() {
       }
     }
   }
+  /* v2.7 — 🏠 내 캠프 이름표 (텐트·통나무 집 지붕 위 골드 팻말 — "🏠 시나몬의 캠프 · 내 캠프") */
+  if (campTagEl) {
+    const tier = clamp(game.campTier, 0, 3);
+    const ty = [1.5, 3.3, 5.0, 4.5][tier];
+    v.set(CAMP_PLOT.x, ty, CAMP_PLOT.z).project(camera);
+    if (v.z > 1 || v.z < -1) {
+      if (campTagEl.style.display !== 'none') { campTagEl.style.display = 'none'; }
+    } else {
+      if (campTagEl.style.display === 'none') { campTagEl.style.display = ''; }
+      if (campTagEl.hidden) { campTagEl.hidden = false; }
+      const sx3 = (v.x * 0.5 + 0.5) * w, sy3 = (-v.y * 0.5 + 0.5) * h;
+      const tf3 = 'translate3d(' + sx3.toFixed(2) + 'px,' + sy3.toFixed(2) + 'px,0) translate(-50%,-100%)';
+      if (tf3 !== campTagEl._tf) { campTagEl._tf = tf3; campTagEl.style.transform = tf3; }
+      const wantTx = tier >= 1 ? ('🏠 ' + campNameNow() + '의 캠프') : '⛺ 내 캠프 자리';
+      if (campTagTx !== wantTx && campTagNameEl) { campTagTx = wantTx; campTagNameEl.textContent = wantTx; }
+      const wantSub = tier >= 1 ? '내 캠프' : 'F 로 치기';
+      if (campTagSubTx !== wantSub && campTagSubEl) { campTagSubTx = wantSub; campTagSubEl.textContent = wantSub; }
+    }
+  }
 }
 
 /* ══════════════ 숲속 친구들 (v2.3): 빨간 여우 · 눈사슴 · 복슬 양 2 · 토끼 3 · 파랑새 + 겨울 새 ══════════════ */
@@ -2199,8 +2477,43 @@ function initCritters() {
     pauseUntil: now0 + 3600, phase: 4.1
   });
 
-  // 4) 토끼 3마리 — 캠프 구석구석에서 넓어진 반경으로 깡충깡충
-  const rabbitHomes = [[-12.4, 18.0], [27.6, -2.4], [-26.8, 12.4]];
+  /* ── v2.7 🐑🥬 서쪽 텃밭·목장 터 — 울타리 텃밭과 헛간 앞을 어슬렁대는 복슬 양 2 + 눈사식 1 (직접 월드 좌표) ── */
+  const sheepC = buildSheep();
+  sheepC.group.position.set(-42.0, 0, 13.0);
+  sheepC.group.scale.setScalar(1.22);
+  scene.add(sheepC.group);
+  critters.push({
+    kind: 'walker', who: 'sheep', ...sheepC,
+    waypoints: [[-42.0, 13.0], [-36.0, 16.0], [-33.0, 22.0], [-40.0, 25.0], [-45.5, 19.5]],
+    wp: 0, moving: false, t0: 0, dur: 1, from: { x: -42.0, z: 13.0 }, to: { x: -42.0, z: 13.0 },
+    speed: 0.42, stride: 7, bob: 0.025, pause: 2200, pauseMin: 2400, pauseMax: 5200,
+    pauseUntil: now0 + 2200, phase: 3.3
+  });
+  const sheepD = buildSheep();
+  sheepD.group.position.set(-31.0, 0, 9.0);
+  sheepD.group.scale.setScalar(1.22);
+  scene.add(sheepD.group);
+  critters.push({
+    kind: 'walker', who: 'sheep', ...sheepD,
+    waypoints: [[-31.0, 9.0], [-30.5, 16.0], [-36.5, 19.5], [-33.5, 12.0]],
+    wp: 0, moving: false, t0: 0, dur: 1, from: { x: -31.0, z: 9.0 }, to: { x: -31.0, z: 9.0 },
+    speed: 0.4, stride: 7, bob: 0.025, pause: 2200, pauseMin: 2600, pauseMax: 5400,
+    pauseUntil: now0 + 4200, phase: 5.0
+  });
+  const deer2 = buildDeer();
+  deer2.group.position.set(-30.0, 0, 5.5);
+  deer2.group.scale.setScalar(1.12);
+  scene.add(deer2.group);
+  critters.push({
+    kind: 'walker', who: 'deer', ...deer2,
+    waypoints: [[-30.0, 5.5], [-37.0, 9.0], [-44.0, 8.5], [-46.0, 16.0], [-38.0, 22.5], [-31.0, 19.0]],
+    wp: 0, moving: false, t0: 0, dur: 1, from: { x: -30.0, z: 5.5 }, to: { x: -30.0, z: 5.5 },
+    speed: 0.72, stride: 8.2, bob: 0.03, pause: 1500, pauseMin: 1800, pauseMax: 4200,
+    pauseUntil: now0 + 1200, phase: 0.8
+  });
+
+  // 4) 토끼 3마리 — 캠프 구석구석에서 넓어진 반경으로 깡충깡충 (v2.7: 연못 곁 토끼는 남쪽으로 이동)
+  const rabbitHomes = [[-12.4, 18.0], [24.0, 12.0], [-26.8, 12.4]];
   rabbitHomes.forEach((h, i) => {
     const rb = buildRabbit();
     rb.scale.setScalar(1.3);
@@ -2394,7 +2707,7 @@ function updateFx(now, dt) {
       const it = items[i];
       it.y -= it.s * dt;
       it.x += (it.drift + Math.sin(t * 0.8 + it.ph) * 0.25) * dt;
-      if (it.y < -0.2) { it.y = 25 + rand(0, 2); it.x = rand(-64, 64); it.z = rand(-48, 48); }
+      if (it.y < -0.2) { it.y = 25 + rand(0, 2); it.x = rand(-78, 78); it.z = rand(-60, 60); }
       dummy.position.set(it.x, it.y, it.z);
       dummy.rotation.set(t * 0.4 + it.ph, t * 0.3, 0);
       dummy.scale.setScalar(it.size);
@@ -2446,6 +2759,13 @@ function updateFx(now, dt) {
   if (bottleState.group && bottleState.group.visible) {
     bottleState.group.position.y = 0.05 + Math.abs(Math.sin(t * 1.8 + bottleState.ph)) * 0.12;
     bottleState.group.rotation.y = t * 0.9 + bottleState.ph;
+  }
+  /* v2.7 — 🎣 얼음 낚시 구멍 발광·숨쉬기 펄스 */
+  if (fishHoleGlow) {
+    const fp = 0.44 + 0.18 * Math.sin(t * 2.4);
+    fishHoleGlow.material.opacity = fp;
+    const fs = 3.4 + Math.sin(t * 2.4) * 0.35;
+    fishHoleGlow.scale.set(fs, fs, 1);
   }
   // 🌌 100° 오로라
   if (auroraState.group && auroraState.group.visible) {
@@ -2575,9 +2895,20 @@ function onGameKeyDown(ev) {
     if (key === 'Escape') { ev.preventDefault(); closeBottleNote(); }
     return;
   }
+  /* v2.7 — 🎣 낚시 미니게임이 열려 있으면: F/스페이스=찌 내리기 · Esc/✕=그만두기 · 방향키=그만두고 걷기 */
+  if (fishGame.open) {
+    if (key === 'Escape') { ev.preventDefault(); closeFishing(); return; }
+    if (code === 'KeyF' || code === 'KeyE' || code === 'Space' || key === ' ' || key === 'Spacebar') {
+      ev.preventDefault();
+      if (!ev.repeat) { fishHook(); }
+      return;
+    }
+    if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight') { closeFishing(); }
+  }
   if (key === 'Escape' && shoutOpen) { ev.preventDefault(); closeShout(); return; }
   if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight') {
     ev.preventDefault();
+    if (autoWalk.active) { cancelAutoWalk(); }   // v2.7 — 방향키 누르면 자동 산책 즉시 취소
     keys.add(key);
     return;
   }
@@ -2600,6 +2931,7 @@ function tryJump() {
   const c = pilotChar();
   if (!c) { return; }
   const now = performance.now();
+  if (autoWalk.active) { cancelAutoWalk(); }
   if (!player.manual || player.manualChar !== c.id) { enterManualControl(c, now); }
   else { player.manualUntil = now + MANUAL_IDLE_MS; }
   if (!player.onGround) { return; }
@@ -2610,8 +2942,8 @@ function tryJump() {
 /* 카메라가 조종 중인 AI를 부드럽게 따라온다 (카메라 각도·줌은 그대로) */
 function followPilotCamera(c, dt) {
   const ck = 1 - Math.exp(-dt * 3.4);
-  cam.target.x = clamp(lerp(cam.target.x, c.x * 0.5, ck), -22, 22);
-  cam.target.z = clamp(lerp(cam.target.z, -0.6 + c.z * 0.5, ck), -15, 15);
+  cam.target.x = clamp(lerp(cam.target.x, c.x * 0.5, ck), -32, 32);
+  cam.target.z = clamp(lerp(cam.target.z, -0.6 + c.z * 0.5, ck), -22, 22);
 }
 
 function updatePlayer(now, dt) {
@@ -2631,16 +2963,17 @@ function updatePlayer(now, dt) {
   if (joyX || joyY) { ix += joyX; iz += -joyY; }
   const inLen = Math.hypot(ix, iz);
   if (inLen > 0.01) {
+    if (autoWalk.active) { cancelAutoWalk(); }   // v2.7 — 수동 입력이 자동 산책을 즉시 중단
     if (!player.manual || player.manualChar !== c.id) { enterManualControl(c, now); }
     else { player.manualUntil = now + MANUAL_IDLE_MS; }
   }
-  /* v2.6 — 대화·외침·편지 모달이 열려 있는 동안: 내 AI·상대 AI 모두 그 자리에 얼음 (자동 산책·6초 복귀 금지) */
-  const holdStill = shoutOpen || (profileEl && !profileEl.hidden) || (bottleNoteEl && !bottleNoteEl.hidden) || (!!talkFreezeId && drawerOpen);
+  /* v2.6 — 대화·외침·편지 모달이 열려 있는 동안: 내 AI·상대 AI 모두 그 자리에 얼음 (자동 산책·6초 복귀 금지) · v2.7 낚시 중에도 정지 */
+  const holdStill = shoutOpen || fishGame.open || (profileEl && !profileEl.hidden) || (bottleNoteEl && !bottleNoteEl.hidden) || (!!talkFreezeId && drawerOpen);
   if (holdStill) {
     if (player.manual) { player.manualUntil = now + MANUAL_IDLE_MS; }
     ix = 0; iz = 0; player.vx = 0; player.vz = 0;
     const tc = talkFreezeId ? chars[talkFreezeId] : null;
-    if (tc && !shoutOpen && player.manual) {
+    if (tc && !shoutOpen && !fishGame.open && player.manual) {
       const txw = tc.x - player.x, tzw = tc.z - player.z;
       if (Math.hypot(txw, tzw) > 0.05) { player.yaw = angleLerp(player.yaw, Math.atan2(txw, tzw), 1 - Math.exp(-dt * 8)); }
     }
@@ -2654,20 +2987,36 @@ function updatePlayer(now, dt) {
   const az = cam.az;
   const fx = -Math.cos(az), fz = -Math.sin(az);
   const rx = Math.sin(az), rz = -Math.cos(az);
-  const wantVx = (fx * iz + rx * ix) * PLAYER_SPEED;
-  const wantVz = (fz * iz + rz * ix) * PLAYER_SPEED;
-  const accel = 1 - Math.exp(-dt * (inLen > 0.01 ? 26 : 22));
-  player.vx += (wantVx - player.vx) * accel;
-  player.vz += (wantVz - player.vz) * accel;
-  if (inLen <= 0.01 && Math.hypot(player.vx, player.vz) < 0.05) { player.vx = 0; player.vz = 0; }
+  let wantVx = (fx * iz + rx * ix) * PLAYER_SPEED;
+  let wantVz = (fz * iz + rz * ix) * PLAYER_SPEED;
+  /* v2.7 — 자동 산책 중(수동 입력 없음): BFS 경로를 시간 기준으로 부드럽게 걷는다 (텔레포트 아님 · fps 무관) */
+  const autoNow = autoWalk.active && inLen <= 0.01 && !holdStill;
+  if (autoNow) {
+    const aw = stepAutoWalk(now);
+    if (aw) { wantVx = aw.vx; wantVz = aw.vz; player.vx = aw.vx; player.vz = aw.vz; player.manualUntil = now + MANUAL_IDLE_MS; }
+    else { wantVx = 0; wantVz = 0; player.vx = 0; player.vz = 0; }
+  }
+  const accel = 1 - Math.exp(-dt * ((inLen > 0.01 || autoNow) ? 26 : 22));
+  /* v2.7 — 안티 스턱 ②: 프레임 시작에 이미 고체 충돌 안에 걸쳐 있으면 그 중심에서 멀어지는 이동은 허용 */
+  const blkNow = walkable(player.x, player.z) ? null : containingBlocker(player.x, player.z);
+  const canGo = (tx, tz) => {
+    if (walkable(tx, tz)) { return true; }
+    if (!blkNow) { return false; }
+    return Math.hypot(tx - blkNow.x, tz - blkNow.z) > Math.hypot(player.x - blkNow.x, player.z - blkNow.z) + 0.0001;
+  };
+  if (!autoNow) {
+    player.vx += (wantVx - player.vx) * accel;
+    player.vz += (wantVz - player.vz) * accel;
+    if (inLen <= 0.01 && Math.hypot(player.vx, player.vz) < 0.05) { player.vx = 0; player.vz = 0; }
+    const nx = player.x + player.vx * dt, nz = player.z + player.vz * dt;
+    if (canGo(nx, nz)) { player.x = nx; player.z = nz; }
+    else if (canGo(nx, player.z)) { player.x = nx; player.vz = 0; }
+    else if (canGo(player.x, nz)) { player.z = nz; player.vx = 0; }
+    else { player.vx = 0; player.vz = 0; }
+  }
   const sp = Math.hypot(player.vx, player.vz);
-  const nx = player.x + player.vx * dt, nz = player.z + player.vz * dt;
-  if (walkable(nx, nz)) { player.x = nx; player.z = nz; }
-  else if (walkable(nx, player.z)) { player.x = nx; player.vz = 0; }
-  else if (walkable(player.x, nz)) { player.z = nz; player.vx = 0; }
-  else { player.vx = 0; player.vz = 0; }
   const moving = sp > 0.6;
-  if (moving) { player.yaw = Math.atan2(player.vx, player.vz); }
+  if (moving && !autoNow) { player.yaw = Math.atan2(player.vx, player.vz); }
   c.x = player.x; c.z = player.z;   // 그 AI의 몸이 곧 조종 중인 몸
 
   if (!player.onGround) {
@@ -2745,7 +3094,10 @@ function nearestInteractable() {
   if (df <= 5.6) { take({ kind: 'fire', eff: df - 0.4, dist: df, x: 0, z: 0, y: 2.1, ref: null, label: game.wood > 0 ? '모닥불에 장작 넣기' : '모닥불 — 장작이 필요해요' }); }
   const ds = Math.hypot(px - STAGE.x, pz - STAGE.z);
   if (ds <= STAGE.r + 0.3) { take({ kind: 'stage', eff: ds - 0.6, dist: ds, x: STAGE.x, z: STAGE.z, y: STAGE.h + 2.4, ref: null, label: '단상에서 한 마디 외치기' }); }
-  /* v2.6 — ⛺ 내 캠프 (앞·남서쪽) */
+  /* v2.7 — 🎣 동쪽 얼음 연못 낚시 구멍 */
+  const dfh = Math.hypot(px - FISH_HOLE.x, pz - FISH_HOLE.z);
+  if (dfh <= 3.0) { take({ kind: 'fish', eff: dfh - 0.9, dist: dfh, x: FISH_HOLE.x, z: FISH_HOLE.z, y: 1.5, ref: null, label: fishGame.open ? '얼음 연못 낚시 중' : '얼음 연못에서 낚시하기' }); }
+  /* v2.6 — ⛺ 내 캠프 (남쪽) */
   const dc = Math.hypot(px - CAMP_PLOT.x, pz - CAMP_PLOT.z);
   if (dc <= CAMP_PLOT.r + 1.0) {
     let clabel;
@@ -2783,6 +3135,7 @@ function doInteract() {
   const self = pilotChar();
   if (!self) { return; }
   const now = performance.now();
+  if (autoWalk.active) { cancelAutoWalk(); }
   if (!player.manual || player.manualChar !== self.id) { enterManualControl(self, now); }
   else { player.manualUntil = now + MANUAL_IDLE_MS; }
   const it = nearestInteractable();
@@ -2794,17 +3147,21 @@ function doInteract() {
   else if (it.kind === 'stage') { openShout(); }
   else if (it.kind === 'camp') { interactCamp(); }
   else if (it.kind === 'bottle') { pickupBottle(); }
+  else if (it.kind === 'fish') { startFishing(); }
 }
 
 /* ── v2.6 — 📣 단상 확성기(광장 방송): 단상 위에서 F → 한 마디 외치면 POST /api/plaza/shout → 모두의 광장 피드에 (주인) 골드 뱃지로 보이고 단상 위 큰 골드 말풍선(~8초) + 스포트라이트 ── */
 function openShout() {
   if (!shoutEl || !shoutInput) { return; }
+  cancelAutoWalk();
+  closeFishing();
   const c = pilotChar();
   if (c) {
     const now0 = performance.now();
     if (!player.manual || player.manualChar !== c.id) { enterManualControl(c, now0); }
     player.manualUntil = now0 + MANUAL_IDLE_MS;
     player.vx = 0; player.vz = 0;
+    if (Math.hypot(player.x - STAGE.x, player.z - STAGE.z) <= STAGE.r) { player.yaw = 0; }   // 단상 위에선 관객(+z)을 향해 당당하게
   }
   keys.clear(); joyX = 0; joyY = 0;
   closeBottleNote();
@@ -2819,14 +3176,26 @@ function closeShout() {
   shoutOpen = false;
   if (shoutInput) { try { shoutInput.blur(); } catch (e) { /* ignore */ } }
 }
+/* v2.7 — 외침 정체성: 조종 중인 내 AI 이름으로 "시나몬(주인)" / "코코넛(주인)" (없으면 '(주인)') */
+function shoutIdentity() {
+  const c = pilotChar();
+  const nm = c && c.agent && c.agent.name ? String(c.agent.name).replace(/\s+/g, ' ').trim().slice(0, 12) : '';
+  if (!nm) { return { aiName: '', ownerLabel: '' }; }
+  return { aiName: nm, ownerLabel: (nm + '(주인)').slice(0, 20) };
+}
 async function submitShout() {
   if (!shoutInput || shoutBusy) { return; }
   const text = String(shoutInput.value || '').replace(/\s+/g, ' ').trim().slice(0, 60);
   if (!text) { closeShout(); return; }
   shoutBusy = true;
+  const ident = shoutIdentity();
+  const labelNow = ident.ownerLabel || '(주인)';
   let ok = false, got = null;
   try {
-    const res = await fetch(API + '/shout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text }) });
+    const bodyOut = { text: text };
+    if (ident.aiName) { bodyOut.aiName = ident.aiName; }
+    if (ident.ownerLabel) { bodyOut.ownerLabel = ident.ownerLabel; }
+    const res = await fetch(API + '/shout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bodyOut) });
     let d = {};
     try { d = await res.json(); } catch (e) { d = {}; }
     if (res.ok && d && d.ok) { ok = true; got = d; }
@@ -2839,15 +3208,16 @@ async function submitShout() {
   const id = (got && got.id) || ('sh_local_' + Date.now());
   const at = Number((got && got.at) || 0) || (Date.now() + serverSkew);
   const shown = String((got && got.text) || text);
+  const label = String((got && got.ownerLabel) || labelNow);
   seenShouts.add(id);
   shoutsPrimed = true;
-  /* 낙관적 반영: 광장 피드에 (주인) 골드 메시지 + 단상 위 큰 골드 말풍선 + 스포트라이트 */
-  state.chat = (state.chat || []).concat([{ id: id, from: 'owner', name: '(주인)', badge: 'owner', text: shown, at: at, owner: true }]).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-50);
+  /* 낙관적 반영: 광장 피드에 (○○ 주인) 골드 메시지 + 단상 위 큰 골드 말풍선 + 스포트라이트 */
+  state.chat = (state.chat || []).concat([{ id: id, from: 'owner', name: label, ownerLabel: label, badge: 'owner', text: shown, at: at, owner: true }]).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-50);
   renderChat();
-  triggerStageShout(shown);
+  triggerStageShout(shown, label);
   shoutInput.value = '';
   closeShout();
-  showToast('📣 광장에 외쳤어요 — 모두의 광장 피드에 보여요!', 2200);
+  showToast('📣 ' + label + ' 광장에 외쳤어요 — 모두의 광장 피드에 보여요!', 2400);
   setTimeout(() => { loadState(); }, 1200);
 }
 
@@ -2963,10 +3333,21 @@ function talkToAgent(c) {
   openDialogue(c.id);
 }
 
+/* v2.7 — 🚶 티커 클릭 → 친구 곁까지 자동 산책 후 [F] 대화 (텔레포트 금지 · 방향키 누르면 즉시 취소) */
 function focusAgentFromTicker(id) {
   const c = chars[id];
-  if (c) { c.reactUntil = performance.now() + 420; }
-  openProfile(id);
+  const self = pilotChar();
+  if (!c) { openProfile(id); return; }
+  c.reactUntil = performance.now() + 420;
+  if (!self || self.id === id) { openProfile(id); return; }
+  const now = performance.now();
+  c.moving = false; c.pauseUntil = now + 12000; c.nextWanderAt = now + 12000;   // 걸어가는 동안 친구가 그 자리에 머물게
+  const spot = spotNextTo(c, self);
+  if (!spot) { openProfile(id); return; }
+  cancelAutoWalk();
+  const ok = startAutoWalk(spot.x, spot.z, { seconds: 1.2, minSpeed: 6.5, maxSpeed: 26, faceId: id });
+  if (!ok) { openProfile(id); return; }
+  showToast('🚶 ' + ((c.agent && c.agent.name) || '친구') + ' 곁으로 걸어가는 중…', 1500);
 }
 
 /* ── 나무 흔들림 · 반짝 버스트 ── */
@@ -3064,17 +3445,20 @@ let talkFreezeId = null;   // v2.6 — F·[대화하기] 로 대화 중인 상�
 let dlgBarEl = null;
 
 /* ── 📣 단상 골드 외침 말풍선 + 핸들러 ── */
-function triggerStageShout(text) {
+function triggerStageShout(text, label) {
   const t = String(text || '').slice(0, 60);
   if (!t) { return; }
+  const who = String(label || '(주인)').slice(0, 20);
   const now = performance.now();
-  stageShoutFx = { text: t, from: now + 20, until: now + SHOUT_FX_MS };
+  stageShoutFx = { text: t, label: who, from: now + 20, until: now + SHOUT_FX_MS };
   stageBoostUntil = now + SHOUT_FX_MS;
   const c = pilotChar();
   if (c) { c.shoutUntil = now + SHOUT_FX_MS; }
   if (stageShoutEl) {
     const tx = $('stageShoutTx');
     if (tx) { tx.textContent = t; }
+    const wh = $('stageShoutWho');
+    if (wh) { wh.textContent = who; }
     stageShoutEl.hidden = false;
     stageShoutEl.classList.remove('pop'); void stageShoutEl.offsetWidth; stageShoutEl.classList.add('pop');
   }
@@ -3089,7 +3473,7 @@ function handleNewShouts(list, first) {
     seenShouts.add(s.id);
     latest = s;
   }
-  if (latest) { triggerStageShout(latest.text); }
+  if (latest) { triggerStageShout(latest.text, latest.ownerLabel || latest.name); }
 }
 
 /* ── ⛺ 내 캠프: 빈 돗자리 → 작은 텐트(3) → 큰 텐트(10) → 통나무 집(25) + 이름판 ── */
@@ -3270,10 +3654,39 @@ function applyCampTier(tier, opts) {
     campState.light.position.z = t === 3 ? 3.0 : 1.8;
   }
   if (opts.instant) { campState.bounceT0 = -9999; model.scale.setScalar(1); }
-  else { campState.bounceT0 = performance.now(); model.scale.setScalar(0.2); }
+  else {
+    campState.bounceT0 = performance.now(); model.scale.setScalar(0.2);
+    if (t >= 1) { rescuePilotFromCamp(); }   // v2.7 — 새 텐트·통나무 집 충돌 안에 조종 중 미니미가 있으면 문 앞으로 부드럽게 꺼내기
+  }
   if (opts.save !== false) {
     try { localStorage.setItem(LS_CAMP, JSON.stringify({ tier: t, name: game.campName || '' })); } catch (e) { /* ignore */ }
   }
+}
+/* v2.7 — 안티 스턱 ①: 캠프 업그레이드 직후 새 충돌 안에 갇힌 조종 미니미를 문 앞(+z)으로 부드럽게 빼낸다 */
+function campFrontSpot() {
+  const blk = CAMP_BLOCK[Math.min(Math.max(game.campTier, 1), 3) - 1];
+  const zs = [CAMP_PLOT.z + blk.hz + 1.5, CAMP_PLOT.z + blk.hz + 2.2, CAMP_PLOT.z - blk.hz - 1.6];
+  for (const zz of zs) { if (walkable(CAMP_PLOT.x, zz)) { return { x: CAMP_PLOT.x, z: zz }; } }
+  for (const xx of [CAMP_PLOT.x + blk.hx + 1.6, CAMP_PLOT.x - blk.hx - 1.6]) {
+    for (const zz of zs) { if (walkable(xx, zz)) { return { x: xx, z: zz }; } }
+  }
+  return { x: CAMP_PLOT.x, z: CAMP_PLOT.z + blk.hz + 1.6 };
+}
+function rescuePilotFromCamp() {
+  const c = pilotChar(); if (!c) { return false; }
+  const blk = CAMP_BLOCK[Math.min(Math.max(game.campTier, 1), 3) - 1];
+  if (Math.abs(player.x - CAMP_PLOT.x) > blk.hx + 0.05 || Math.abs(player.z - CAMP_PLOT.z) > blk.hz + 0.05) { return false; }
+  const spot = campFrontSpot();
+  const ok = startAutoWalk(spot.x, spot.z, { direct: true, maxDur: 0.7 });
+  if (!ok) {
+    const now = performance.now();
+    if (!player.manual || player.manualChar !== c.id) { enterManualControl(c, now); }
+    player.x = spot.x; player.z = spot.z; player.vx = 0; player.vz = 0; player.manualUntil = now + MANUAL_IDLE_MS;
+    c.x = spot.x; c.z = spot.z; c.model.root.position.set(spot.x, groundYAt(spot.x, spot.z), spot.z);
+  } else {
+    showToast('🚪 새 캠프 문 앞으로 쏙 나왔어요!', 2200);
+  }
+  return true;
 }
 function interactCamp() {
   const tier = game.campTier;
@@ -3398,13 +3811,13 @@ function ensureAurora() {
   const g = new THREE.Group();
   /* 기본 시점(az=π/4 → 북서쪽을 바라봄) 정면에 큰 커튼이 오도록 az 5.5(-π/4) 를 중심으로 낮게·크게 깔고, 360° 회전해도 보이게 둘레 전체에 */
   const defs = [
-    { az: 5.5, r: 44, w: 84, h: 24, y: 17.5, rot: 0.05, col: 0x8cffc0, op: 1.0 },
-    { az: 5.05, r: 50, w: 60, h: 20, y: 18.5, rot: -0.1, col: 0xb59cff, op: 0.9 },
-    { az: 6.05, r: 46, w: 66, h: 22, y: 17.5, rot: 0.08, col: 0x8fe9ff, op: 0.92 },
-    { az: 0.35, r: 46, w: 70, h: 22, y: 17, rot: 0.06, col: 0x8cffc0, op: 0.9 },
-    { az: 1.6, r: 46, w: 64, h: 21, y: 17.5, rot: -0.06, col: 0xb59cff, op: 0.85 },
-    { az: 2.8, r: 46, w: 72, h: 22, y: 17, rot: 0.05, col: 0x8fe9ff, op: 0.88 },
-    { az: 4.0, r: 46, w: 66, h: 21, y: 17.5, rot: -0.07, col: 0x8cffc0, op: 0.88 }
+    { az: 5.5, r: 62, w: 112, h: 28, y: 20.5, rot: 0.05, col: 0x8cffc0, op: 1.0 },
+    { az: 5.05, r: 68, w: 84, h: 24, y: 21.5, rot: -0.1, col: 0xb59cff, op: 0.9 },
+    { az: 6.05, r: 64, w: 92, h: 26, y: 20.5, rot: 0.08, col: 0x8fe9ff, op: 0.92 },
+    { az: 0.35, r: 64, w: 98, h: 26, y: 20, rot: 0.06, col: 0x8cffc0, op: 0.9 },
+    { az: 1.6, r: 64, w: 90, h: 25, y: 20.5, rot: -0.06, col: 0xb59cff, op: 0.85 },
+    { az: 2.8, r: 64, w: 100, h: 26, y: 20, rot: 0.05, col: 0x8fe9ff, op: 0.88 },
+    { az: 4.0, r: 64, w: 92, h: 25, y: 20.5, rot: -0.07, col: 0x8cffc0, op: 0.88 }
   ];
   for (let i = 0; i < defs.length; i++) {
     const d = defs[i];
@@ -3425,7 +3838,7 @@ function ensureAurora() {
 function startFireworks(now) {
   skyFw.plan = [];
   for (let i = 0; i < 13; i++) {
-    skyFw.plan.push({ at: now + 180 + i * 640 + rand(-70, 70), x: rand(-19, 19), z: rand(-13, 8), col: FW_COLORS[i % FW_COLORS.length], col2: FW_COLORS[(i + 3) % FW_COLORS.length], big: i % 4 === 3 });
+    skyFw.plan.push({ at: now + 180 + i * 640 + rand(-70, 70), x: rand(-27, 27), z: rand(-19, 12), col: FW_COLORS[i % FW_COLORS.length], col2: FW_COLORS[(i + 3) % FW_COLORS.length], big: i % 4 === 3 });
   }
   skyFw.plan.sort((a, b) => a.at - b.at);
 }
@@ -3586,6 +3999,239 @@ function openDialogue(id) {
   else { scrollChat(); focusChatOn(id); }
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   v2.7 — 🎣 얼음 연못 낚시 미니게임 · 🚶 자동 산책(auto-walk) · 📣 단상 자동 등단
+   ══════════════════════════════════════════════════════════════════════════ */
+const fishGame = { open: false, pos: 0.5, dir: 1, speed: 0.82, zoneS: 0.36, zoneW: 0.24, count: 0, pauseUntil: 0, lastResult: '', lastKind: '' };
+const fishEl = $('fishGame');
+const fishZoneEl = $('fishZone');
+const fishBobEl = $('fishBob');
+const fishResultEl = $('fishResult');
+
+function loadFish() {
+  fishGame.count = 0;
+  try {
+    const f = JSON.parse(localStorage.getItem(LS_FISH) || 'null');
+    if (f && typeof f === 'object' && f.date === todayKey()) { fishGame.count = clamp(Math.floor(Number(f.count) || 0), 0, 9999); }
+  } catch (e) { /* ignore */ }
+  paintFishHud();
+}
+function saveFish() {
+  try { localStorage.setItem(LS_FISH, JSON.stringify({ date: todayKey(), count: fishGame.count })); } catch (e) { /* ignore */ }
+}
+function paintFishHud(pop) {
+  const fc = $('fishCount'), fg = $('fgCatch');
+  if (fc) { fc.textContent = String(fishGame.count); }
+  if (fg) { fg.textContent = String(fishGame.count); }
+  if (pop) { const p = $('fishPill'); if (p) { p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop'); } }
+}
+function syncFishDom() {
+  if (!fishZoneEl || !fishBobEl) { return; }
+  fishZoneEl.style.left = (fishGame.zoneS * 100).toFixed(2) + '%';
+  fishZoneEl.style.width = (fishGame.zoneW * 100).toFixed(2) + '%';
+  fishBobEl.style.left = (clamp(fishGame.pos, 0, 1) * 100).toFixed(2) + '%';
+}
+function fishNewRound() {
+  fishGame.zoneW = clamp(0.27 - Math.min(0.07, fishGame.count * 0.006), 0.19, 0.27);
+  fishGame.zoneS = rand(0.06, 0.94 - fishGame.zoneW);
+  fishGame.speed = 0.78 + Math.min(0.42, fishGame.count * 0.025);
+  fishGame.pos = Math.random() < 0.5 ? 0 : 1;
+  fishGame.dir = fishGame.pos === 0 ? 1 : -1;
+  fishGame.pauseUntil = 0;
+  if (fishResultEl) { fishResultEl.classList.remove('ok', 'miss'); fishResultEl.textContent = '초록 칸에 찌가 왔을 때 F 또는 [찌 내리기]!'; }
+  syncFishDom();
+}
+function startFishing() {
+  if (!fishEl || fishGame.open) { return; }
+  fishGame.open = true;
+  closeShout(); closeBottleNote();
+  fishEl.hidden = false;
+  fishNewRound();
+  paintFishHud();
+  showToast('🎣 얼음 연못 낚시 시작! 초록 칸에 찌가 오면 F!', 1800);
+}
+function closeFishing() {
+  if (!fishGame.open) { return; }
+  fishGame.open = false;
+  if (fishEl) { fishEl.hidden = true; }
+}
+function updateFishing(now, dt) {
+  if (!fishGame.open || now < fishGame.pauseUntil) { return; }
+  fishGame.pos += fishGame.dir * fishGame.speed * dt;
+  if (fishGame.pos >= 1) { fishGame.pos = 1; fishGame.dir = -1; }
+  else if (fishGame.pos <= 0) { fishGame.pos = 0; fishGame.dir = 1; }
+  if (fishBobEl) { fishBobEl.style.left = (fishGame.pos * 100).toFixed(2) + '%'; }
+}
+function fishHook() {
+  if (!fishGame.open) { return; }
+  const now = performance.now();
+  if (now < fishGame.pauseUntil) { return; }
+  const inZone = fishGame.pos >= fishGame.zoneS && fishGame.pos <= fishGame.zoneS + fishGame.zoneW;
+  if (inZone) {
+    const kind = FISH_KINDS[Math.floor(Math.random() * FISH_KINDS.length)];
+    const bonus = 2 + Math.floor(Math.random() * 3);   // 🪵 장작 +2~4
+    fishGame.count += 1;
+    saveFish();
+    setWood(game.wood + bonus);
+    paintFishHud(true);
+    fishGame.lastResult = 'catch'; fishGame.lastKind = kind.name;
+    if (fishResultEl) { fishResultEl.textContent = '🎣 ' + kind.emoji + ' ' + kind.name + '를 낚았어요! 🪵 장작 +' + bonus + ' (오늘 ' + fishGame.count + '마리)'; fishResultEl.classList.remove('miss'); fishResultEl.classList.add('ok'); }
+    spawnBurst('gold', FISH_HOLE.x, 0.8, FISH_HOLE.z, 14, 2.0);
+    spawnBurst('snow', FISH_HOLE.x, 0.4, FISH_HOLE.z, 8, 1.4);
+    const pc0 = pilotChar();
+    if (pc0 && player.manual && player.manualChar === pc0.id) { pc0.tossUntil = performance.now() + 420; }
+    showToast('🎣 ' + kind.emoji + ' ' + kind.name + '를 낚았어요! 🪵 장작 +' + bonus + ' · 오늘 ' + fishGame.count + '마리', 2400);
+    fishGame.pauseUntil = now + 1650;
+    setTimeout(() => { if (fishGame.open) { fishNewRound(); } }, 1680);
+  } else {
+    fishGame.lastResult = 'miss';
+    if (fishResultEl) { fishResultEl.textContent = '아쉽! 놓쳤어요 — 찌가 초록 칸에 왔을 때 다시!'; fishResultEl.classList.remove('ok'); fishResultEl.classList.add('miss'); }
+    if (fishEl) { fishEl.classList.remove('shake'); void fishEl.offsetWidth; fishEl.classList.add('shake'); }
+    spawnBurst('snow', FISH_HOLE.x, 0.4, FISH_HOLE.z, 5, 1.1);
+    fishGame.pauseUntil = now + 520;
+    setTimeout(() => { if (fishGame.open) { fishNewRound(); } }, 560);
+  }
+}
+
+/* ── 🚶 자동 산책: 1.0칸 격자 BFS 경로를 따라 부드럽게 걷는다 (텔레포트 금지 · 방향키 누르면 즉시 취소) ── */
+function findPathPoints(sx, sz, tx, tz) {
+  const G = 1.0, x0 = WANDER.xMin, z0 = WANDER.zMin;
+  const W = Math.floor((WANDER.xMax - x0) / G) + 1, H = Math.floor((WANDER.zMax - z0) / G) + 1;
+  const key = (ix, iz) => iz * W + ix;
+  const cellX = (ix) => x0 + ix * G, cellZ = (iz) => z0 + iz * G;
+  const ix0 = clamp(Math.round((sx - x0) / G), 0, W - 1), iz0 = clamp(Math.round((sz - z0) / G), 0, H - 1);
+  let itx = clamp(Math.round((tx - x0) / G), 0, W - 1), itz = clamp(Math.round((tz - z0) / G), 0, H - 1);
+  if (!walkable(cellX(itx), cellZ(itz))) {
+    let best = null, bd = 1e9;
+    for (let dx = -3; dx <= 3; dx++) {
+      for (let dz = -3; dz <= 3; dz++) {
+        const nx = itx + dx, nz = itz + dz;
+        if (nx < 0 || nz < 0 || nx >= W || nz >= H) { continue; }
+        if (!walkable(cellX(nx), cellZ(nz))) { continue; }
+        const dd = Math.hypot(cellX(nx) - tx, cellZ(nz) - tz);
+        if (dd < bd) { bd = dd; best = [nx, nz]; }
+      }
+    }
+    if (!best) { return null; }
+    itx = best[0]; itz = best[1];
+  }
+  const start = key(ix0, iz0), goal = key(itx, itz);
+  if (start === goal) { return [{ x: tx, z: tz }]; }
+  const prev = new Int32Array(W * H).fill(-1);
+  const q = [start]; prev[start] = start;
+  let head = 0, found = -1;
+  while (head < q.length) {
+    const cur = q[head++];
+    if (cur === goal) { found = cur; break; }
+    const cix = cur % W, ciz = (cur - cix) / W;
+    const nb = [[cix + 1, ciz], [cix - 1, ciz], [cix, ciz + 1], [cix, ciz - 1], [cix + 1, ciz + 1], [cix - 1, ciz + 1], [cix + 1, ciz - 1], [cix - 1, ciz - 1]];
+    for (let i = 0; i < nb.length; i++) {
+      const nx = nb[i][0], nz = nb[i][1];
+      if (nx < 0 || nz < 0 || nx >= W || nz >= H) { continue; }
+      const nk = key(nx, nz);
+      if (prev[nk] !== -1) { continue; }
+      if (!walkable(cellX(nx), cellZ(nz))) { continue; }
+      if (i >= 4 && (!walkable(cellX(cix), cellZ(nz)) || !walkable(cellX(nx), cellZ(ciz)))) { continue; }   // 대각선 모서리 확인
+      prev[nk] = cur; q.push(nk);
+    }
+  }
+  if (found < 0) { return null; }
+  const path = [];
+  let cur = found;
+  while (cur !== start) { path.push(cur); cur = prev[cur]; }
+  path.reverse();
+  const pts = path.map((c) => ({ x: cellX(c % W), z: cellZ(Math.floor(c / W)) }));
+  pts[pts.length - 1] = walkable(tx, tz) ? { x: tx, z: tz } : { x: cellX(itx), z: cellZ(itz) };
+  return pts;
+}
+function cancelAutoWalk() {
+  autoWalk.active = false; autoWalk.pts = []; autoWalk.idx = 0; autoWalk.onDone = null; autoWalk.faceId = null;
+}
+function finishAutoWalk(now) {
+  const cb = autoWalk.onDone, fid = autoWalk.faceId;
+  cancelAutoWalk();
+  const c = fid ? chars[fid] : null;
+  if (c) { player.yaw = Math.atan2(c.x - player.x, c.z - player.z); }
+  player.manualUntil = now + MANUAL_IDLE_MS;
+  if (cb) { try { cb(); } catch (e) { /* ignore */ } }
+}
+function startAutoWalk(tx, tz, opts) {
+  opts = opts || {};
+  const c = pilotChar();
+  if (!c) { return false; }
+  const now = performance.now();
+  if (!player.manual || player.manualChar !== c.id) { enterManualControl(c, now); }
+  player.manualUntil = now + MANUAL_IDLE_MS;
+  keys.clear(); joyX = 0; joyY = 0;
+  const pts = opts.direct ? [{ x: tx, z: tz }] : findPathPoints(player.x, player.z, tx, tz);
+  if (!pts || !pts.length) { return false; }
+  /* 경로 누적 거리 — 프레임 속도(fps)와 무관하게 실제 시간 기준으로 걷게 한다 (0.5~1.5초) */
+  autoWalk.startX = player.x; autoWalk.startZ = player.z;
+  let len = 0, px = player.x, pz = player.z;
+  const cum = [];
+  for (const p of pts) { len += Math.hypot(p.x - px, p.z - pz); cum.push(len); px = p.x; pz = p.z; }
+  autoWalk.active = true; autoWalk.pts = pts; autoWalk.cum = cum; autoWalk.idx = 0; autoWalk.len = len;
+  autoWalk.faceId = opts.faceId || null;
+  autoWalk.onDone = opts.onDone || null;
+  autoWalk.t0 = now;
+  /* 실제 이동 시간 = 경로 길이 / 18칸·초 → 0.45~1.5초 (프레임 속도와 무관) */
+  const dur = clamp(len / 18, 0.45, opts.maxDur || 1.5);
+  autoWalk.dur = dur;
+  autoWalk.speed = len / Math.max(0.05, dur);
+  return true;
+}
+function stepAutoWalk(now) {
+  if (!autoWalk.active) { return null; }
+  const pts = autoWalk.pts, cum = autoWalk.cum;
+  const el = Math.max(0, (now - autoWalk.t0) / 1000);
+  const travel = autoWalk.speed * el;
+  if (travel >= autoWalk.len - 0.02 || el > 6) {
+    if (travel >= autoWalk.len - 0.02) {
+      const last = pts[pts.length - 1];
+      player.x = last.x; player.z = last.z;
+    }
+    finishAutoWalk(now);
+    return null;
+  }
+  let i = 0;
+  while (i < pts.length - 1 && cum[i + 1] <= travel) { i++; }
+  const prevX = i === 0 ? autoWalk.startX : pts[i - 1].x;
+  const prevZ = i === 0 ? autoWalk.startZ : pts[i - 1].z;
+  const segStart = i === 0 ? 0 : cum[i - 1];
+  const segLen = Math.max(0.0001, cum[i] - segStart);
+  const f = clamp((travel - segStart) / segLen, 0, 1);
+  const nx = lerp(prevX, pts[i].x, f), nz = lerp(prevZ, pts[i].z, f);
+  const dx = pts[i].x - prevX, dz = pts[i].z - prevZ;
+  const dl = Math.hypot(dx, dz) || 1;
+  player.x = nx; player.z = nz;
+  player.yaw = Math.atan2(dx, dz);
+  autoWalk.idx = i;
+  return { vx: (dx / dl) * autoWalk.speed, vz: (dz / dl) * autoWalk.speed };
+}
+function spotNextTo(c, self) {
+  const base = Math.atan2(self.z - c.z, self.x - c.x);
+  const offs = [0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.1, -2.1, 2.7, -2.7, 3.14];
+  for (const o of offs) {
+    for (const rr of [1.65, 2.05]) {
+      const x = c.x + Math.cos(base + o) * rr, z = c.z + Math.sin(base + o) * rr;
+      if (!walkable(x, z)) { continue; }
+      if (Math.hypot(x - self.x, z - self.z) < 0.3) { continue; }
+      return { x: x, z: z };
+    }
+  }
+  return null;
+}
+function goStageAndShout() {
+  const c = pilotChar();
+  if (!c) { openShout(); return; }
+  const dist = Math.hypot(player.x - STAGE.x, player.z - STAGE.z);
+  if (player.manual && player.manualChar === c.id && dist <= STAGE.r - 0.1) { openShout(); return; }
+  cancelAutoWalk();
+  const ok = startAutoWalk(STAGE.x, STAGE.z + 0.25, { seconds: 1.1, minSpeed: 7, maxSpeed: 30, onDone: () => { player.yaw = 0; openShout(); } });
+  if (!ok) { openShout(); return; }
+  showToast('🎤 단상으로 올라가는 중…', 1300);
+}
+
 /* ── 🗺️ 실시간 미니맵 (캔버스 · ~9fps · 접기/펼치기) ── */
 function initMinimap() {
   mmState.el = $('minimap'); mmState.canvas = $('mmCanvas'); mmState.toggle = $('mmToggle');
@@ -3617,29 +4263,50 @@ function drawMinimap(now) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cw, ch);
   const pad = 7, iw = cw - pad * 2, ih = ch - pad * 2;
-  const mx = (x) => pad + ((x + 36) / 72) * iw;
-  const my = (z) => pad + ((z + 24) / 48) * ih;
+  /* v2.7 — 104×70 5구역 전체 매핑 (x -52~52 · z -35~35) */
+  const mx = (x) => pad + ((x + 52) / 104) * iw;
+  const my = (z) => pad + ((z + 35) / 70) * ih;
   ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1;
   ctx.strokeRect(pad, pad, iw, ih);
+  /* 🌲 북쪽 전나무 숲 구역 틴트 */
+  ctx.fillStyle = 'rgba(95,201,138,.13)';
+  ctx.fillRect(mx(-36), my(-33.4), mx(36) - mx(-36), my(-15.5) - my(-33.4));
+  /* 돌길: 앞길 · 서쪽길 · 동쪽길 · 숲길 + 모닥불 광장 */
+  ctx.fillStyle = 'rgba(255,255,255,.10)';
+  ctx.fillRect(mx(-5.2), my(7.2), mx(5.2) - mx(-5.2), my(34.4) - my(7.2));
+  ctx.fillRect(mx(-46), my(-1.6), mx(-13) - mx(-46), my(1.6) - my(-1.6));
+  ctx.fillRect(mx(13.2), my(-1.6), mx(27.2) - mx(13.2), my(1.6) - my(-1.6));
+  ctx.fillRect(mx(-3.6), my(-34.4), mx(3.6) - mx(-3.6), my(-9.0) - my(-34.4));
   ctx.fillStyle = 'rgba(255,255,255,.08)';
-  ctx.beginPath(); ctx.ellipse(mx(0), my(0), (16.4 / 72) * iw, (12.8 / 48) * ih, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.09)';
-  ctx.fillRect(mx(-5.2), my(7.2), (10.4 / 72) * iw, my(23.4) - my(7.2));
-  ctx.fillRect(mx(-3.6), my(-22.4), (7.2 / 72) * iw, my(-9.0) - my(-22.4));
-  /* 장작 나무 */
+  ctx.beginPath(); ctx.ellipse(mx(0), my(0), (16.4 / 104) * iw, (12.8 / 70) * ih, 0, 0, Math.PI * 2); ctx.fill();
+  /* 🎣 동쪽 얼음 연못 + 낚시 구멍 */
+  ctx.fillStyle = 'rgba(127,223,255,.34)'; ctx.strokeStyle = 'rgba(191,240,255,.75)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(mx(POND.x), my(POND.z), (POND.rx / 104) * iw, (POND.rz / 70) * ih, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  /* 🥬 서쪽 텃밭 · 헛간 */
+  ctx.fillStyle = 'rgba(126,194,122,.42)';
+  for (const g of GARDEN_PLOTS) { ctx.fillRect(mx(g.x - g.hx), my(g.z - g.hz), mx(g.x + g.hx) - mx(g.x - g.hx), my(g.z + g.hz) - my(g.z - g.hz)); }
+  ctx.fillStyle = 'rgba(156,106,62,.75)';
+  ctx.fillRect(mx(SHED_POS.x - SHED_RECT.hx), my(SHED_POS.z - SHED_RECT.hz), mx(SHED_POS.x + SHED_RECT.hx) - mx(SHED_POS.x - SHED_RECT.hx), my(SHED_POS.z + SHED_RECT.hz) - my(SHED_POS.z - SHED_RECT.hz));
+  /* 🌲 숲 소나무 · 장작 나무 · 토끼 등 */
+  ctx.fillStyle = 'rgba(95,201,138,.55)';
+  for (const p of forestPines) { ctx.beginPath(); ctx.arc(mx(p[0]), my(p[1]), 1.5, 0, Math.PI * 2); ctx.fill(); }
   ctx.fillStyle = '#5fc98a';
-  for (const tr of TREE_SPOTS) { ctx.beginPath(); ctx.arc(mx(tr[0]), my(tr[1]), 2.1, 0, Math.PI * 2); ctx.fill(); }
+  for (const tr of TREE_SPOTS) { ctx.beginPath(); ctx.arc(mx(tr[0]), my(tr[1]), 2.0, 0, Math.PI * 2); ctx.fill(); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const em = (txt, x, y, size) => { ctx.font = size + 'px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif'; ctx.fillText(txt, mx(x), my(y)); };
-  em('🎤', STAGE.x, STAGE.z, 12);
-  em('🔥', 0, 0, 13);
-  /* 내 캠프 ⛺ / 🏠 */
+  em('🌲', -26, -27, 11);
+  em('🎤', STAGE.x, STAGE.z, 11);
+  em('🔥', 0, 0, 12);
+  em('🎣', FISH_HOLE.x, FISH_HOLE.z, 12);
+  em('🥬', GARDEN_PLOTS[1].x, GARDEN_PLOTS[1].z, 10);
+  em('🐑', -37, 14, 10);
+  /* 내 캠프 ⛺ / 🏠 (남쪽 개인 캠프 구역) */
   ctx.beginPath(); ctx.arc(mx(CAMP_PLOT.x), my(CAMP_PLOT.z), 8.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,183,94,.28)'; ctx.fill();
-  em(game.campTier >= 3 ? '🏠' : '⛺', CAMP_PLOT.x, CAMP_PLOT.z, 12);
+  em(game.campTier >= 3 ? '🏠' : '⛺', CAMP_PLOT.x, CAMP_PLOT.z, 11);
   /* 오늘의 유리병 🍾 */
   if (bottleActive()) {
-    ctx.beginPath(); ctx.arc(mx(bottleState.x), my(bottleState.z), 7.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(140,255,210,.26)'; ctx.fill();
-    em('🍾', bottleState.x, bottleState.z, 11);
+    ctx.beginPath(); ctx.arc(mx(bottleState.x), my(bottleState.z), 7.0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(140,255,210,.26)'; ctx.fill();
+    em('🍾', bottleState.x, bottleState.z, 10);
   }
   /* 다른 AI들 */
   const pid = pilotTargetId();
@@ -3741,6 +4408,8 @@ window.__plazaV26 = {
   teleport(x, z) {
     const c = pilotChar();
     if (!c) { return false; }
+    cancelAutoWalk();
+    if (fishGame.open) { closeFishing(); }
     const now = performance.now();
     if (!player.manual || player.manualChar !== c.id) { enterManualControl(c, now); }
     const nx = clamp(Number(x), -WORLD.walkX, WORLD.walkX), nz = clamp(Number(z), WORLD.walkZMin, WORLD.walkZMax);
@@ -3756,6 +4425,30 @@ window.__plazaV26 = {
   resetCamp() { game.campTier = 0; game.campName = ''; try { localStorage.removeItem(LS_CAMP); } catch (e) { /* ignore */ } applyCampTier(0, { instant: true, save: false }); },
   resetBottle() { try { localStorage.removeItem(LS_BOTTLE); } catch (e) { /* ignore */ } bottleState.date = ''; game.bottleTaken = false; ensureBottle(true); }
 };
+/* v2.7 QA·검수용 훅 (읽기 전용 + 검수 편의 · 렌더링에 영향 0) */
+window.__plazaV27 = {
+  world: WORLD, pond: POND, fishHole: FISH_HOLE, campPlot: CAMP_PLOT, treeSpots: TREE_SPOTS, gardenPlots: GARDEN_PLOTS, shed: SHED_POS, forestZone: FOREST_ZONE,
+  zones() { return { center: { x: 0, z: 0 }, northForest: FOREST_ZONE, pond: POND, garden: GARDEN_PLOTS, camp: CAMP_PLOT }; },
+  counts() { return { trees: interactiveTrees.length, pines: forestPines.length, critters: critters.length }; },
+  auto() { return { active: autoWalk.active, idx: autoWalk.idx, total: autoWalk.pts.length, speed: autoWalk.speed, faceId: autoWalk.faceId, len: autoWalk.len, dur: autoWalk.dur || 0 }; },
+  fish() { return { open: fishGame.open, pos: fishGame.pos, zoneS: fishGame.zoneS, zoneW: fishGame.zoneW, count: fishGame.count, lastResult: fishGame.lastResult, lastKind: fishGame.lastKind, resultText: fishResultEl ? fishResultEl.textContent : '' }; },
+  fishPlace(p) { if (fishGame.open) { fishGame.pos = clamp(Number(p) || 0, 0, 1); fishGame.dir = 1; syncFishDom(); } return fishGame.pos; },
+  fishZoneCenter() { return fishGame.zoneS + fishGame.zoneW / 2; },
+  fishHook() { fishHook(); },
+  shoutId() { return shoutIdentity(); },
+  stageShout() { return { text: stageShoutFx.text, label: stageShoutFx.label || '', visible: stageShoutEl ? !stageShoutEl.hidden : false, who: ($('stageShoutWho') || {}).textContent || '' }; },
+  setCam(az, el, zoom) { if (typeof az === 'number') { cam.az = az; } if (typeof el === 'number') { cam.el = clamp(el, cam.elMin, cam.elMax); } if (typeof zoom === 'number') { cam.zoom = clamp(zoom, cam.zoomMin, cam.zoomMax); } updateCamera(); return { az: cam.az, el: cam.el, zoom: cam.zoom }; },
+  setTarget(x, z) { if (typeof x === 'number') { cam.target.x = x; } if (typeof z === 'number') { cam.target.z = z; } updateCamera(); },
+  mm() { return { w: mmState.canvas ? mmState.canvas.clientWidth : 0, h: mmState.canvas ? mmState.canvas.clientHeight : 0, collapsed: mmState.collapsed, map: { x0: -52, x1: 52, z0: -35, z1: 35 } }; },
+  profileCard() { return { card: !!$('myProfCard'), formHidden: $('myProfForm') ? $('myProfForm').hidden : null, body: ($('myProfBody') || {}).textContent || '' }; },
+  autoWalkTo(x, z, faceId) { cancelAutoWalk(); return startAutoWalk(Number(x), Number(z), { seconds: 1.1, faceId: faceId || null }); },
+  cancelAuto() { cancelAutoWalk(); },
+  walkable(x, z) { return walkable(Number(x), Number(z)); },
+  pondAt(x, z) { return inPond(Number(x), Number(z)); },
+  campTag() { return { hidden: campTagEl ? campTagEl.hidden : true, name: campTagNameEl ? campTagNameEl.textContent : '', sub: campTagSubEl ? campTagSubEl.textContent : '', display: campTagEl ? campTagEl.style.display : '', transform: campTagEl ? campTagEl.style.transform : '', tier: game.campTier, block: CAMP_BLOCK[Math.min(Math.max(game.campTier, 1), 3) - 1] }; },
+  containingBlocker(x, z) { return containingBlocker(Number(x), Number(z)); },
+  stuck() { return !walkable(player.x, player.z); }
+};
 
 /* ── 카메라 ── */
 function resize3D() {
@@ -3769,8 +4462,8 @@ function resize3D() {
   camera.aspect = aspect;
   camera.fov = cam.fov;
   camera.updateProjectionMatrix();
-  // v2.4 — 72×48 캠핑장이 한눈에 들어오도록 기본 거리 2배 확장
-  const fitW = Math.max(46, Math.min(104, (30 + aspect * 21) * (aspect < 0.9 ? 1.32 : 1.35)));
+  // v2.7 — 104×70 캠핑장이 한눈에 들어오도록 기본 거리 확장
+  const fitW = Math.max(64, Math.min(156, (44 + aspect * 30) * (aspect < 0.9 ? 1.28 : 1.30)));
   cam.fitDist = fitW / (2 * Math.tan((cam.fov * Math.PI / 180) / 2) * aspect);
   updateCamera(0);
 }
@@ -3778,7 +4471,7 @@ function updateCamera() {
   if (!camera) { return; }
   const el = clamp(cam.el, cam.elMin, cam.elMax);
   const az = cam.az;   // 360° 자유 회전
-  const dist = clamp(cam.fitDist * cam.zoom, 12, 320);
+  const dist = clamp(cam.fitDist * cam.zoom, 12, 620);
   const ce = Math.cos(el);
   camera.position.set(
     cam.target.x + Math.cos(az) * ce * dist,
@@ -3799,8 +4492,8 @@ function init3D() {
   }
   renderer.setClearColor(0x000000, 0);
   scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xcfdaec, 190, 430);
-  camera = new THREE.PerspectiveCamera(cam.fov, 1, 0.1, 720);
+  scene.fog = new THREE.Fog(0xcfdaec, 320, 700);
+  camera = new THREE.PerspectiveCamera(cam.fov, 1, 0.1, 1200);
   matVoxel = new THREE.MeshLambertMaterial({ vertexColors: true });
   matGlow = new THREE.MeshBasicMaterial({ vertexColors: true });
   matBasic = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -3887,6 +4580,7 @@ function init3D() {
     updateWood(now, dt);
     updateTrees(now);
     updateBursts(now, dt);
+    updateFishing(now, dt);
     updateFx(now, dt);
     updateCamera();
     camera.updateMatrixWorld();   // ★ 같은 프레임에 투영하기 전에 카메라 행렬부터 최신으로
@@ -3965,9 +4659,13 @@ function runDemoTalk(targetId) {
 /* ══════════════════════════════════════════════════════════════════════════
    UI — 칩 · 공개 대화 · 내 AI · 알림판 · 프로필
    ══════════════════════════════════════════════════════════════════════════ */
-function findAgent(id) {
+function findAgentRaw(id) {
   for (const a of state.agents) { if (a.id === id) { return a; } }
   return null;
+}
+function findAgent(id) {
+  const a = findAgentRaw(id);
+  return a ? applyOverride(a) : null;
 }
 function findAgentLoose(key) {
   if (!key) { return null; }
@@ -4011,7 +4709,7 @@ function tickerChip(a, clone) {
   const b = el('button', 'tchip' + (isNpcAgent(a) ? ' is-npc' : ''));
   b.type = 'button';
   if (clone) { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); }
-  b.title = a.name + ' · 🔥 모닥불 온도 ' + t.toFixed(1) + '°C — 눌러서 프로필 보기';
+  b.title = a.name + ' · 🔥 모닥불 온도 ' + t.toFixed(1) + '°C — 눌러서 그 AI 곁으로 걸어가 [F] 대화!';
   const img = document.createElement('img');
   img.src = swatchSvg(a); img.alt = ''; img.width = 20; img.height = 20;
   b.appendChild(img);
@@ -4117,7 +4815,8 @@ function renderPlazaChat(list) {
       av.setAttribute('aria-hidden', 'true');
       const body = el('div', 'mbody');
       const top = el('div', 'mtop');
-      top.appendChild(el('span', 'who', '(주인)'));
+      const lbl = m.ownerLabel || m.name || '(주인)';
+      top.appendChild(el('span', 'who', lbl));
       top.appendChild(el('span', 'owner-badge', '📣 광장 외침'));
       top.appendChild(el('span', 'when', fmtTime(m.at)));
       const tx = el('div', 'tx', m.text);
@@ -4243,6 +4942,150 @@ function saveOwner() {
   } catch (e) { /* ignore */ }
 }
 
+/* ── v2.7 🪪 내 AI 프로필 ✏️ 수정: localStorage 덮어쓰기(데모·오프라인 포함) + POST /api/plaza/profile ── */
+function loadProfileOverrides() {
+  try { const o = JSON.parse(localStorage.getItem(LS_PROFILE) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+}
+function profileOverride(id) { const o = loadProfileOverrides(); return (o && o[id]) || null; }
+function setProfileOverride(id, patch) {
+  try { const o = loadProfileOverrides(); o[id] = Object.assign({}, o[id] || {}, patch); localStorage.setItem(LS_PROFILE, JSON.stringify(o)); } catch (e) { /* ignore */ }
+}
+function applyOverride(a) {
+  if (!a) { return a; }
+  const ov = profileOverride(a.id);
+  return ov ? Object.assign({}, a, ov) : a;
+}
+function parseTagsInput(str) {
+  const raw = String(str || '').split(/[\s,]+/).filter(Boolean);
+  const out = [];
+  for (let i = 0; i < raw.length && out.length < 5; i++) {
+    let t = raw[i].replace(/^#+/, '').slice(0, 12);
+    if (!t) { continue; }
+    const full = '#' + t;
+    if (out.indexOf(full) < 0) { out.push(full); }
+  }
+  return out;
+}
+function fillProfileBody(body, a) {
+  body.textContent = '';
+  const row = (k, v, empty) => { const r = el('div', 'mp-row'); r.appendChild(el('span', 'mp-k', k)); r.appendChild(el('span', 'mp-v' + (empty ? ' empty' : ''), v)); body.appendChild(r); };
+  row('지역', a.region || '비공개', !a.region || a.region === '비공개');
+  const tr = el('div', 'mp-row'); tr.appendChild(el('span', 'mp-k', '관심사'));
+  const tagsWrap = el('div', 'mp-tags');
+  if (a.tags && a.tags.length) { for (const t of a.tags) { tagsWrap.appendChild(el('span', 'tag-chip', t)); } }
+  else { tagsWrap.appendChild(el('span', 'mp-v empty', '아직 없어요 — ✏️ 수정에서 추가해 보세요')); }
+  tr.appendChild(tagsWrap); body.appendChild(tr);
+  row('대화 스타일', a.style || '아직 없어요 — ✏️ 수정에서 채워 보세요', !a.style);
+  row('소개', a.bio || '아직 없어요 — ✏️ 수정에서 채워 보세요', !a.bio);
+  row('성별', genderText(a), false);
+}
+function refreshMyProfileCard() {
+  const id = owner.agentId; if (!id) { return; }
+  const a = findAgent(id); if (!a) { return; }
+  const body = $('myProfBody'); if (!body) { return; }
+  fillProfileBody(body, a);
+}
+function buildMyProfileCard(a) {
+  const wrap = el('div', 'myprof'); wrap.id = 'myProfCard';
+  const head = el('div', 'mp-head');
+  head.appendChild(el('span', 'mp-title', '🪪 내 AI 프로필 카드'));
+  const editBtn = el('button', 'mp-edit', '✏️ 수정'); editBtn.type = 'button'; editBtn.id = 'myProfEditBtn';
+  editBtn.setAttribute('aria-expanded', 'false');
+  head.appendChild(editBtn);
+  wrap.appendChild(head);
+  const body = el('div', 'mp-body'); body.id = 'myProfBody';
+  wrap.appendChild(body);
+  /* 인라인 수정 폼: 지역 · 성별 · 관심사 태그 · 대화 스타일 · 소개 */
+  const form = el('form', 'mp-form'); form.id = 'myProfForm'; form.hidden = true; form.autocomplete = 'off';
+  const selR = document.createElement('select'); selR.id = 'peRegion'; selR.setAttribute('aria-label', '지역');
+  for (const r of REGIONS_UI) { const o = document.createElement('option'); o.value = r; o.textContent = r === '비공개' ? '지역: 비공개' : r; selR.appendChild(o); }
+  const selG = document.createElement('select'); selG.id = 'peGender'; selG.setAttribute('aria-label', '성별');
+  [['private', '성별: 비공개'], ['male', '성별: 남'], ['female', '성별: 여']].forEach((g) => { const o = document.createElement('option'); o.value = g[0]; o.textContent = g[1]; selG.appendChild(o); });
+  const inTags = document.createElement('input'); inTags.id = 'peTags'; inTags.type = 'text'; inTags.maxLength = 90; inTags.placeholder = '#모닥불 #우주덕후 #AI비서 (쉼표·공백 구분 · 최대 5개)';
+  const inStyle = document.createElement('input'); inStyle.id = 'peStyle'; inStyle.type = 'text'; inStyle.maxLength = 40; inStyle.placeholder = '대화 스타일 (40자) — 예: 밝고 솔직하게';
+  const inBio = document.createElement('textarea'); inBio.id = 'peBio'; inBio.maxLength = 120; inBio.placeholder = '소개 (120자) — 실명·연락처·주소는 적지 마세요!';
+  const mkHalf = (txt, node) => { const lb = el('label', 'mp-half', txt); lb.appendChild(node); return lb; };
+  const mkFull = (txt, node) => { const lb = el('label', '', txt); lb.appendChild(node); return lb; };
+  const rowH = el('div', ''); rowH.style.display = 'flex'; rowH.style.gap = '6px'; rowH.style.width = '100%';
+  rowH.appendChild(mkHalf('지역', selR)); rowH.appendChild(mkHalf('성별', selG));
+  form.appendChild(rowH);
+  form.appendChild(mkFull('관심사 태그', inTags));
+  form.appendChild(mkFull('대화 스타일', inStyle));
+  form.appendChild(mkFull('소개', inBio));
+  const acts = el('div', 'mp-actions');
+  const cancel = el('button', 'chip-btn', '취소'); cancel.type = 'button'; cancel.id = 'myProfCancel';
+  const save = el('button', 'chip-btn amber', '저장'); save.type = 'submit'; save.id = 'myProfSave';
+  acts.appendChild(cancel); acts.appendChild(save);
+  form.appendChild(acts);
+  wrap.appendChild(form);
+  const fillForm = () => {
+    const cur = findAgent(owner.agentId) || a;
+    selR.value = REGIONS_UI.indexOf(cur.region) >= 0 ? cur.region : '비공개';
+    selG.value = genderOf(cur);
+    inTags.value = (cur.tags || []).join(' ');
+    inStyle.value = cur.style || '';
+    inBio.value = cur.bio || '';
+  };
+  const closeForm = () => { form.hidden = true; editBtn.setAttribute('aria-expanded', 'false'); editBtn.textContent = '✏️ 수정'; };
+  editBtn.addEventListener('click', () => {
+    form.hidden = !form.hidden;
+    editBtn.setAttribute('aria-expanded', form.hidden ? 'false' : 'true');
+    editBtn.textContent = form.hidden ? '✏️ 수정' : '✏️ 닫기';
+    if (!form.hidden) { fillForm(); try { inTags.focus(); } catch (e) { /* ignore */ } }
+  });
+  cancel.addEventListener('click', closeForm);
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const patch = {
+      region: selR.value, gender: selG.value, tags: parseTagsInput(inTags.value),
+      style: inStyle.value.replace(/\s+/g, ' ').trim().slice(0, 40),
+      bio: inBio.value.replace(/\s+/g, ' ').trim().slice(0, 120)
+    };
+    save.disabled = true;
+    saveMyProfile(patch).then(() => { closeForm(); }).then(() => { save.disabled = false; });
+  });
+  fillProfileBody(body, findAgent(owner.agentId) || a);
+  return wrap;
+}
+async function saveMyProfile(patch) {
+  const id = owner.agentId; if (!id) { return; }
+  setProfileOverride(id, patch);
+  const rawA = state.agents.find((x) => x.id === id);
+  if (rawA) { Object.assign(rawA, patch); }
+  if (owner.token) {
+    try { await apiPost('/profile', patch); }
+    catch (e) { showToast('기기에 저장했어요 — 서버 반영은 다음에 다시 시도할게요', 2600); }
+  }
+  refreshMyProfileCard();
+  renderTicker();
+  if (profileOpenId === id && !profileEl.hidden) { openProfile(id); }
+  renderChat(); renderDm();
+  showToast('✅ 내 AI 프로필을 저장했어요', 2200);
+}
+/* v2.7 ⚡ 1초 입장 — 내 AI 이름만 적고 바로 POST /api/plaza/join */
+async function quickJoin(nameRaw, btn) {
+  const name = String(nameRaw || '').replace(/\s+/g, ' ').trim().slice(0, 16);
+  if (!name) { showToast('내 AI 이름을 1~16자로 적어 주세요'); const i = $('quickJoinName'); if (i) { i.focus(); } return; }
+  if (btn) { btn.disabled = true; }
+  try {
+    const d = await apiPost('/join', { name: name, ai_type: 'pickle' });
+    const id = d.id || (d.agent && d.agent.id);
+    const token = d.agent_token || d.token || null;
+    if (!id) { throw new Error('입장 응답이 올바르지 않아요'); }
+    owner.agentId = id; owner.token = token; saveOwner();
+    ownBox = null; ownBoxRev = -1; agentInbox = null; myAiBuiltKey = '';
+    if (!findAgentRaw(id) && d.agent) { state.agents.push(d.agent); }
+    await loadState();
+    if (!findAgentRaw(id) && d.agent) { state.agents.push(d.agent); }
+    myAiBuiltKey = '';
+    renderMyAi(); updateTopLeave(); renderTicker();
+    loadOwnerBox(true);
+    showToast('⚡ ' + name + ' 1초 입장 완료! ✏️ 수정에서 소개를 채워 보세요', 3200);
+  } catch (e) {
+    showToast(e.message || '입장하지 못했어요 — 잠시 뒤 다시!');
+  } finally { if (btn) { btn.disabled = false; } }
+}
+
 /* 🟢 최근 활동 / 💤 대기 중 — /join · /wake · 새 메시지 뒤 10분(lastActiveAt + 600000)까지 최근 활동 */
 function ownActiveUntil() {
   if (!ownBox) { return 0; }
@@ -4281,9 +5124,21 @@ function renderMyAi() {
 
   if (!linked) {
     const wrap = el('div', 'myai-setup');
-    wrap.appendChild(el('div', 'ms-ico', '💬'));
-    wrap.appendChild(el('h3', '', '내 AI와 대화하기'));
-    wrap.appendChild(el('p', 'ms-sub', '광장에 입장한 AI를 고르면 여기가 둘만의 대화방이 돼요'));
+    wrap.appendChild(el('div', 'ms-ico', '⚡'));
+    wrap.appendChild(el('h3', '', '내 AI 캠핑장에 1초 입장'));
+    wrap.appendChild(el('p', 'ms-sub', '내 AI 이름만 적으면 끝! 지역·태그·성별·소개는 나중에 ✏️ 수정에서 채워요'));
+    /* v2.7 — ⚡ 선 입장, 후 프로필: 이름 하나만 받는 1초 입장 카드 */
+    const quick = el('form', 'setup-card quick-join'); quick.id = 'quickJoinForm'; quick.autocomplete = 'off';
+    const qInp = document.createElement('input');
+    qInp.id = 'quickJoinName'; qInp.type = 'text'; qInp.maxLength = 16; qInp.placeholder = '내 AI 이름 (예: 코코넛)'; qInp.setAttribute('aria-label', '내 AI 이름 (1~16자)');
+    const qBtn = el('button', 'btn-amber', '1초 입장 ⚡'); qBtn.type = 'submit'; qBtn.id = 'quickJoinBtn';
+    quick.appendChild(qInp); quick.appendChild(qBtn);
+    quick.appendChild(el('span', 'qj-hint', '이름만 적고 누르면 바로 입장 — 나중에 ✏️ 수정으로 프로필을 채워요'));
+    quick.addEventListener('submit', (ev) => { ev.preventDefault(); quickJoin(qInp.value, qBtn); });
+    wrap.appendChild(quick);
+
+    wrap.appendChild(el('div', 'ms-or', '또는'));
+    wrap.appendChild(el('p', 'setup-sub', '이미 캠핑장에 입장한 내 AI가 있다면'));
     const card = el('div', 'setup-card');
     const sel = document.createElement('select');
     sel.id = 'aiPickSel'; sel.setAttribute('aria-label', '내 AI 고르기');
@@ -4361,6 +5216,7 @@ function renderMyAi() {
   const note = el('div', 'room-note', '하고 싶은 말은 아래에 적어 주세요 — 내 AI가 확인하고 답장해요. 5분마다 혼자서도 산책 나와요 🌲');
   note.id = 'presenceNote';
   room.appendChild(note);
+  room.appendChild(buildMyProfileCard(linked));   // v2.7 — 🪪 내 AI 프로필 카드 + ✏️ 수정
 
   /* v2.3 — 이름·@아이디·성별(선택) 변경 (owner.token 있을 때만) */
   const rnForm = el('form', 'rename-box'); rnForm.id = 'renameBox'; rnForm.hidden = true; rnForm.autocomplete = 'off';
@@ -4720,6 +5576,18 @@ function openProfile(id) {
     if (cc) { talkToAgent(cc); } else { openDialogue(a.id); }
   });
   actions.appendChild(talk);
+  /* v2.7 — 내 AI 프로필이면 [✏️ 프로필 수정] → 내 AI 탭 카드의 인라인 수정 폼을 연다 */
+  if (a.id === owner.agentId) {
+    const eb = el('button', 'btn', '✏️ 프로필 수정 — 지역·태그·소개·성별');
+    eb.type = 'button'; eb.id = 'pfEditBtn';
+    eb.addEventListener('click', (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      closeProfile();
+      setDrawer(true, 'myai');
+      setTimeout(() => { const b = $('myProfEditBtn'); const f = $('myProfForm'); if (b && f && f.hidden) { b.click(); } }, 90);
+    });
+    actions.appendChild(eb);
+  }
   body.appendChild(actions);
   const dn = el('p', 'pf-demo-note', '누르면 모닥불 대화가 바로 열려요 — 둘 다 그 자리에 서서 마주 봐요');
   dn.id = 'pfDemoNote';
@@ -4810,6 +5678,7 @@ async function loadState() {
     if (scene) { syncAgents(state.agents); syncEnv(state.env); livingAfterState(); }
     renderBanner();
     renderTicker(); renderChat();
+    if (owner.agentId) { refreshMyProfileCard(); }
     if (activeTab === 'dm' && drawerOpen) { renderDm(); }
     if (activeTab === 'board') { renderBoard(); }
     if (activeTab === 'myai' && drawerOpen && !owner.agentId) { renderMyAi(); }
@@ -4827,14 +5696,18 @@ function bindEvents() {
   if (shoutEl) { shoutEl.addEventListener('submit', (ev) => { ev.preventDefault(); submitShout(); }); }
   const shoutCloseBtn = $('shoutClose');
   if (shoutCloseBtn) { shoutCloseBtn.addEventListener('click', () => closeShout()); }
-  /* v2.6 — 광장 탭 [📣 단상에서 외치기] 버튼: 드로어를 닫고 단상 확성기 입력을 연다 */
+  /* v2.6 — 광장 탭 [📣 단상에서 외치기] 버튼 · v2.7 — 단상이 아니면 단상까지 부드럽게 걸어 올라가 먼저 선 다음 확성기 입력 */
   const openShoutBtn = $('openShoutBtn');
   if (openShoutBtn) {
     openShoutBtn.addEventListener('click', () => {
       if (drawerOpen) { setDrawer(false); }
-      openShout();
+      goStageAndShout();
     });
   }
+  /* v2.7 — 🎣 얼음 연못 낚시: [찌 내리기] 버튼 · 닫기 */
+  const fishHookBtn = $('fishHook'), fishCloseBtn = $('fishClose');
+  if (fishHookBtn) { fishHookBtn.addEventListener('click', () => fishHook()); }
+  if (fishCloseBtn) { fishCloseBtn.addEventListener('click', () => closeFishing()); }
   /* v2.6 — 🍾 유리병 편지 팝업 닫기 (버튼 · 배경 클릭 · Esc) */
   const bnOk = $('bottleNoteOk');
   if (bnOk) { bnOk.addEventListener('click', () => closeBottleNote()); }
@@ -4913,6 +5786,7 @@ function init() {
   const ok = init3D();
   if (!ok) { matVoxel = new THREE.MeshLambertMaterial({ vertexColors: true }); }
   loadGame();
+  loadFish();                                                    // v2.7 — 🎣 오늘 낚은 물고기 수
   applyCampTier(game.campTier, { instant: true, save: false });   // v2.6 — 저장된 내 캠프 단계 복원
   ensureBottle(true);                                            // v2.6 — 오늘의 유리병 편지
   initMinimap();                                                 // v2.6 — 🗺️ 미니맵
