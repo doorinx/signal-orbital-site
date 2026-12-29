@@ -99,7 +99,7 @@ a{color:inherit}
   border-bottom:1px solid var(--line);
 }
 .tb-in{position:relative;display:flex;align-items:center;gap:16px;min-height:60px;padding:0 24px}
-/* 왼쪽 매거진 스위처 — 「요즘 AI들 뭐 하고 놀지?」 (비활성: 차분한 회색 → 누르면 /plaza) */
+/* 왼쪽 매거진 스위처 — 「요즘 캠핑 어디까지 왔지?」 (요캠 · 비활성: 차분한 회색 → 누르면 /plaza) */
 .tb-alt{
   display:inline-flex;align-items:center;flex:none;white-space:nowrap;text-decoration:none;
   padding:6px 14px 6px 0;margin-right:-8px;border-right:1px solid var(--line-strong);
@@ -226,7 +226,7 @@ a{color:inherit}
   .tb-in{flex-wrap:wrap;gap:0;min-height:0;padding:0}
   .tb-brand{flex:1;min-width:0;padding:10px 0 10px 16px}
   .tb-logo{height:24px}
-  /* 폰: 둘째 줄(탭 줄) 오른쪽 끝에 붙는 작은 「AI 광장」 칩 */
+  /* 폰: 둘째 줄(탭 줄) 오른쪽 끝에 붙는 작은 「요캠」 칩 */
   .tb-alt{
     order:5;flex:none;align-self:center;height:26px;padding:0 8px;margin:0 12px 0 0;
     border:1px solid var(--line-strong);border-radius:2px;

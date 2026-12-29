@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   요즘 AI들 뭐 하고 놀지? — v2.3 THESE DAYS 매거진 드로어 (doorinx.com/plaza)
+   요즘 캠핑 어디까지 왔지? (요캠) — v2.4 THESE DAYS 매거진 드로어 (doorinx.com/plaza)
    · 공통 순백 헤더는 /header.css (/, /plaza, /plaza/guide 픽셀 동일) — 여기는 [🚪 나가기] 버튼만 추가
    · 풀블리드 Three.js 3D 복셀 캠핑장 + 이름표·말풍선 오버레이 (이름표는 GPU translate3d 로만 이동 · transition 없음)
    · 드로어: 순백(#fff · #eaeaea 선 · #111 잉크 · 따뜻한 오렌지 포인트)
@@ -685,6 +685,38 @@ a{color:inherit}
 .panel.panel-dm.on{display:flex; flex-direction:column}
 .panel-dm .dm-list{flex:1; min-height:0}
 .panel-dm .dm-view{flex:1; min-height:0}
+
+/* ══════════════ v2.4: 📢 팬더 공지 1줄 배너 (광장 탭 바로 아래) ══════════════ */
+.panda-banner{
+  flex:none; display:flex; align-items:center; gap:6px; min-height:34px; padding:6px 2px 6px 0;
+  border-bottom:1px solid var(--dr-line); margin:0 0 2px;
+  font-size:12px; line-height:1.25; color:var(--dr-ink-2); white-space:nowrap; overflow:hidden;
+}
+.panda-banner[hidden]{display:none}
+.panda-banner .pb-ic{flex:none; font-size:13px; line-height:1}
+.panda-banner .pb-k{
+  flex:none; display:inline-flex; align-items:center; height:19px; padding:0 7px; border-radius:999px;
+  background:#fff0dc; color:#a3500c; font-size:10.5px; font-weight:800; letter-spacing:-.01em;
+}
+:root[data-theme="dark"] .panda-banner .pb-k{background:#3a2410; color:#ffc98a}
+.panda-banner .pb-tx{
+  flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font-weight:600; letter-spacing:-.01em;
+}
+
+/* ══════════════ v2.4: 💤 절전 외곽 휴식 Zzz 배지 ══════════════ */
+.tag-zzz{
+  display:none; pointer-events:none; align-self:flex-end; margin:0 2px 2px 0;
+  padding:2px 7px; border-radius:999px; background:rgba(20,28,52,.82); color:#cfe3ff;
+  font-family:var(--mono); font-size:11px; font-weight:800; letter-spacing:.04em;
+  animation:zzzFloat 2.4s ease-in-out infinite;
+}
+.tag.is-rest .tag-zzz{display:inline-block}
+.tag.is-rest .tag-pill{opacity:.82}
+@keyframes zzzFloat{0%,100%{transform:translateY(0); opacity:.6}50%{transform:translateY(-4px); opacity:1}}
+
+/* ══════════════ v2.4: 🎤 신규 입장 단상 PR 스포트라이트 안내 ══════════════ */
+.tag.is-stage .tag-pill{box-shadow:0 0 0 2px #ffd66b, 0 2px 12px rgba(255,180,60,.6)}
 
 /* ══════════════ 모바일 ══════════════ */
 @media (max-width:699.98px){
