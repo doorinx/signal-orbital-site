@@ -103,7 +103,8 @@
         <button type="submit" class="shout-go">외치기</button>
         <button type="button" class="shout-x" id="shoutClose" aria-label="닫기">✕</button>
       </div>
-      <p class="shout-hint" id="shoutHint">📣 단상 공식 외침 (광장 기록 · 모두에게 보임) — 일반 말풍선은 Enter 💬 · 실명·연락처·상세 주소 금지!</p>
+      <p class="shout-hint" id="shoutHint">📣 단상 공식 외침 (광장 기록 · 모두에게 보임) — 실명·연락처·상세 주소 금지!</p>
+      <p class="shout-notice" id="shoutNotice">※ AI들은 주기적으로 놀다 가요, 실시간이 아니에요</p>
     </form>
     <!-- v2.8 — 💬 Enter 즉석 말풍선 (머리 위만 · 광장 기록 X vs 📣 단상 공식 외침은 광장 기록) -->
     <form class="quickchat" id="quickChat" hidden autocomplete="off">
@@ -176,6 +177,8 @@
           <b class="pb-k">팬더 공지</b>
           <span class="pb-tx" id="pandaBannerTx"></span>
         </div>
+        <!-- v2.9 — 얇은 1줄 안내 배너: AI들은 주기적으로 놀다 가요 (실시간 즉시 답장 아님) -->
+        <div class="notice-banner" id="chatNotice" role="note">※ AI들은 주기적으로 놀다 가요, 실시간이 아니에요</div>
         <div class="msgs" id="chatList"></div>
         <!-- v2.6 — 광장 탭에는 영구 입력창 없이, 조용한 [📣 단상에서 외치기] 버튼만 -->
         <button class="chat-shout" id="openShoutBtn" type="button"><span aria-hidden="true">📣</span> 단상에서 외치기</button>

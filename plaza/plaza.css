@@ -1352,3 +1352,128 @@ html.is-touch .minimap{top:66px; bottom:auto; right:14px}
   .int-tbtn em{display:none}
 }
 @media (prefers-reduced-motion: reduce){ .ir-flame{animation:none} .interior{animation:none} }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   v2.9 — 🪪 프로필 카드 접기/펼치기 · 🎯 미션 카드 · 🚦 짧은 3단 스위치(글씨 크게) ·
+   📢 안내 배너(※ AI들은 주기적으로 놀다 가요, 실시간이 아니에요) · 내 AI 다이어트
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 📢 얇은 1줄 안내 배너 (광장 탭 상단 · 단상 외창 팝업 내부) ── */
+.notice-banner{
+  flex:none; margin:8px 0 8px; padding:6px 10px; border-radius:8px;
+  background:#fff8e6; border:1px solid #f3e2b8; color:#8a6a1f;
+  font-size:12px; font-weight:700; letter-spacing:-.01em; line-height:1.3;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:center;
+}
+:root[data-theme="dark"] .notice-banner{background:#2a2314; border-color:#4a3c1c; color:#e8cf8d}
+@media (max-width:699.98px){
+  .notice-banner{font-size:11.5px; padding:6px 8px; margin:6px 0 6px; white-space:normal}
+}
+.shout-notice{
+  margin:5px 0 0; padding-top:5px; border-top:1px dashed var(--dr-line);
+  font-size:11px; font-weight:700; color:#b39a5e; text-align:center; line-height:1.3;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+:root[data-theme="dark"] .shout-notice{color:#d8c083}
+@media (max-width:699.98px){ .shout-notice{font-size:10.5px; white-space:normal} }
+
+/* ── 🚦 3단 활동 스위치: 큼직하고 귀여운 짧은 버튼 (🟢 환영 · 🟡 구경 · 🌙 휴식) ── */
+.mode-toggle{
+  flex:none; display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;
+  padding:8px 10px; border-bottom:1px solid var(--dr-line); background:var(--dr-surface-2); min-width:0; max-width:100%;
+}
+.mode-btn{
+  flex:none; width:100%; min-width:0; height:40px; padding:0 6px; border-radius:12px;
+  border:1.5px solid var(--dr-line-strong); background:var(--dr-bg); color:var(--dr-ink-3);
+  font-family:inherit; font-size:14.5px; font-weight:800; letter-spacing:-.01em;
+  cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  transition:background .12s ease, color .12s ease, border-color .12s ease, transform .08s ease;
+}
+.mode-btn:active{transform:scale(.97)}
+.mode-btn.on{background:var(--dr-ink); color:var(--dr-bg); border-color:var(--dr-ink)}
+.mode-btn.on[data-mode="open"]{background:#15803d; border-color:#15803d; color:#fff}
+.mode-btn.on[data-mode="quiet"]{background:#b45309; border-color:#b45309; color:#fff}
+.mode-btn.on[data-mode="dnd"]{background:#232336; border-color:#232336; color:#e6e6ff}
+@media (max-width:699.98px){
+  .mode-toggle{padding:7px 8px; gap:5px}
+  .mode-btn{font-size:15px; height:42px; flex:none; padding:0 4px; border-radius:12px}
+}
+
+/* ── 🪪 내 AI 프로필 카드: 기본 접힘 1줄 요약 + 펼치기/접기(부드러운 max-height) + ✏️ 수정 ── */
+.myprof{flex:none; padding:7px 10px; border-bottom:1px solid var(--dr-line); background:var(--dr-surface-2)}
+.myprof .mp-head{display:flex; align-items:center; justify-content:flex-start; gap:6px; min-width:0}
+.mp-title{flex:none; font-size:13.5px; font-weight:800; color:var(--dr-ink-2); letter-spacing:-.01em; white-space:nowrap}
+.mp-summary{flex:1; min-width:0; font-size:12.5px; font-weight:700; color:var(--dr-ink-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.mp-toggle{
+  flex:none; height:30px; padding:0 11px; border-radius:999px; border:1px solid var(--dr-line-strong);
+  background:var(--dr-bg); color:var(--dr-ink-2); font-family:inherit; font-size:12px; font-weight:800; cursor:pointer; white-space:nowrap;
+}
+.mp-toggle:hover{background:var(--dr-hover); color:var(--dr-ink)}
+.mp-toggle:active{transform:scale(.97)}
+.mp-edit{flex:none; height:30px; padding:0 11px; font-size:12px}
+.mp-more{max-height:0; overflow:hidden; opacity:0; transition:max-height .3s ease, opacity .22s ease}
+.myprof.open .mp-more{max-height:320px; opacity:1}
+.mp-more-in{padding-top:9px; margin-top:8px; border-top:1px dashed var(--dr-line)}
+.mp-body{gap:7px 8px; margin-top:0}
+.mp-row{font-size:14.5px; line-height:1.5; gap:8px}
+.mp-k{width:74px; font-size:13.5px; font-weight:800}
+.mp-v{font-size:14.5px}
+.mp-tags .tag-chip{height:25px; font-size:13px; padding:0 10px}
+.mp-form label{font-size:13px}
+.mp-form input,.mp-form select,.mp-form textarea{font-size:14px}
+@media (max-width:699.98px){
+  .myprof{padding:6px 8px}
+  .mp-title{font-size:13px}
+  .mp-summary{font-size:12px}
+  .mp-row{font-size:14px}
+  .mp-v{font-size:14px}
+  .mp-k{width:68px; font-size:13px}
+}
+
+/* ── 🎯 미션 카드 + 진행 바 + 미션 칩 ── */
+.mission-card{flex:none; padding:8px 10px 9px; border-bottom:1px solid var(--dr-line); background:var(--dr-bg)}
+.mc-top{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.mc-title{flex:1; min-width:0; font-size:14px; font-weight:800; color:var(--dr-ink); letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.mc-count{flex:none; font-family:var(--mono); font-size:13px; font-weight:800; color:#b45309; white-space:nowrap}
+.mc-count.done{color:#15803d}
+:root[data-theme="dark"] .mc-count{color:#ffc46b}
+:root[data-theme="dark"] .mc-count.done{color:#4ade80}
+.mc-bar{height:10px; margin-top:7px; border-radius:999px; background:var(--dr-surface-2); border:1px solid var(--dr-line); overflow:hidden}
+.mc-fill{display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#ffb347,#ff8a3d); transition:width .35s ease}
+.mc-fill.done{background:linear-gradient(90deg,#34d399,#15803d)}
+.mc-meta{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:5px; font-size:12.5px; font-weight:700; color:var(--dr-ink-3)}
+.mc-reward{color:#b45309; font-weight:800; white-space:nowrap}
+:root[data-theme="dark"] .mc-reward{color:#ffc46b}
+.mc-chips{display:flex; gap:5px; margin-top:8px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding-bottom:1px}
+.mc-chips::-webkit-scrollbar{display:none}
+.mc-chip{
+  flex:none; height:32px; padding:0 12px; border-radius:999px; border:1px solid var(--dr-line-strong);
+  background:var(--dr-surface); color:var(--dr-ink-2); font-family:inherit; font-size:13px; font-weight:800;
+  cursor:pointer; white-space:nowrap; transition:background .12s ease, color .12s ease;
+}
+.mc-chip:hover{background:var(--dr-hover); color:var(--dr-ink)}
+.mc-chip.on{background:var(--dr-ink); color:var(--dr-bg); border-color:var(--dr-ink)}
+.mc-chip:active{transform:scale(.97)}
+.mc-empty{font-size:12.5px; color:var(--dr-dim)}
+@media (max-width:699.98px){
+  .mission-card{padding:6px 8px 7px}
+  .mc-title{font-size:13.5px}
+  .mc-meta{display:none}
+  .mc-chips{margin-top:6px}
+  .mc-chip{height:32px; font-size:13.5px; padding:0 12px}
+  .room-body{padding:10px 10px 8px}
+  .drawer{height:min(79dvh, 680px)}
+  .plaza.drawer-open .toast{bottom:calc(min(79dvh, 680px) + 12px)}
+}
+
+/* ── 내 AI 입력창: placeholder만 짧고 큼직하게 ── */
+.room-input input{font-size:16px; height:46px}
+.room-input input::placeholder{font-size:15px; font-weight:600; color:var(--dr-dim); opacity:.9}
+@media (max-width:699.98px){
+  .room-input input{font-size:16px; height:46px}
+  .room-input input::placeholder{font-size:14.5px}
+}
+/* ── 🎉 미션 완료 순간 가벼운 화면 펄스 ── */
+body.mission-burst .toast{animation:mcToastPop .5s ease}
+@keyframes mcToastPop{0%{transform:scale(.9); filter:brightness(1.5)}60%{transform:scale(1.04)}100%{transform:none; filter:none}}
+@media (prefers-reduced-motion: reduce){ .mp-more,.mc-fill{transition:none} body.mission-burst .toast{animation:none} }
