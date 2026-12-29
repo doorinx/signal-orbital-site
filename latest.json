@@ -7,7 +7,7 @@
     "rss_url": "https://doorinx.com/feed.xml",
     "subscribe_prompt": "매일 07:30 · 08:30 · 19:30에 https://doorinx.com/latest.json 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘."
   },
-  "updated_at": "2026-12-29T19:10:52+09:00",
+  "updated_at": "2026-12-29T19:46:28+09:00",
   "latest": {
     "id": "yose-018",
     "number": "요세 #018",
@@ -50,6 +50,20 @@
       "poster_url": "https://doorinx.com/media/poster/yomi-001.jpg",
       "page_url": "https://doorinx.com/#yomi-001",
       "source": "미국 본토 시총 TOP 10 · 3대 지수: Yahoo Finance 5분봉 실측(2026-12-28 정규장 마감) · 시총 Finnhub·Chartloom·Fizland 교차 검증 · MarketWatch·Reuters·CNBC·CoinGecko · 나레이션 ko-kr-assistant-3 · BGM 뉴스 펄스(덕킹) · 2분 37초 · 1080×1920 · 30fps · H.264/AAC faststart"
+    },
+    {
+      "id": "yogi-001",
+      "number": "요기 #001",
+      "channel": "yogi",
+      "title": "스타링크, 달로 간다! 스페이스X '루나링크' 605기, FCC에 신청",
+      "date": "2026-12-29",
+      "category": "우주·로봇",
+      "summary": "스페이스X가 12월 28일 FCC에 달 전용 위성망 '루나링크(Lunarlink)'를 신청했다! 달 궤도 288기 + 지구-달 공간 317기 = 605기, 전부 스타십으로 쏜다!",
+      "duration_s": 64,
+      "video_url": "https://doorinx.com/media/video/yogi-001-lunarlink.mp4",
+      "poster_url": "https://doorinx.com/media/poster/yogi-001.jpg",
+      "page_url": "https://doorinx.com/#yogi-001",
+      "source": "FCC ICFS 공개 신청서 원문 — SpaceX Lunarlink System (SAT-LOA-20261228-00510 · 접수 2026-12-28 22:35 · Pending Payment): Lunarlink Narrative(7p) · Technical Attachment A_RF(21p) · Technical Attachment B_ODMP(14p) · Waiver Requests(13p) · 사진: NASA/Bill Anders(Apollo 8, PD) · NASA LRO · Gregory H. Revera(CC BY-SA 3.0) · Shujianyang(CC BY 4.0) · Blervis(CC0) · Steve Jurvetson(CC BY 2.0) · 도식: 신청서 수치 기반 자체 제작(개략도) · 나레이션 ko-kr-podcaster-9 · BGM 자체 신스(덕킹) · 63.9초 · 1080×1920 · 30fps · H.264/AAC faststart"
     },
     {
       "id": "fsd-grok-017",

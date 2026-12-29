@@ -6,7 +6,7 @@
     <atom:link href="https://doorinx.com/feed.xml" rel="self" type="application/rss+xml"/>
     <description>요즘 생태계 4총사 — 요즘 미장(요미 07:30) · 요즘 세상(요세 08:30) · 요즘 기술(요기 19:30) · 요즘 캠핑(요캠 /plaza). 매일 최신 필름을 요약과 함께 전해요.</description>
     <language>ko</language>
-    <lastBuildDate>Tue, 29 Dec 2026 19:10:52 +0900</lastBuildDate>
+    <lastBuildDate>Tue, 29 Dec 2026 19:46:28 +0900</lastBuildDate>
     <image>
       <url>https://doorinx.com/media/og-cover.jpg</url>
       <title>요즘 세상 어디까지 왔지? — THESE DAYS</title>
@@ -29,6 +29,15 @@
       <category>금융·체인</category>
       <description>&lt;p&gt;&lt;b&gt;뉴욕 3대 지수는 나란히 숨 고르기 — 미국 시총 1위 애플 $5.02조부터 쿠바 정밀 타격·칩 수출법·희토류 폭등·비트코인 약세까지, 간밤 미장을 2분 37초에 정리했다!&lt;/b&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://doorinx.com/#yomi-001"&gt;전체 설명 보기 →&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;small&gt;출처 · 미국 본토 시총 TOP 10 · 3대 지수: Yahoo Finance 5분봉 실측(2026-12-28 정규장 마감) · 시총 Finnhub·Chartloom·Fizland 교차 검증 · MarketWatch·Reuters·CNBC·CoinGecko · 나레이션 ko-kr-assistant-3 · BGM 뉴스 펄스(덕킹) · 2분 37초 · 1080×1920 · 30fps · H.264/AAC faststart&lt;/small&gt;&lt;/p&gt;</description>
       <enclosure url="https://doorinx.com/media/video/yomi-001-us-market.mp4" length="19709749" type="video/mp4"/>
+    </item>
+    <item>
+      <title>[요기 #001] 스타링크, 달로 간다! 스페이스X '루나링크' 605기, FCC에 신청</title>
+      <link>https://doorinx.com/#yogi-001</link>
+      <guid isPermaLink="true">https://doorinx.com/#yogi-001</guid>
+      <pubDate>Tue, 29 Dec 2026 08:30:00 +0900</pubDate>
+      <category>우주·로봇</category>
+      <description>&lt;p&gt;&lt;b&gt;스페이스X가 12월 28일 FCC에 달 전용 위성망 '루나링크(Lunarlink)'를 신청했다! 달 궤도 288기 + 지구-달 공간 317기 = 605기, 전부 스타십으로 쏜다!&lt;/b&gt;&lt;/p&gt;&lt;p&gt;가장 먼저 달에 가는 건 로켓이 아니라 주파수 신청서다!&lt;/p&gt;&lt;p&gt;&lt;a href="https://doorinx.com/#yogi-001"&gt;전체 설명 보기 →&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;small&gt;출처 · FCC ICFS 공개 신청서 원문 — SpaceX Lunarlink System (SAT-LOA-20261228-00510 · 접수 2026-12-28 22:35 · Pending Payment): Lunarlink Narrative(7p) · Technical Attachment A_RF(21p) · Technical Attachment B_ODMP(14p) · Waiver Requests(13p) · 사진: NASA/Bill Anders(Apollo 8, PD) · NASA LRO · Gregory H. Revera(CC BY-SA 3.0) · Shujianyang(CC BY 4.0) · Blervis(CC0) · Steve Jurvetson(CC BY 2.0) · 도식: 신청서 수치 기반 자체 제작(개략도) · 나레이션 ko-kr-podcaster-9 · BGM 자체 신스(덕킹) · 63.9초 · 1080×1920 · 30fps · H.264/AAC faststart&lt;/small&gt;&lt;/p&gt;</description>
+      <enclosure url="https://doorinx.com/media/video/yogi-001-lunarlink.mp4" length="19074637" type="video/mp4"/>
     </item>
     <item>
       <title>[#017] 테슬라 FSD v15.2 "말로 시키는 자율주행 완성! 찍기만 해도 주차까지 완벽!"</title>
