@@ -1,5 +1,7 @@
 /* ════════════════════════════════════════════════════════════════════════
    요즘 세상 어디까지 왔지? × THESE DAYS — 화면 만들기 (좌우 스플릿 매거진 + 모바일 피드)
+   · 요즘 생태계 4총사 — 채널 스위처(요미·요세·요기·요캠). 요미·요세·요기 3채널은 이 페이지 안에서 필터,
+     요캠은 /plaza. 각 카드의 channel 필드로 채널을 가르고 ?ch=<key> · #<id> 딥링크를 지원한다.
    · 3단 반응형 — PC(≥1100px): 상단 한 줄 타이틀 바 · 왼쪽 뷰어(영상 고정 + 옆 독립 스크롤 설명) · 오른쪽 큰 목록 패널
    · 폴드 펼침·태블릿(700~1099px): 같은 스플릿을 쓰되 왼쪽 칸은 영상 → 컨트롤 → 설명 한 줄기 세로 스크롤 · 오른쪽 목록 42%
    · 폰(<700px): 최신 필름 #017 → #012 피드 → 아카이브 33장(아코디언)
@@ -38,7 +40,14 @@
   var T1_BY = {};
   T1.forEach(function (t) { t._sid = 't1-' + t.id; T1_BY[t._sid] = t; });
 
-  var state = { tab: 't2026', open2026: ALL[0] ? ALL[0].id : '', openT1: T1[0] ? T1[0]._sid : '', filter: 'all', filterM: 'all' };
+  /* ── 요즘 생태계 4총사 — 요미·요세·요기 3채널은 이 페이지 안에서, 요캠은 /plaza ── */
+  var CHAN_BY = {};
+  CHANNELS.forEach(function (c) { CHAN_BY[c.key] = c; });
+  function chanOf(c) { return (c && c.channel) || 'yose'; }
+  function chanByKey(k) { return CHAN_BY[k] || CHAN_BY.yose; }
+  function channelCards(k) { return ALL.filter(function (c) { return chanOf(c) === k; }); }
+
+  var state = { tab: 't2026', channel: 'yose', open2026: '', openT1: T1[0] ? T1[0]._sid : '', filter: 'all', filterM: 'all' };
 
   var viewer = $('viewer'), listpanel = $('listpanel'), feed = $('feed');
   var vp2026 = $('vp2026'), vpT1 = $('vpT1');
@@ -105,22 +114,27 @@
 
   /* ══════════════ 2026 변화 — 다음 이야기 ══════════════ */
   function pool2026() {
+    var base = channelCards(state.channel);
     if (state.filter !== 'all') {
-      var f = ALL.filter(function (x) { return x.cat === state.filter; });
+      var f = base.filter(function (x) { return x.cat === state.filter; });
       if (f.length) { return f; }
     }
-    return ALL;
+    return base;
   }
   function nextCard(c) {
     var pool = pool2026();
+    if (!pool.length) { return c; }
     var i = pool.indexOf(c);
-    if (i < 0) { pool = ALL; i = ALL.indexOf(c); }
+    if (i < 0) { pool = channelCards(state.channel); i = pool.indexOf(c); }
+    if (i < 0) { return pool[0]; }
     return pool[(i + 1) % pool.length];
   }
   function prevCard(c) {
     var pool = pool2026();
+    if (!pool.length) { return c; }
     var i = pool.indexOf(c);
-    if (i < 0) { pool = ALL; i = ALL.indexOf(c); }
+    if (i < 0) { pool = channelCards(state.channel); i = pool.indexOf(c); }
+    if (i < 0) { return pool[0]; }
     return pool[(i - 1 + pool.length) % pool.length];
   }
   function nextHTML(c) {
@@ -167,8 +181,9 @@
     }).join('') + '</div>';
   }
   function filmBadgesHTML(c) {
+    var ch = chanByKey(chanOf(c));
     var parts = [
-      { t: '<i class="pulse" aria-hidden="true"></i>SIGNAL FILM', cls: 'db-main' },
+      { t: '<i class="pulse" aria-hidden="true"></i>' + esc(ch.badge), cls: 'db-main' },
       { t: esc(filmNo(c)), cls: 'db-no' }
     ];
     if (c.filmLen) { parts.push({ t: esc(c.filmLen) }); }
@@ -282,11 +297,11 @@
   }
 
   /* ══════════════ 모바일 피드 — 필름 아티클 ══════════════ */
-  function mfHTML(c, idx) {
-    var next = FILMS[idx + 1] || null;
+  function mfHTML(c, idx, list, archCount) {
+    var next = list[idx + 1] || null;
     var nextBtn = next
       ? '<button class="mf-next" type="button" data-jump="mf-' + esc(next.id) + '">다음 영상 ' + esc(filmNo(next)) + ' ' + esc(shortTitle(next)) + ' ↓</button>'
-      : '<button class="mf-next" type="button" data-jump="mArchive">아카이브 ' + ARCH.length + '장 보기 ↓</button>';
+      : (archCount ? '<button class="mf-next" type="button" data-jump="mArchive">아카이브 ' + archCount + '장 보기 ↓</button>' : '');
     return '<article class="mf" id="mf-' + esc(c.id) + '" data-mf="' + esc(c.id) + '" data-cat="' + esc(c.cat) + '" data-aspect="' + (c.videoAspect === 'v' ? 'v' : 'sq') + '">' +
       '<div class="mf-media-sticky">' +
         '<div class="mf-player"><video src="' + esc(c.video) + '"' + (c.poster ? ' poster="' + esc(c.poster) + '"' : '') + ' controls muted playsinline loop preload="metadata" aria-label="' + esc(stripTags(c.title) + ' — ' + filmNo(c) + ' 필름 영상') + '"></video>' + hintHTML() + '</div>' +
@@ -347,9 +362,10 @@
         '<a class="fc-link" href="feed.xml" target="_blank" rel="noopener">RSS · feed.xml</a>' +
       '</div>' +
       '<div class="foot-links">' +
-        '<a href="https://x.com/signalorbital" target="_blank" rel="noopener noreferrer">X <span aria-hidden="true">↗</span></a>' +
-        '<a href="https://www.threads.com/@signal_orbital" target="_blank" rel="noopener noreferrer">Threads <span aria-hidden="true">↗</span></a>' +
-        '<a href="https://www.instagram.com/signal_orbital" target="_blank" rel="noopener noreferrer">Instagram <span aria-hidden="true">↗</span></a>' +
+        '<a href="https://x.com/signal_orbital" target="_blank" rel="noopener noreferrer">X <span aria-hidden="true">↗</span></a>' +
+        '<a href="https://www.threads.com/@door_in_x" target="_blank" rel="noopener noreferrer">Threads <span aria-hidden="true">↗</span></a>' +
+        '<a href="https://www.instagram.com/door_in_x/" target="_blank" rel="noopener noreferrer">Instagram <span aria-hidden="true">↗</span></a>' +
+        '<a href="https://www.youtube.com/@door_in_x" target="_blank" rel="noopener noreferrer">YouTube <span aria-hidden="true">↗</span></a>' +
       '</div>' +
       '<p class="foot-fine">자세한 내용은 각 카드 안의 공식 발표 링크에서 · 2026.12호 · THESE DAYS</p>' +
     '</div>';
@@ -366,22 +382,39 @@
     '</div>';
   }
 
-  /* ══════════════ 화면 그리기 — PC 패널 ══════════════ */
+  /* ══════════════ 화면 그리기 — 지금 채널(요미·요세·요기)의 PC 목록 · 모바일 피드 ══════════════ */
+  function rangeText(films) {
+    var clean = function (c) { return String(filmNo(c)).replace(/^(요미|요세|요기)\s*/, ''); };
+    if (!films.length) { return ''; }
+    if (films.length > 1) { return films.length + '편 · ' + clean(films[0]) + ' → ' + clean(films[films.length - 1]); }
+    return '1편 · ' + clean(films[0]);
+  }
+
   function buildDesktop() {
+    var ch = chanByKey(state.channel);
+    var cards = channelCards(state.channel);
+    var films = cards.filter(function (c) { return !!c.video; });
+    var arch = cards.filter(function (c) { return !c.video; });
+
     lp2026.innerHTML =
       '<div class="chips-bar" id="chipsDesktop" role="group" aria-label="분야 고르기"></div>' +
+      (films.length ? (
       '<section class="lp-sec" id="secFilms" aria-labelledby="lpFilmsTitle">' +
-        '<header class="lp-head"><span class="k">SIGNAL FILMS</span><h2 id="lpFilmsTitle">영상으로 먼저 보는, 세상이 바뀐 순간</h2><span class="n">' + FILMS.length + '편 · #014 → #009</span></header>' +
-        '<div class="lc-list" id="listFilms">' + FILMS.map(lcHTML).join('') + '</div>' +
-      '</section>' +
+        '<header class="lp-head"><span class="k">' + esc(ch.kicker) + '</span><h2 id="lpFilmsTitle">' + esc(ch.filmHead) + '</h2><span class="n">' + esc(rangeText(films)) + '</span></header>' +
+        '<div class="lc-list" id="listFilms">' + films.map(lcHTML).join('') + '</div>' +
+      '</section>') : '') +
+      (arch.length ? (
       '<section class="lp-sec" id="secArch" aria-labelledby="lpArchTitle">' +
-        '<header class="lp-head"><span class="k">2026 ARCHIVE</span><h2 id="lpArchTitle">2026 변화 아카이브 <span class="npill"><span class="js-arch-count-d">' + ARCH.length + '</span>장</span></h2></header>' +
-        '<div class="lc-list" id="listArch">' + ARCH.map(lcHTML).join('') + '</div>' +
-      '</section>' +
+        '<header class="lp-head"><span class="k">2026 ARCHIVE</span><h2 id="lpArchTitle">2026 변화 아카이브 <span class="npill"><span class="js-arch-count-d">' + arch.length + '</span>장</span></h2></header>' +
+        '<div class="lc-list" id="listArch">' + arch.map(lcHTML).join('') + '</div>' +
+      '</section>') : '') +
       '<div class="lp-foot"><span>카드를 누르면 왼쪽에서 바로 열려요 · 위 칩으로 분야를 골라요</span><span class="progress js-seen-progress">봤어요 0 / ' + ALL.length + '</span></div>' +
       subCardHTML() +
       '<div class="foot foot-in-panel">' + footHTML() + '</div>';
+  }
 
+  /* 인류 진보 타임라인 — 요세 전용 하위 탭 (한 번만 그린다) */
+  function buildT1() {
     lpT1.innerHTML =
       '<section class="lp-sec" aria-labelledby="lpT1Title">' +
         '<header class="lp-head"><span class="k">HUMAN TIMELINE · 1913 → 2022</span><h2 id="lpT1Title">인류 진보 타임라인 <span class="npill">' + T1.length + '</span></h2></header>' +
@@ -389,24 +422,29 @@
       '</section>' +
       '<div class="lp-foot"><span>카드를 누르면 왼쪽에서 당시의 숫자와 제1원칙이 열려요</span><span class="progress">' + T1.length + '개 관측점</span></div>' +
       '<div class="foot foot-in-panel">' + footHTML() + '</div>';
-  }
-
-  function buildMobile() {
-    fp2026.innerHTML =
-      '<div class="feed-films">' + FILMS.map(mfHTML).join('') + '</div>' +
-      '<section class="m-sec" id="mArchive" aria-labelledby="mArchTitle">' +
-        '<header class="m-head"><span class="k">2026 ARCHIVE</span><h2 id="mArchTitle">2026 변화 아카이브 <span class="npill"><span class="js-arch-count-m">' + ARCH.length + '</span>장</span></h2><p class="m-lead">영상 다음에는 날짜별 카드 ' + ARCH.length + '장이 이어져요. 카드를 누르면 설명이 그 자리에서 펼쳐져요.</p></header>' +
-        '<div class="m-chips" id="chipsMobile" role="group" aria-label="분야 고르기"></div>' +
-        '<div class="m-cards" id="mArchiveCards">' + ARCH.map(mcHTML).join('') + '</div>' +
-        '<div class="m-under"><span>카드를 누르면 그 자리에서 설명이 펼쳐져요</span><span class="progress js-seen-progress">봤어요 0 / ' + ALL.length + '</span></div>' +
-      '</section>' +
-      subCardHTML();
 
     fpT1.innerHTML =
       '<section class="m-sec" aria-labelledby="mT1Title">' +
         '<header class="m-head"><span class="k">HUMAN TIMELINE · 1913 → 2022</span><h2 id="mT1Title">인류 진보 타임라인 <span class="npill">' + T1.length + '</span></h2><p class="m-lead">발명된 해가 아니라 우리 손에 들어온 해를 모았어요. 카드를 누르면 당시의 숫자와 제1원칙이 펼쳐져요.</p></header>' +
         '<div class="m-cards">' + T1.map(mcT1HTML).join('') + '</div>' +
       '</section>';
+  }
+
+  function buildMobile() {
+    var cards = channelCards(state.channel);
+    var films = cards.filter(function (c) { return !!c.video; });
+    var arch = cards.filter(function (c) { return !c.video; });
+
+    fp2026.innerHTML =
+      '<div class="feed-films">' + films.map(function (c, i) { return mfHTML(c, i, films, arch.length); }).join('') + '</div>' +
+      (arch.length ? (
+      '<section class="m-sec" id="mArchive" aria-labelledby="mArchTitle">' +
+        '<header class="m-head"><span class="k">2026 ARCHIVE</span><h2 id="mArchTitle">2026 변화 아카이브 <span class="npill"><span class="js-arch-count-m">' + arch.length + '</span>장</span></h2><p class="m-lead">영상 다음에는 날짜별 카드 ' + arch.length + '장이 이어져요. 카드를 누르면 설명이 그 자리에서 펼쳐져요.</p></header>' +
+        '<div class="m-chips" id="chipsMobile" role="group" aria-label="분야 고르기"></div>' +
+        '<div class="m-cards" id="mArchiveCards">' + arch.map(mcHTML).join('') + '</div>' +
+        '<div class="m-under"><span>카드를 누르면 그 자리에서 설명이 펼쳐져요</span><span class="progress js-seen-progress">봤어요 0 / ' + ALL.length + '</span></div>' +
+      '</section>') : '') +
+      subCardHTML();
 
     $('foot').innerHTML = footHTML();
   }
@@ -414,16 +452,18 @@
   /* ══════════════ 칩 (필터) ══════════════ */
   function buildChips(box, handler) {
     if (!box) { return; }
+    box.innerHTML = '';
+    var cards = channelCards(state.channel);
     var counts = {};
-    ALL.forEach(function (c) { counts[c.cat] = (counts[c.cat] || 0) + 1; });
-    CATS.forEach(function (cat, i) {
-      var n = cat.key === 'all' ? ALL.length : (counts[cat.key] || 0);
+    cards.forEach(function (c) { counts[c.cat] = (counts[c.cat] || 0) + 1; });
+    CATS.forEach(function (cat) {
+      var n = cat.key === 'all' ? cards.length : (counts[cat.key] || 0);
       if (cat.key !== 'all' && !n) { return; }
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'chip' + (i === 0 ? ' on' : '');
+      b.className = 'chip' + (cat.key === 'all' ? ' on' : '');
       b.setAttribute('data-filter', cat.key);
-      b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+      b.setAttribute('aria-pressed', cat.key === 'all' ? 'true' : 'false');
       b.innerHTML = esc(cat.label) + '<span class="n">' + n + '</span>';
       b.addEventListener('click', function () { handler(cat.key); });
       box.appendChild(b);
@@ -773,6 +813,57 @@
     else { try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); } }
   }
 
+  /* ══════════════ 요즘 생태계 4총사 — 채널 전환 (요미 · 요세 · 요기) ══════════════ */
+  function applyChannelChrome(key) {
+    var ch = chanByKey(key);
+    Array.prototype.forEach.call(document.querySelectorAll('.sh-sw-a[data-ch]'), function (a) {
+      var on = a.getAttribute('data-ch') === key;
+      a.classList.toggle('is-cur', on);
+      if (on) { a.setAttribute('aria-current', 'page'); } else { a.removeAttribute('aria-current'); }
+    });
+    if ($('tabLabel2026')) { $('tabLabel2026').textContent = ch.tab; }
+    if ($('tabCount2026')) { $('tabCount2026').textContent = channelCards(key).length; }
+    if ($('shChanDesc')) { $('shChanDesc').textContent = ch.desc; }
+    var t1tab = $('tab-t1');
+    if (t1tab) {
+      if (key === 'yose') { t1tab.removeAttribute('hidden'); }
+      else { t1tab.setAttribute('hidden', ''); if (state.tab === 't1') { state.tab = 't2026'; } }
+    }
+  }
+
+  function setChannel(key, opts) {
+    opts = opts || {};
+    if (!CHAN_BY[key]) { key = 'yose'; }
+    state.channel = key;
+    state.filter = 'all'; state.filterM = 'all';
+    ssSet('witw_ch', key);
+    applyChannelChrome(key);
+
+    var cards = channelCards(key);
+    state.open2026 = cards.length ? cards[0].id : '';
+
+    buildDesktop();
+    buildMobile();
+    buildChips($('chipsDesktop'), applyFilterDesktop);
+    buildChips($('chipsMobile'), applyFilterMobile);
+
+    var wantTab = opts.tab || 't2026';
+    if (wantTab === 't1' && key !== 'yose') { wantTab = 't2026'; }
+    switchTab(wantTab);
+    if (state.open2026) { setOpen2026(state.open2026, { hash: false, resetScroll: true }); }
+    applyFilterDesktop('all');
+    applyFilterMobile('all');
+    paintSeen();
+    paintProgress();
+    measureMobileTopbar();
+    initMobileIO();
+    updateMobilePlayback();
+
+    if (opts.hash !== false) {
+      try { history.replaceState(null, '', '/?ch=' + encodeURIComponent(key)); } catch (e) { /* noop */ }
+    }
+  }
+
   /* ══════════════ 모바일 상단 바 높이 — sticky 영상이 바 바로 아래에 정확히 붙도록 측정 ══════════════ */
   var topbarEl = document.querySelector('.topbar');
   var mfTopbarH = 0;
@@ -976,9 +1067,26 @@
     var el = $('subText');
     if (el) { el.textContent = subTextFor(subId()); }
   }
+  function fmtStat(n) {
+    try { return Number(n).toLocaleString('ko-KR'); } catch (e) { return String(n); }
+  }
+  function paintHeaderStats() {
+    var hs = $('hdrStats');
+    if (!hs) { return; }
+    if (subStats && subStats.configured === true &&
+        typeof subStats.uv_today === 'number' && typeof subStats.pv_total === 'number' && typeof subStats.active_ai_7d === 'number') {
+      if ($('hdrUv')) { $('hdrUv').textContent = fmtStat(subStats.uv_today); }
+      if ($('hdrPv')) { $('hdrPv').textContent = fmtStat(subStats.pv_total); }
+      if ($('hdrAi')) { $('hdrAi').textContent = fmtStat(subStats.active_ai_7d); }
+      hs.removeAttribute('hidden');
+    } else {
+      hs.setAttribute('hidden', '');
+    }
+  }
   function paintSubStats() {
     var on = !!(subStats && subStats.configured === true && typeof subStats.active_ai_7d === 'number');
     var n = on ? subStats.active_ai_7d : 0;
+    paintHeaderStats();
     var cnt = $('subBtnCount');
     if (cnt) {
       if (on && n >= 1) { cnt.textContent = String(n); cnt.removeAttribute('hidden'); }
@@ -1078,6 +1186,15 @@
 
   /* ══════════════ 이벤트 연결 ══════════════ */
   function wire() {
+    /* 4총사 스위처 — 요미 · 요세 · 요기 채널 전환 (요캠은 /plaza 링크 그대로 이동) */
+    document.addEventListener('click', function (ev) {
+      var a = ev.target.closest ? ev.target.closest('.sh-sw-a[data-ch]') : null;
+      if (!a) { return; }
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button === 1) { return; }
+      ev.preventDefault();
+      setChannel(a.getAttribute('data-ch'));
+    });
+
     /* 탭 */
     tabBtns.forEach(function (b) {
       b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
@@ -1271,25 +1388,31 @@
 
   /* ══════════════ 시작 ══════════════ */
   function init() {
-    /* 해시 딥링크: https://doorinx.com/#<id> — 기본 열림이 해시를 덮어쓰기 전에 먼저 붙들어 둔다 */
+    /* 해시 딥링크: https://doorinx.com/#<id> — 기본 열림이 해시를 덮어쓰기 전에 먼저 붙들어 둔다
+       · #<카드 id> → 그 카드의 채널로 가서 그 카드를 연다 (기존 42장 딥링크 그대로)
+       · #t1-<id>  → 요세 타임라인 탭에서 그 관측점을 연다
+       · ?ch=yomi|yose|yogi → 채널 직접 링크 (4총사 스위처 · /plaza 에서 돌아올 때) */
     var initialHash = (window.location.hash || '').replace(/^#/, '');
+    var qCh = null;
+    try { qCh = new URLSearchParams(window.location.search).get('ch'); } catch (e) { qCh = null; }
+    var hashCard = (initialHash && CARD_BY[initialHash]) ? CARD_BY[initialHash] : null;
+    var hashT1 = (initialHash && T1_BY[initialHash]) ? T1_BY[initialHash] : null;
 
-    if ($('tabCount2026')) { $('tabCount2026').textContent = ALL.length; }
     if ($('tabCountT1')) { $('tabCountT1').textContent = T1.length; }
 
-    buildDesktop();
-    buildMobile();
-
-    buildChips($('chipsDesktop'), applyFilterDesktop);
-    buildChips($('chipsMobile'), applyFilterMobile);
-
+    buildT1();
     wire();
 
-    /* 기본 열림: 최신 필름 #017 · 타임라인 첫 관측점 */
-    setOpen2026(state.open2026, { silent: true, hash: false });
+    /* 시작 채널 — 해시 카드의 채널 → ?ch= → 지난 세션 → 기본 요세(메인) */
+    var savedCh = ssGet('witw_ch');
+    var initCh = hashCard ? chanOf(hashCard)
+      : (hashT1 ? 'yose'
+      : (CHAN_BY[qCh] ? qCh : (CHAN_BY[savedCh] ? savedCh : 'yose')));
+    var savedTab = ssGet('witw_tab');
+    var initTab = hashT1 ? 't1' : (CHAN_BY[qCh] ? 't2026' : (savedTab === 't1' && initCh === 'yose' ? 't1' : 't2026'));
+
+    setChannel(initCh, { hash: false, tab: initTab });
     setOpenT1(state.openT1, { silent: true, resetScroll: true });
-    applyFilterDesktop('all');
-    applyFilterMobile('all');
     paintSeen();
     paintProgress();
     syncSoundUI();
@@ -1316,11 +1439,11 @@
       document.fonts.ready.then(function () { measureMobileTopbar(); updateMobilePlayback(); });
     }
 
-    if (initialHash && CARD_BY[initialHash]) {
-      if (mqDesktop().matches) { switchTab('t2026'); setOpen2026(initialHash, { scrollPanel: true }); }
+    if (hashCard) {
+      if (mqDesktop().matches) { switchTab('t2026'); setOpen2026(hashCard.id, { scrollPanel: true, hash: false }); }
       else {
         switchTab('t2026');
-        var target = document.getElementById('mf-' + initialHash) || feed.querySelector('.mc[data-mc="' + initialHash + '"]');
+        var target = document.getElementById('mf-' + hashCard.id) || feed.querySelector('.mc[data-mc="' + hashCard.id + '"]');
         if (target) {
           window.setTimeout(function () {
             if (target.classList.contains('mc')) { toggleMc(target); }
@@ -1329,12 +1452,12 @@
           }, 60);
         }
       }
+    } else if (hashT1) {
+      switchTab('t1');
+      if (mqDesktop().matches) { setOpenT1(hashT1._sid, { scrollPanel: true }); }
     } else if (initialHash && /^(rwa|t4)$/i.test(initialHash)) {
       /* 없앤 RWA 감시 탭 링크(#rwa)는 기본 탭인 2026 변화로 보낸다 */
       switchTab('t2026');
-    } else {
-      var st = ssGet('witw_tab');
-      switchTab(st && TAB_KEYS.indexOf(st) >= 0 ? st : 't2026');
     }
   }
 
@@ -1342,9 +1465,10 @@
 
   /* 테스트·확장용 작은 문 */
   window.__WITW = {
-    cards: ALL, films: FILMS, archive: ARCH, t1: T1, cats: CATS,
+    cards: ALL, films: FILMS, archive: ARCH, t1: T1, cats: CATS, channels: CHANNELS,
     art: Object.keys(ART), state: state,
-    switchTab: switchTab, open2026: setOpen2026, openT1: setOpenT1,
+    switchTab: switchTab, setChannel: setChannel, channelCards: channelCards,
+    open2026: setOpen2026, openT1: setOpenT1,
     applyFilter: applyFilterDesktop, applyFilterMobile: applyFilterMobile,
     toggleMc: toggleMc, soundPref: soundPref, syncSoundUI: syncSoundUI,
     theme: applyTheme, toggleTheme: toggleTheme, themeNow: themeNow,

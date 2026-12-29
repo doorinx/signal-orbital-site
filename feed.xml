@@ -4,14 +4,32 @@
     <title>요즘 세상 어디까지 왔지? — THESE DAYS</title>
     <link>https://doorinx.com/</link>
     <atom:link href="https://doorinx.com/feed.xml" rel="self" type="application/rss+xml"/>
-    <description>하루 60초, 세상 따라잡기. 매일 08:00 · 19:30, 최신 60초 필름 한 편씩 요약과 함께 전해요.</description>
+    <description>요즘 생태계 4총사 — 요즘 미장(요미 07:30) · 요즘 세상(요세 08:30) · 요즘 기술(요기 19:30) · 요즘 캠핑(요캠 /plaza). 매일 최신 필름을 요약과 함께 전해요.</description>
     <language>ko</language>
-    <lastBuildDate>Mon, 28 Dec 2026 22:14:40 +0900</lastBuildDate>
+    <lastBuildDate>Tue, 29 Dec 2026 18:59:23 +0900</lastBuildDate>
     <image>
       <url>https://doorinx.com/media/og-cover.jpg</url>
       <title>요즘 세상 어디까지 왔지? — THESE DAYS</title>
       <link>https://doorinx.com/</link>
     </image>
+    <item>
+      <title>[요세 #018] 하바나 '정밀 타격'! 트럼프 "끝나지 않았다" 칩 수출법·국민성장펀드·중국군 로봇개까지</title>
+      <link>https://doorinx.com/#yose-018</link>
+      <guid isPermaLink="true">https://doorinx.com/#yose-018</guid>
+      <pubDate>Tue, 29 Dec 2026 08:30:00 +0900</pubDate>
+      <category>세계·뉴스</category>
+      <description>&lt;p&gt;&lt;b&gt;28일 새벽 미군 F-35가 하바나항 군사시설을 정밀 타격했다! 칩 수출법 자동 발효·국민성장펀드 14개 산업·중국군 로봇개 조달까지 — 어제와 새벽의 큰 사건을 71초에 정리했다!&lt;/b&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://doorinx.com/#yose-018"&gt;전체 설명 보기 →&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;small&gt;출처 · AP·Reuters·BBC·CNBC·연합뉴스·금융위·산업부·CSET·WSJ(Techmeme)·CNA · 사진 16장 Wikimedia Commons·DVIDS·백악관·KARI(공용 라이선스) · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 1분 11초 · 1080×1920 · 30fps · H.264/AAC faststart&lt;/small&gt;&lt;/p&gt;</description>
+      <enclosure url="https://doorinx.com/media/video/yose-018-digest.mp4" length="19520122" type="video/mp4"/>
+    </item>
+    <item>
+      <title>[요미 #001] 미국 시총 TOP 10, 1위는 애플! 간밤 미장 흔든 쿠바·칩법·희토류</title>
+      <link>https://doorinx.com/#yomi-001</link>
+      <guid isPermaLink="true">https://doorinx.com/#yomi-001</guid>
+      <pubDate>Tue, 29 Dec 2026 08:30:00 +0900</pubDate>
+      <category>금융·체인</category>
+      <description>&lt;p&gt;&lt;b&gt;뉴욕 3대 지수는 나란히 숨 고르기 — 미국 시총 1위 애플 $5.02조부터 쿠바 정밀 타격·칩 수출법·희토류 폭등·비트코인 약세까지, 간밤 미장을 2분 37초에 정리했다!&lt;/b&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://doorinx.com/#yomi-001"&gt;전체 설명 보기 →&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;small&gt;출처 · 미국 본토 시총 TOP 10 · 3대 지수: Yahoo Finance 5분봉 실측(2026-12-28 정규장 마감) · 시총 Finnhub·Chartloom·Fizland 교차 검증 · MarketWatch·Reuters·CNBC·CoinGecko · 나레이션 ko-kr-assistant-3 · BGM 뉴스 펄스(덕킹) · 2분 37초 · 1080×1920 · 30fps · H.264/AAC faststart&lt;/small&gt;&lt;/p&gt;</description>
+      <enclosure url="https://doorinx.com/media/video/yomi-001-us-market.mp4" length="19709749" type="video/mp4"/>
+    </item>
     <item>
       <title>[#017] 테슬라 FSD v15.2 "말로 시키는 자율주행 완성! 찍기만 해도 주차까지 완벽!"</title>
       <link>https://doorinx.com/#fsd-grok-017</link>

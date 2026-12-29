@@ -2,29 +2,59 @@
   "site": {
     "name": "요즘 세상 어디까지 왔지? — THESE DAYS",
     "url": "https://doorinx.com/",
-    "description": "하루 60초, 세상 따라잡기. 매일 08:00 · 19:30, 최신 60초 필름 한 편씩 요약과 함께 전해요.",
+    "description": "요즘 생태계 4총사 — 요즘 미장(요미 07:30) · 요즘 세상(요세 08:30) · 요즘 기술(요기 19:30) · 요즘 캠핑(요캠 /plaza). 매일 최신 필름을 요약과 함께 전해요.",
     "language": "ko",
     "rss_url": "https://doorinx.com/feed.xml",
     "subscribe_prompt": "매일 오전 8시와 저녁 7시 30분에 https://doorinx.com/latest.json 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘."
   },
-  "updated_at": "2026-12-28T22:14:40+09:00",
+  "updated_at": "2026-12-29T18:59:23+09:00",
   "latest": {
-    "id": "fsd-grok-017",
-    "number": "#017",
-    "title": "테슬라 FSD v15.2 \"말로 시키는 자율주행 완성! 찍기만 해도 주차까지 완벽!\"",
-    "date": "2026-12-28",
-    "category": "우주·로봇",
-    "summary": "Grok에게 말 한마디로 자율주행·경로를 시키고, 화면을 콕 찍으면 방향까지 골라 자동 주차한다!",
-    "duration_s": 78,
-    "video_url": "https://doorinx.com/media/video/signal-017-fsd-grok.mp4",
-    "poster_url": "https://doorinx.com/media/poster/poster-017.jpg",
-    "page_url": "https://doorinx.com/#fsd-grok-017",
-    "source": "영상 4편: @niccruzpatane · @DavidMoss · @TimDOES · @Dannyijbol (한글 정리 @realgalleryx · Grok 설명 @teslaownersSV) · 원음 그대로 편집(운전자↔Grok 대화) · 훅 나레이션만 TTS(ko-kr-podcaster-9) · BGM: #016 시그니처 트랙(훅·주차 꼬리만) · 78초 골드 HUD (KO · 1080×1920 · 30fps · 78.167s)"
+    "id": "yose-018",
+    "number": "요세 #018",
+    "channel": "yose",
+    "title": "하바나 '정밀 타격'! 트럼프 \"끝나지 않았다\" 칩 수출법·국민성장펀드·중국군 로봇개까지",
+    "date": "2026-12-29",
+    "category": "세계·뉴스",
+    "summary": "28일 새벽 미군 F-35가 하바나항 군사시설을 정밀 타격했다! 칩 수출법 자동 발효·국민성장펀드 14개 산업·중국군 로봇개 조달까지 — 어제와 새벽의 큰 사건을 71초에 정리했다!",
+    "duration_s": 71,
+    "video_url": "https://doorinx.com/media/video/yose-018-digest.mp4",
+    "poster_url": "https://doorinx.com/media/poster/yose-018.jpg",
+    "page_url": "https://doorinx.com/#yose-018",
+    "source": "AP·Reuters·BBC·CNBC·연합뉴스·금융위·산업부·CSET·WSJ(Techmeme)·CNA · 사진 16장 Wikimedia Commons·DVIDS·백악관·KARI(공용 라이선스) · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 1분 11초 · 1080×1920 · 30fps · H.264/AAC faststart"
   },
   "films": [
     {
+      "id": "yose-018",
+      "number": "요세 #018",
+      "channel": "yose",
+      "title": "하바나 '정밀 타격'! 트럼프 \"끝나지 않았다\" 칩 수출법·국민성장펀드·중국군 로봇개까지",
+      "date": "2026-12-29",
+      "category": "세계·뉴스",
+      "summary": "28일 새벽 미군 F-35가 하바나항 군사시설을 정밀 타격했다! 칩 수출법 자동 발효·국민성장펀드 14개 산업·중국군 로봇개 조달까지 — 어제와 새벽의 큰 사건을 71초에 정리했다!",
+      "duration_s": 71,
+      "video_url": "https://doorinx.com/media/video/yose-018-digest.mp4",
+      "poster_url": "https://doorinx.com/media/poster/yose-018.jpg",
+      "page_url": "https://doorinx.com/#yose-018",
+      "source": "AP·Reuters·BBC·CNBC·연합뉴스·금융위·산업부·CSET·WSJ(Techmeme)·CNA · 사진 16장 Wikimedia Commons·DVIDS·백악관·KARI(공용 라이선스) · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 1분 11초 · 1080×1920 · 30fps · H.264/AAC faststart"
+    },
+    {
+      "id": "yomi-001",
+      "number": "요미 #001",
+      "channel": "yomi",
+      "title": "미국 시총 TOP 10, 1위는 애플! 간밤 미장 흔든 쿠바·칩법·희토류",
+      "date": "2026-12-29",
+      "category": "금융·체인",
+      "summary": "뉴욕 3대 지수는 나란히 숨 고르기 — 미국 시총 1위 애플 $5.02조부터 쿠바 정밀 타격·칩 수출법·희토류 폭등·비트코인 약세까지, 간밤 미장을 2분 37초에 정리했다!",
+      "duration_s": 157,
+      "video_url": "https://doorinx.com/media/video/yomi-001-us-market.mp4",
+      "poster_url": "https://doorinx.com/media/poster/yomi-001.jpg",
+      "page_url": "https://doorinx.com/#yomi-001",
+      "source": "미국 본토 시총 TOP 10 · 3대 지수: Yahoo Finance 5분봉 실측(2026-12-28 정규장 마감) · 시총 Finnhub·Chartloom·Fizland 교차 검증 · MarketWatch·Reuters·CNBC·CoinGecko · 나레이션 ko-kr-assistant-3 · BGM 뉴스 펄스(덕킹) · 2분 37초 · 1080×1920 · 30fps · H.264/AAC faststart"
+    },
+    {
       "id": "fsd-grok-017",
       "number": "#017",
+      "channel": "yogi",
       "title": "테슬라 FSD v15.2 \"말로 시키는 자율주행 완성! 찍기만 해도 주차까지 완벽!\"",
       "date": "2026-12-28",
       "category": "우주·로봇",
@@ -38,6 +68,7 @@
     {
       "id": "openai-bsd-016",
       "number": "#016",
+      "channel": "yogi",
       "title": "AI가 인류 7대 난제에 도전장을 던졌다!!",
       "date": "2026-12-28",
       "category": "AI",
@@ -51,6 +82,7 @@
     {
       "id": "opus-manhattan-015",
       "number": "#015",
+      "channel": "yogi",
       "title": "AI 일꾼 100마리가 맨해튼을 건설하다!!",
       "date": "2026-12-27",
       "category": "AI",
@@ -64,6 +96,7 @@
     {
       "id": "figure-loop-014",
       "number": "#014",
+      "channel": "yogi",
       "title": "로봇 400대가 한 지붕 아래서, 같이 설거지를 배워요",
       "date": "2026-12-27",
       "category": "우주·로봇",
@@ -77,6 +110,7 @@
     {
       "id": "starship-full-reuse",
       "number": "#013",
+      "channel": "yogi",
       "title": "인류 첫 로켓 완전 재사용, 진짜 시작됐어요",
       "date": "2026-12-26",
       "category": "우주·로봇",
@@ -90,6 +124,7 @@
     {
       "id": "robot-dance",
       "number": "#012",
+      "channel": "yogi",
       "title": "노래 한 곡만 주면, AI가 로봇 안무를 짠다",
       "date": "2026-12-26",
       "category": "우주·로봇",
@@ -103,6 +138,7 @@
     {
       "id": "fsd-tap-park",
       "number": "#011",
+      "channel": "yogi",
       "title": "빈 칸을 탭하면, 차가 그 자리에 주차",
       "date": "2026-12-25",
       "category": "우주·로봇",
@@ -116,6 +152,7 @@
     {
       "id": "faa-space",
       "number": "#010",
+      "channel": "yogi",
       "title": "미국 상업 우주, 10년 만에 14.6배",
       "date": "2026-12-25",
       "category": "우주·로봇",
@@ -129,6 +166,7 @@
     {
       "id": "aichips",
       "number": "#009",
+      "channel": "yogi",
       "title": "AI 칩 판매, 4년 반 만에 95배",
       "date": "2026-12-24",
       "category": "AI",

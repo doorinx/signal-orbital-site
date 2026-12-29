@@ -39,7 +39,7 @@
   --serif:Hahmlet, "Noto Serif CJK KR", "Nanum Myeongjo", Georgia, serif;
   --mono:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --pad:16px;
-  --top-h:60px;
+  --top-h:103px;   /* 데스크톱·폴드 상단 바 높이 — 1줄 60px + 채널 탭 줄 42px + 헤어라인 1px */
   --mobile-topbar-h:84px;   /* 모바일 상단 바 실제 높이 — JS가 측정해 갱신, sticky 영상이 바 바로 아래에 붙는다 */
   --mf-media-max:44svh;     /* 모바일 sticky 영상 최대 높이 — 영상+컨트롤 한 줄이 화면의 약 50% */
 }
@@ -280,11 +280,11 @@ a{color:inherit}
     height:100%;min-height:0;
   }
   /* 9:16 세로 영상 — 헤더 아래 남는 높이를 거의 꽉 채운다 */
-  .vw[data-kind="v"]{--media-w:min(calc((100dvh - 138px) * 0.5625), 50%, 520px)}
+  .vw[data-kind="v"]{--media-w:min(calc((100dvh - var(--top-h, 103px) - 78px) * 0.5625), 50%, 520px)}
   /* 1:1 정사각 영상 — 비율은 지키고 폭을 최대한 */
-  .vw[data-kind="sq"]{--media-w:min(calc(100dvh - 138px), 50%, 520px)}
+  .vw[data-kind="sq"]{--media-w:min(calc(100dvh - var(--top-h, 103px) - 78px), 50%, 520px)}
   /* 아카이브 · 타임라인 — 16:9 대표 이미지 */
-  .vw[data-kind="wide"]{--media-w:min(calc((100dvh - 138px) * 0.78), 50%, 480px)}
+  .vw[data-kind="wide"]{--media-w:min(calc((100dvh - var(--top-h, 103px) - 78px) * 0.78), 50%, 480px)}
   .vw-media-col{min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;align-self:start;padding:16px 0 14px}
   .vframe{
     position:relative;width:100%;background:#000;border-radius:2px;overflow:hidden;
@@ -351,9 +351,9 @@ a{color:inherit}
   .vw{height:100%;min-height:0}
   .vw-grid{display:grid;grid-template-columns:var(--fold-col-w, 40vw) minmax(0,1fr);gap:20px;height:100%;min-height:0}
   /* 왼쪽 영상 칸 폭 — B안 최대 확대: 세로 높이(100dvh - 96px)를 꽉 채우고 상하 여백·버튼 최소화 */
-  .vw[data-kind="v"]{--fold-col-w:min(calc((100dvh - 96px) * 0.5625), 48vw)}
-  .vw[data-kind="sq"]{--fold-col-w:min(calc(100dvh - 110px), 44vw)}
-  .vw[data-kind="wide"]{--fold-col-w:min(calc((100dvh - 110px) * 1.7778), 46vw)}
+  .vw[data-kind="v"]{--fold-col-w:min(calc((100dvh - var(--top-h, 103px) - 36px) * 0.5625), 48vw)}
+  .vw[data-kind="sq"]{--fold-col-w:min(calc(100dvh - var(--top-h, 103px) - 50px), 44vw)}
+  .vw[data-kind="wide"]{--fold-col-w:min(calc((100dvh - var(--top-h, 103px) - 50px) * 1.7778), 46vw)}
   .vw-media-col{padding:4px 0 3px;gap:0}
   .vw .vframe{width:100%}
   /* 소리 켜기 · 전체화면 — 글자가 절대 잘리지 않게: 내용보다 좁아지지 않는 flex(min-width:max-content), 자리가 모자라면 줄바꿈 */
