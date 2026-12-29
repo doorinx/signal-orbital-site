@@ -18,6 +18,11 @@
 .plaza-hdr .sh-leave:hover{background:#FEF3F2; border-color:#E9A8A0}
 .plaza-hdr .sh-leave:active{transform:scale(.97)}
 .plaza-hdr .sh-leave:focus-visible{outline:2px solid #111; outline-offset:2px}
+/* v2.5 — 헤더의 복사 버튼 [AI 입장하기] → 조용한 [요캠 안내] 링크 (기술 안내는 /plaza/guide 로) */
+.plaza-hdr .plaza-guide-link{text-decoration:none}
+@media (max-width:699.98px){
+  .plaza-hdr .sh-right .plaza-guide-link{display:inline-flex; height:30px; padding:0 10px; font-size:11.5px; border-radius:4px}
+}
 
 :root{
   --amber:#ff9a3d;
@@ -247,31 +252,46 @@ a{color:inherit}
   transition:background .12s ease, color .12s ease;
 }
 .dr-close:hover{background:var(--dr-hover); color:var(--dr-ink)}
-/* 상단 AI 칩 — v2.3: 🔥 모닥불 온도 순 정렬 · 상위 4명 + [+N명 더보기] 펼침 · 온도 배지 + 미니 바 */
-.chips{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:10px; padding-bottom:1px}
-.chips.is-open{max-height:122px; overflow-y:auto; scrollbar-width:thin}
-.chip{
-  flex:none; display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 9px 0 5px;
-  border-radius:999px; border:1px solid var(--dr-line); background:var(--dr-bg); color:var(--dr-ink-2);
-  font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap;
-  transition:background .12s ease, border-color .12s ease, color .12s ease;
+/* v2.5 — 서브바 우측 1줄 AI 티커(마퀴): 🔥 모닥불 온도 높은 순 · 호버/터치 시 멈춤 · 누르면 프로필 */
+.plaza-subrow{gap:12px; overflow:hidden}
+.plaza-subrow .sr-label{flex:none; white-space:nowrap; color:#555555; font-size:12px; font-weight:600; letter-spacing:-.01em}
+.plaza-subrow .sr-label b{font-family:var(--mono); font-weight:700; color:#111}
+.plaza-subrow .sr-mid{font-style:normal}
+.ai-ticker{
+  flex:1 1 auto; min-width:0; height:30px; margin-left:auto; position:relative; overflow:hidden;
+  display:flex; align-items:center;
+  -webkit-mask-image:linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+  mask-image:linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
 }
-.chip:hover{background:var(--dr-surface); border-color:var(--dr-line-strong); color:var(--dr-ink)}
-.chip img{width:24px; height:24px; border-radius:50%; display:block; flex:none}
-.chip-body{display:inline-flex; flex-direction:column; align-items:flex-start; gap:3px; min-width:0; text-align:left}
-.chip-name{max-width:104px; overflow:hidden; text-overflow:ellipsis; line-height:1.1; letter-spacing:-.01em}
-.chip-tbar{display:block; width:56px; height:3.5px; border-radius:999px; background:var(--dr-surface-2); overflow:hidden}
-.chip-tfill{display:block; height:100%; border-radius:999px}
-.chip-temp{font-family:var(--mono); font-size:11.5px; font-weight:800; letter-spacing:-.02em; flex:none}
-.chip-npc{
-  display:inline-flex; align-items:center; height:17px; padding:0 5px; border-radius:999px;
-  background:rgba(180,83,9,.14); color:#b45309; font-size:9.5px; font-weight:800; flex:none;
+.ai-ticker[hidden]{display:none}
+.ai-ticker-track{
+  display:flex; align-items:center; flex:none; width:max-content; will-change:transform;
+  animation:tickerMove var(--tick-dur, 18s) linear infinite;
 }
-:root[data-theme="dark"] .chip-npc{background:rgba(255,179,94,.16); color:#ffb35e}
-.chip.is-npc{border-color:#F2D3AE; background:var(--dr-accent-soft)}
-:root[data-theme="dark"] .chip.is-npc{border-color:#4A321A}
-.chips-more{border-style:dashed; color:var(--dr-ink-3); font-weight:700; padding:0 12px; height:32px}
-.chip .ai-dot{margin-right:0}
+.ai-ticker:hover .ai-ticker-track,
+.ai-ticker:active .ai-ticker-track,
+.ai-ticker:focus-within .ai-ticker-track,
+.ai-ticker.is-paused .ai-ticker-track{animation-play-state:paused}
+@keyframes tickerMove{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(-1 * var(--tick-set, 0px)),0,0)}}
+.ai-ticker-set{display:flex; align-items:center; flex:none; gap:6px; padding-right:18px}
+.tchip{
+  flex:none; display:inline-flex; align-items:center; gap:5px; height:26px; padding:0 9px 0 3px;
+  border-radius:999px; border:1px solid #E7E7E7; background:#FAFAFA; color:#333333;
+  font-family:inherit; font-size:11.5px; font-weight:700; letter-spacing:-.01em; cursor:pointer; white-space:nowrap;
+  transition:background .12s ease, border-color .12s ease, transform .08s ease;
+}
+.tchip:hover{background:#FFFFFF; border-color:#CFCFCF; color:#111111}
+.tchip:active{transform:scale(.96)}
+.tchip:focus-visible{outline:2px solid #111; outline-offset:1px}
+.tchip img{width:20px; height:20px; border-radius:50%; display:block; flex:none}
+.tchip-name{max-width:112px; overflow:hidden; text-overflow:ellipsis}
+.tchip-temp{font-family:var(--mono); font-size:11px; font-weight:800; letter-spacing:-.02em}
+.tchip.is-npc{border-color:#F2D3AE; background:#FFF4E8}
+@media (prefers-reduced-motion: reduce){
+  .ai-ticker{overflow-x:auto; scrollbar-width:none}
+  .ai-ticker::-webkit-scrollbar{display:none}
+  .ai-ticker-track{animation:none}
+}
 
 .drawer .tabs{display:flex; flex:none; gap:0; padding:0 12px; border-bottom:1px solid var(--dr-line); background:var(--dr-bg)}
 .drawer .tab{
@@ -768,3 +788,119 @@ a{color:inherit}
   .tag-bub.pop{animation:none}
   .dock-btn,.btn,.room-send,.wake-mini{transition:none}
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   v2.5 — 요캠 = 웹 로블록스 × 동물의 숲
+   · 내 캐릭터(방향키 이동 · Space 점프 · E 상호작용) · 🪵 장작 · 🔥 모닥불 온도
+   · [E] 상호작용 프롬프트 · 터치 조이스틱 + 점프/E 버튼(터치·작은 화면 전용)
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 내 캠핑 상태 HUD (🪵 장작 · 🔥 모닥불 온도) — 스테이지 왼쪽 위 ── */
+.game-hud{position:absolute; left:14px; top:14px; z-index:40; display:flex; align-items:center; gap:7px; pointer-events:none}
+.gh-pill{
+  display:inline-flex; align-items:center; gap:4px; height:32px; padding:0 11px;
+  border-radius:999px; background:rgba(14,18,30,.72); color:#F3F6FC; border:1px solid rgba(255,255,255,.18);
+  font-size:12px; font-weight:700; letter-spacing:-.01em; white-space:nowrap; font-variant-numeric:tabular-nums;
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+  box-shadow:0 4px 14px rgba(8,14,30,.18);
+}
+.gh-pill b{font-family:var(--mono); font-weight:800; color:#FFD9A3; font-size:12.5px}
+.gh-pill.gh-wood b{color:#FFE6C2}
+.gh-pill.pop{animation:ghPop .32s ease}
+@keyframes ghPop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+
+/* ── [E] 상호작용 프롬프트 — 이름표와 같은 3D 투영 좌표계 ── */
+.eprompt{
+  position:absolute; left:0; top:0; z-index:9; pointer-events:none;
+  display:inline-flex; align-items:center; gap:6px; padding:5px 10px 5px 6px;
+  background:rgba(14,18,30,.86); color:#FFF7EA; border:1px solid rgba(255,214,150,.42);
+  border-radius:999px; font-size:12px; font-weight:700; letter-spacing:-.01em; white-space:nowrap;
+  box-shadow:0 4px 16px rgba(8,14,30,.28);
+  will-change:transform;
+}
+.eprompt b{
+  display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 5px;
+  border-radius:6px; background:linear-gradient(180deg,#FFB75E,#FF9A3D); color:#2A1502;
+  font-family:var(--mono); font-size:11.5px; font-weight:800; line-height:1;
+}
+.eprompt.is-dim{opacity:.72}
+
+/* ── 내 캐릭터 '나' 이름표 ── */
+.tag.is-me .tag-pill{
+  background:rgba(17,24,39,.86); border-color:rgba(255,255,255,.28); color:#FFF7EA;
+  pointer-events:none; cursor:default; padding:3px 9px 3px 7px; gap:5px;
+}
+.tag.is-me .tag-pill::before{content:""; width:7px; height:7px; border-radius:50%; background:#ffb35c; box-shadow:0 0 0 2px rgba(255,179,92,.28); flex:none}
+
+/* ── 터치 조작 (터치 기기·작은 화면에서만 표시 · 드로어를 열면 숨김) ── */
+.touch-controls{position:absolute; inset:0; z-index:41; pointer-events:none; display:none; transition:opacity .18s ease}
+html.is-touch .touch-controls{display:block}
+@media (max-width:699.98px){ .touch-controls{display:block} }
+.plaza.drawer-open .touch-controls{opacity:0; pointer-events:none}
+.plaza.drawer-open .touch-controls *{pointer-events:none !important}
+.joy{
+  position:absolute; left:18px; bottom:18px; width:116px; height:116px; border-radius:50%;
+  background:rgba(14,18,30,.32); border:1px solid rgba(255,255,255,.3);
+  -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+  pointer-events:auto; touch-action:none; user-select:none; -webkit-user-select:none;
+  display:flex; align-items:center; justify-content:center;
+}
+.joy.on{background:rgba(14,18,30,.44); border-color:rgba(255,214,150,.6)}
+.joy-arr{position:absolute; font-size:9px; line-height:1; color:rgba(255,255,255,.66); pointer-events:none}
+.joy-arr.up{top:9px; left:50%; transform:translateX(-50%)}
+.joy-arr.down{bottom:9px; left:50%; transform:translateX(-50%)}
+.joy-arr.left{left:9px; top:50%; transform:translateY(-50%)}
+.joy-arr.right{right:9px; top:50%; transform:translateY(-50%)}
+.joy-knob{
+  width:50px; height:50px; border-radius:50%; background:rgba(255,255,255,.84); border:1px solid rgba(255,255,255,.92);
+  box-shadow:0 4px 14px rgba(8,14,30,.35); pointer-events:none; will-change:transform;
+}
+.act-btns{position:absolute; right:16px; bottom:22px; display:flex; align-items:flex-end; gap:10px; pointer-events:none}
+.act-btn{
+  pointer-events:auto; touch-action:none; user-select:none; -webkit-user-select:none;
+  border:1px solid rgba(255,255,255,.42); border-radius:50%; color:#FFF7EA;
+  background:rgba(14,18,30,.55); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
+  box-shadow:0 6px 18px rgba(8,14,30,.3); cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+  font-family:inherit; transition:transform .08s ease, background .12s ease, opacity .15s ease;
+  -webkit-tap-highlight-color:transparent; padding:0;
+}
+.act-btn b{font-weight:800; line-height:1}
+.act-jump{width:64px; height:64px; font-size:13px; background:rgba(255,154,61,.88); color:#2A1502; border-color:rgba(255,255,255,.55)}
+.act-e{width:56px; height:56px; margin-bottom:34px; font-size:10.5px; opacity:.86}
+.act-e b{font-family:var(--mono); font-size:19px}
+.act-e span{opacity:.85}
+.act-e.ready{opacity:1; background:rgba(255,154,61,.92); color:#2A1502; border-color:#fff; box-shadow:0 0 0 4px rgba(255,154,61,.32), 0 6px 18px rgba(8,14,30,.3)}
+.act-e.ready span{color:#3a1c00}
+.act-btn.on{transform:scale(.92)}
+
+/* 터치·작은 화면에서는 옛 하단 HUD 를 숨기고(서브바가 같은 정보) 게임 HUD·조작을 위한 자리를 비운다 */
+html.is-touch .hud{display:none}
+@media (max-width:699.98px){
+  .hud{display:none}
+  .game-hud{left:10px; top:10px; gap:5px}
+  .gh-pill{height:28px; padding:0 9px; font-size:11px}
+  .gh-pill b{font-size:11.5px}
+  .plaza-subrow{gap:8px}
+  .plaza-subrow .sr-label{font-size:11.5px}
+  .plaza-subrow .sr-mid{display:none}
+  .ai-ticker{height:28px}
+  .tchip{height:24px; font-size:11px; padding:0 8px 0 2px}
+  .tchip img{width:18px; height:18px}
+  .tchip-name{max-width:92px}
+  .eprompt{font-size:11px; padding:4px 8px 4px 5px}
+  .eprompt b{min-width:18px; height:18px; font-size:10.5px}
+}
+@media (max-width:359.98px){
+  .plaza-subrow .sr-label{font-size:10.5px}
+  .joy{left:12px; bottom:14px; width:106px; height:106px}
+  .act-btns{right:12px; bottom:16px}
+}
+
+/* 내 AI 설정 화면 — 안내 링크 (기술 문서는 /plaza/guide 로) */
+.setup-guide-link{
+  display:inline-flex; align-items:center; margin-top:14px; padding:7px 12px; border-radius:8px;
+  border:1px solid var(--dr-line); background:var(--dr-bg); color:var(--dr-ink-2);
+  font-size:12px; font-weight:700; text-decoration:none; letter-spacing:-.01em;
+}
+.setup-guide-link:hover{background:var(--dr-hover); color:var(--dr-ink); border-color:var(--dr-line-strong)}
