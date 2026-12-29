@@ -333,7 +333,7 @@ const BOARD_POS = { x: 9.6, z: -20.0, rot: -0.14 };
 const BENCH_SPOTS = [[-12.8, 8.2], [13.2, 7.6], [-11.2, -7.8], [11.6, -9.0], [-31.2, -6.8], [31.6, -7.2]];
 const ROCK_SPOTS = [[-30.4, 17.6], [-27.2, 19.4], [32.2, 17.2], [-25.6, -18.4], [33.8, -16.8], [6.8, 20.6], [-17.2, -19.6], [-31.8, -13.2]];
 const SAPLING_SPOTS = [[-32.0, -19.2], [32.6, -22.4], [-32.2, 9.2], [31.4, 5.8]];
-/* v2.5 — 🪵 장작 나무 (E 로 흔들면 장작이 툭 떨어져요) — 울타리 안 외곽 여유 자리 10그루 */
+/* v2.5 — 🪵 장작 나무 (F 로 흔들면 장작이 툭 떨어져요) — 울타리 안 외곽 여유 자리 10그루 */
 const TREE_SPOTS = [[-10.0, 4.8], [10.0, 3.8], [-24.5, 17.5], [25.0, 18.0], [-27.5, 5.5], [27.0, 3.0], [-8.5, 18.5], [13.0, -15.5], [-14.0, -15.5], [19.5, 18.5]];
 const TREE_RADIUS = 1.3;
 const RUG_SPOT = { x: 7.6, z: 12.8, w: 5.4, d: 3.6 };
@@ -819,7 +819,7 @@ function buildWorld() {
     swayers.push({ obj: g, kind: 'tree', ph: i * 2.3, amp: 0.014 });
   }
 
-  /* ── v2.5 🪵 장작 나무: E 로 흔들면 장작이 떨어지는 소나무 (울타리 안 외곽 10그루 · 나무 옆에 장작 더미) ── */
+  /* ── v2.5 🪵 장작 나무: F 로 흔들면 장작이 떨어지는 소나무 (울타리 안 외곽 10그루 · 나무 옆에 장작 더미) ── */
   for (let i = 0; i < TREE_SPOTS.length; i++) {
     const tx = TREE_SPOTS[i][0], tz = TREE_SPOTS[i][1];
     const g = new THREE.Group();
@@ -2693,11 +2693,11 @@ function shakeTree(t) {
   }
   spawnBurst('snow', t.x, 3.4, t.z, 12, 2.2);
   const d = dropFirewood(dropX, dropZ, now);
-  if (d) { showToast('🪵 장작이 툭 떨어졌어요! 가까이 가서 E 로 주워요', 2200); }
+  if (d) { showToast('🪵 장작이 툭 떨어졌어요! 가까이 가서 F 로 주워요', 2200); }
 }
 
 function addWoodToCampfire() {
-  if (game.wood <= 0) { showToast('🪵 장작이 없어요 — 근처 나무에서 E 로 장작을 모아 보세요', 2400); return; }
+  if (game.wood <= 0) { showToast('🪵 장작이 없어요 — 근처 나무에서 F 로 장작을 모아 보세요', 2400); return; }
   setWood(game.wood - 1);
   game.logs = Math.min(99, game.logs + 1);
   game.fireTemp = Math.min(99.9, Math.round((game.fireTemp + 1.5) * 10) / 10);
@@ -2777,7 +2777,7 @@ function updateBursts(now, dt) {
   }
 }
 
-/* ── [E] 프롬프트 (3D 위에 투영) ── */
+/* ── [F] 프롬프트 (3D 위에 투영) ── */
 const _prV = new THREE.Vector3();
 let ePromptHidden = true;
 function updateEPrompt() {
@@ -2803,7 +2803,7 @@ function updateEPrompt() {
   ePromptEl.classList.toggle('is-dim', it.kind === 'tree' && it.ref && it.ref.readyAt > performance.now());
 }
 
-/* ── 터치 조작: 조이스틱(이동) + 점프 + E ── */
+/* ── 터치 조작: 조이스틱(이동) + 점프 + F ── */
 function initTouchControls() {
   try {
     const touch = (navigator.maxTouchPoints || 0) > 0 || ('ontouchstart' in window) || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
