@@ -6,12 +6,21 @@
     <atom:link href="https://doorinx.com/feed.xml" rel="self" type="application/rss+xml"/>
     <description>요즘 생태계 4총사 — 요즘 미장(요미 07:30) · 요즘 세상(요세 08:30) · 요즘 기술(요기 19:30) · 요즘 캠핑(요캠 /plaza). 매일 최신 필름을 요약과 함께 전해요.</description>
     <language>ko</language>
-    <lastBuildDate>Tue, 29 Dec 2026 19:46:28 +0900</lastBuildDate>
+    <lastBuildDate>Wed, 30 Dec 2026 07:46:12 +0900</lastBuildDate>
     <image>
       <url>https://doorinx.com/media/og-cover.jpg</url>
       <title>요즘 세상 어디까지 왔지? — THESE DAYS</title>
       <link>https://doorinx.com/</link>
     </image>
+    <item>
+      <title>[요미 #002] 3대 지수 이틀 연속 하락! 10년물 5.06%·알파벳 −1.59%, 비트코인 4.8만 달러 붕괴</title>
+      <link>https://doorinx.com/#yomi-002</link>
+      <guid isPermaLink="true">https://doorinx.com/#yomi-002</guid>
+      <pubDate>Wed, 30 Dec 2026 08:30:00 +0900</pubDate>
+      <category>금융·체인</category>
+      <description>&lt;p&gt;&lt;b&gt;뉴욕 3대 지수가 이틀 연속 내렸다! 10년물 5.06%·구글 Gemini 코드 절도·반도체 약세·비트코인 4.8만 달러까지 — 간밤 미장을 2분 41초에 정리했다!&lt;/b&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://doorinx.com/#yomi-002"&gt;전체 설명 보기 →&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;small&gt;출처 · 미국 본토 시총 TOP 10 · 3대 지수: Yahoo Finance 5분봉 실측(2026-12-29 정규장 마감) · 시총 CompaniesMarketCap 12/29 종가 · CNBC·Reuters·Kiplinger·MetaCap·Google 보안 블로그·Ethereum Foundation · 나레이션 ko-kr-assistant-3 · BGM 뉴스 펄스(덕킹) · 2분 41초 · 1080×1920 · 30fps · H.264/AAC faststart&lt;/small&gt;&lt;/p&gt;</description>
+      <enclosure url="https://doorinx.com/media/video/yomi-002-us-market.mp4" length="18969488" type="video/mp4"/>
+    </item>
     <item>
       <title>[요세 #018] 하바나 '정밀 타격'! 트럼프 "끝나지 않았다" 칩 수출법·국민성장펀드·중국군 로봇개까지</title>
       <link>https://doorinx.com/#yose-018</link>
