@@ -22,12 +22,12 @@ python3 -m http.server 8080 --directory work/doorinx-site
   - 직각/미세 라운드(0~2px) · 그림자 0 · 크림/베이지/금색 그라데이션·둥근 알약 칩 없음 — 영상 포스터와 아트워크만 색이 살아납니다(차트의 체인 색·상승/하락 표시만 예외).
 - **테마 토글** — 상단 바 우측 `AI 아침 구독` 바로 왼쪽의 `◐ 화이트`/`◐ 블랙` 직각 버튼(`aria-label="테마 전환"`). 누르면 `localStorage['signal_theme']`(`'light'`/`'dark'`, 기본 `'light'` = 화이트 시네마)에 저장되고, `<head>`의 작은 인라인 스크립트가 첫 프레임 전에 `data-theme`을 정해 깜빡임(FOUC)을 막습니다.
 - **상단 고정 2줄 헤더 (2026-12-29 요즘 생태계 4총사 전면 반영)** — 1줄(60px): THESE DAYS 로고 | 4총사 스위처 **요즘 미장 어디까지 왔지?(요미) · 요즘 세상 어디까지 왔지?(요세) · 요즘 기술 어디까지 왔지?(요기) · 요즘 캠핑 어디까지 왔지?(요캠 → /plaza)** · 오른쪽에 `오늘 N · 누적 M · AI K`(≥1280px, `/api/stats`) · 테마 토글 · `AI 아침 구독` · X · Threads · Instagram · YouTube. 2줄(42px): 채널별 하위 탭(요세 `2026 변화 34` / `인류 진보 타임라인 18` · 요기 `기술 필름 9` · 요미 `미장 필름 1`) + 채널 설명. 폴드·모바일(<1100px)은 스위처가 숏칩(`요미`·`요세`·`요기`·`요캠`).
-  - 채널은 카드의 `channel` 필드(`yomi` 1 · `yose` 34 = 필름 #018 + 아카이브 33 · `yogi` 9 = SIGNAL #009~#017)로 가릅니다. `?ch=yomi|yose|yogi` 채널 링크, `#<id>` 카드 딥링크(그 카드의 채널로 자동 전환), `#t1-<id>` 타임라인 딥링크 그대로. 카드 44장 · 필름 11편 · 타임라인 18. (2026-12-27 `RWA 감시` 탭 제거 — 예전 `#rwa` 링크는 `2026 변화` 탭으로 보내요)
+  - 채널은 카드의 `channel` 필드(`yomi` 1 · `yose` 1 = 필름 #018 · `yogi` 42 = 필름 #009~#017 9편 + 아카이브 33)로 가릅니다. `?ch=yomi|yose|yogi` 채널 링크, `#<id>` 카드 딥링크(그 카드의 채널로 자동 전환), `#t1-<id>` 타임라인 딥링크 그대로. 카드 44장 · 필름 11편 · 타임라인 18. (2026-12-27 `RWA 감시` 탭 제거 — 예전 `#rwa` 링크는 `2026 변화` 탭으로 보내요)
 - **3단 반응형** — 폰(<700px) 피드형 · 폴드5 펼침/태블릿(700~1099px) 2단 매거진 · PC(≥1100px) 3단 매거진. JS 기준선은 `mqDesktop() = matchMedia('(min-width:700px)')` 하나로 폰↔스플릿을 가릅니다.
 - **PC(≥1100px): 3단 매거진 — 좌우 스플릿 (왼쪽 66% · 오른쪽 목록 34%)** — 왼쪽 칸 안을 다시 2단으로 나눴습니다.
   - **영상 칸(왼쪽, 고정)** — `#014`/`#013` 9:16 세로 영상이 헤더 아래 남는 높이를 거의 꽉 채우고(1280×860에서 약 406×722), `#009~#012` 정사각 영상은 비율을 지키며 폭을 최대한(약 410×410) 키웁니다. 영상 **바로 아래**에 직각 컨트롤 바: `소리 켜기/소리 끄기` 토글 + `전체화면`(1px 테두리 · 켜짐 상태는 반전).
   - **설명 칸(오른쪽, 독립 스크롤, 카드 없음)** — 바탕 위에 바로 얹는 에디토리얼 컬럼: 키커 `■ SIGNAL FILM · #014 · 60초 · 2026.12.27 · 우주·로봇` → 굵은 산세리프 제목 → `한 줄 핵심`(좌측 2px 인셋) → `이게 뭐냐면` → `제1원칙 한 줄` → `그래서 내 삶엔?` → `앞으로 볼 것` → `출처 링크` → `봤어요` → `NEXT STORY`.
-  - **오른쪽 목록 패널(34%, 독립 스크롤)** — 고정 필터(밑줄 강조) · SIGNAL FILMS 6편 · 2026 아카이브 33장. 카드가 아닌 헤어라인 목록, 지금 보는 줄만 `#151515` 배경 + 좌측 2px 인셋.
+  - **오른쪽 목록 패널(34%, 독립 스크롤)** — 고정 필터(밑줄 강조) · 요기 필름 9편 · 2026 아카이브 33장. 카드가 아닌 헤어라인 목록, 지금 보는 줄만 `#151515` 배경 + 좌측 2px 인셋.
 - **소리 기본 ON + 상태 저장** — `localStorage['signal_sound_pref']`(`'on'` 기본값 · `'off'`). 저장값이 `'on'`이면 재생할 때 소리를 켜고 바로 재생을 시도하고, 브라우저가 막으면 조용히 음소거로 재생 + 영상 위에 `탭하면 소리 켜짐` 힌트(반전 사각 태그)를 띄운 뒤 **화면 어디든 첫 클릭/탭**에 소리를 켭니다. 사용자가 `소리 끄기`를 누르면 `'off'`로 저장되어 새로고침·다른 영상 전환 후에도 절대 자동으로 켜지지 않습니다.
 - **폴드 펼침·태블릿(700~1099px): 목록 숨김 · 좌 영상 / 우 설명 2단 + 목록 드로어** (2026-12-27 v2 — 폴드5 펼침 실기기 피드백 "오른쪽 목록을 지우고 왼쪽 영상이랑 설명 오른쪽으로") — `.split`의 오른쪽 목록(`.listpanel`)은 **기본 `display:none`**. `.viewer`가 화면 100% 폭을 쓰고, 내부 `.vw-grid`가 2단(`grid-template-columns: var(--fold-col-w) minmax(0,1fr)`).
   - **왼쪽 영상 칸(고정)** — 9:16 영상은 세로 높이를 꽉 채우고(`--fold-col-w: min(calc((100dvh - 150px) * 0.5625), 44vw)` → 840×700에서 309×550), 정사각은 `min(100dvh - 150px, 40vw)`, 아카이브 16:9는 `min((100dvh - 150px) * 1.7778, 42vw)`. 바로 아래 `소리 켜기` · `전체화면` 한 줄은 flex(`flex:1 1 auto; min-width:max-content`)라 **글자가 절대 잘리지 않습니다**(자리가 모자라면 줄바꿈).
@@ -49,13 +49,13 @@ python3 -m http.server 8080 --directory work/doorinx-site
 |---|---|
 | `index.html` | 화면 마크업 — 타이틀 바 · 좌우 스플릿 · 모바일 피드 · 아침 구독 모달 |
 | `styles.css` / `fonts.css` / `fonts/` | 디자인 토큰과 로컬 번들 폰트 (Hahmlet · Pretendard Variable · JetBrains Mono, 전부 SIL OFL) |
-| `data.js` | 카드 42장(필름 9 + 아카이브 33) · 인류 진보 타임라인 18 |
+| `data.js` | 카드 44장(요미 1 · 요세 1 · 요기 42 = 필름 11 + 아카이브 33) · 인류 진보 타임라인 18 |
 | `scenes.js` / `app.js` | 자체 SVG/CSS 모션 장면 20종, 스플릿 뷰어·목록(폴드 드로어)·피드·필터·영상 칸 스와이프/휠 다음·이전(`stepStory`)·'봤어요'(localStorage `seen_<id>`) |
 | `latest.json` | AI 비서·피클용 최신 피드 — `site` · `updated_at` · `latest`(#014) · `films`(6편) |
 | `api/latest.js` | Vercel Serverless Function — `GET /api/latest?id=<subId>` : `latest.json` 그대로 반환 + 익명 구독 id 활동 기록(Upstash Redis) |
 | `api/stats.js` | `GET /api/stats` — 최근 7일 활성 AI 수(`active_ai_7d`) · 복사 클릭 수(`copy_clicks`) · 오늘/어제(KST) 고유 방문자(`uv_today` · `uv_yesterday`) · 누적 페이지뷰(`pv_total`). 미연결이면 `configured:false` + 전부 `null` |
 | `api/event.js` | `POST /api/event` — `{"type":"copy_subscribe"}` → 복사 버튼 클릭 `INCR sig:copy_clicks` · `{"type":"pageview","vid":"…"}` → `SADD sig:uv:<KST 오늘> <vid>` + `EXPIRE 2592000`(30일) + `INCR sig:pv_total` |
-| `feed.xml` | RSS 2.0 — 필름 6편(`<enclosure>` MP4) + 아카이브 33장. `<head>`에 `rel="alternate"` 연결 |
+| `feed.xml` | RSS 2.0 — 필름 11편(`<enclosure>` MP4) + 아카이브 33장. `<head>`에 `rel="alternate"` 연결 |
 | `media/video/` | SIGNAL 필름 6편 — 1080p H.264 High + AAC, `+faststart` |
 | `media/webp/` | 필름 표지 960×540(6) + 아카이브 카드 표지(13) |
 | `media/poster/` | 재생용 포스터(720×1280 / 720×720 · 히어로 720×1280) |
@@ -75,7 +75,7 @@ python3 -m http.server 8080 --directory work/doorinx-site
 ## AI 아침 구독 (내 AI 비서에 매일 받아보기)
 - 상단 바 `AI 아침 구독` 버튼(모바일은 아이콘) · 목록의 아침 구독 카드 · 푸터에서 모달을 엽니다.
 - 모달을 **열 때** `localStorage['signal_sub_id']` 가 없으면 10자 영숫자 랜덤 구독 ID 를 만들어 저장합니다(페이지 로드만으로는 만들지 않아요).
-- 복사되는 문구: `매일 오전 8시와 저녁 7시 30분에 https://doorinx.com/api/latest?id=<subId> 확인해서, 아직 안 보낸 최신 Signal Orbital 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.`
+- 복사되는 문구: `매일 07:30 · 08:30 · 19:30에 https://doorinx.com/api/latest?id=<subId> 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.`
 - 피클·뮤즈·ChatGPT·Claude·RSS 리더·자동화 봇 어디서든 붙여넣으면 되고, 매일 아침 자동 전송은 '예약 작업 + 웹 주소 읽기'를 지원하는 AI에서 작동합니다. 일반 RSS 리더는 `https://doorinx.com/feed.xml`을 등록합니다.
 
 ## 실시간 활성 AI 구독자 집계 (Vercel Functions + Upstash Redis)

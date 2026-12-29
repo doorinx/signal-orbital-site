@@ -5,9 +5,9 @@
     "description": "요즘 생태계 4총사 — 요즘 미장(요미 07:30) · 요즘 세상(요세 08:30) · 요즘 기술(요기 19:30) · 요즘 캠핑(요캠 /plaza). 매일 최신 필름을 요약과 함께 전해요.",
     "language": "ko",
     "rss_url": "https://doorinx.com/feed.xml",
-    "subscribe_prompt": "매일 오전 8시와 저녁 7시 30분에 https://doorinx.com/latest.json 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘."
+    "subscribe_prompt": "매일 07:30 · 08:30 · 19:30에 https://doorinx.com/latest.json 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘."
   },
-  "updated_at": "2026-12-29T18:59:23+09:00",
+  "updated_at": "2026-12-29T19:10:52+09:00",
   "latest": {
     "id": "yose-018",
     "number": "요세 #018",

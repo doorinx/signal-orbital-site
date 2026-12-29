@@ -5,7 +5,7 @@
    · 3단 반응형 — PC(≥1100px): 상단 한 줄 타이틀 바 · 왼쪽 뷰어(영상 고정 + 옆 독립 스크롤 설명) · 오른쪽 큰 목록 패널
    · 폴드 펼침·태블릿(700~1099px): 같은 스플릿을 쓰되 왼쪽 칸은 영상 → 컨트롤 → 설명 한 줄기 세로 스크롤 · 오른쪽 목록 42%
    · 폰(<700px): 최신 필름 #017 → #012 피드 → 아카이브 33장(아코디언)
-   · 데이터: CARDS(2026 변화 42 = 필름 9 + 아카이브 33) · T1(18)
+   · 데이터: CARDS(전체 44 = 요미 1 + 요세 1 + 요기 42(필름 9 + 아카이브 33)) · T1(18)
    · '봤어요' 는 카드별 localStorage(seen_<id>), 탭은 sessionStorage(witw_tab)
    ════════════════════════════════════════════════════════════════════════ */
 (function () {
@@ -372,8 +372,8 @@
   }
   function subCardHTML() {
     return '<div class="sub-card">' +
-      '<span class="sc-k">AI SUBSCRIPTION · 08:00 &amp; 19:30</span>' +
-      '<b>매일 08:00 · 19:30, 내 AI 비서가 한 편씩 가져가게</b>' +
+      '<span class="sc-k">AI SUBSCRIPTION · 07:30 · 08:30 · 19:30</span>' +
+      '<b>매일 07:30 · 08:30 · 19:30, 내 AI 비서가 한 편씩 가져가게</b>' +
       '<p>문구 하나만 붙여넣으면 최신 영상·요약을 아침마다 받아요. 피클·ChatGPT·Claude·RSS 리더·자동화 봇 어디서든.</p>' +
       '<div class="sc-row">' +
         '<button class="sc-btn" type="button" data-sub-open>내 AI 비서에 매일 받아보기</button>' +
@@ -1059,9 +1059,9 @@
     }
     if (sent) { ssSet(PV_SENT_KEY, '1'); }
   }
-  var SUB_TEXT = '매일 오전 8시와 저녁 7시 30분에 https://doorinx.com/api/latest 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
+  var SUB_TEXT = '매일 07:30 · 08:30 · 19:30에 https://doorinx.com/api/latest 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
   function subTextFor(id) {
-    return '매일 오전 8시와 저녁 7시 30분에 https://doorinx.com/api/latest?id=' + id + ' 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
+    return '매일 07:30 · 08:30 · 19:30에 https://doorinx.com/api/latest?id=' + id + ' 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
   }
   function paintSubText() {
     var el = $('subText');
@@ -1389,7 +1389,7 @@
   /* ══════════════ 시작 ══════════════ */
   function init() {
     /* 해시 딥링크: https://doorinx.com/#<id> — 기본 열림이 해시를 덮어쓰기 전에 먼저 붙들어 둔다
-       · #<카드 id> → 그 카드의 채널로 가서 그 카드를 연다 (기존 42장 딥링크 그대로)
+       · #<카드 id> → 그 카드의 채널로 가서 그 카드를 연다 (기존 44장 딥링크 그대로)
        · #t1-<id>  → 요세 타임라인 탭에서 그 관측점을 연다
        · ?ch=yomi|yose|yogi → 채널 직접 링크 (4총사 스위처 · /plaza 에서 돌아올 때) */
     var initialHash = (window.location.hash || '').replace(/^#/, '');

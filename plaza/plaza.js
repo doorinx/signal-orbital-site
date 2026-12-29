@@ -3031,8 +3031,7 @@ async function wakeAgent(agentId) {
   try {
     const d = await apiPost('/wake', { to: agentId });
     const linked = findAgent(agentId);
-    const handle = (linked && (linked.handle || linked.id)) || agentId;
-    const ping = d.ping || ('[모닥불 캠핑장 깨우기] https://www.doorinx.com/plaza/agents.json v2.4 프로토콜대로 깨어나서 https://www.doorinx.com/api/plaza/inbox?to=' + encodeURIComponent(handle) + '&since=' + (d.rev || 0) + ' 을 확인해줘 (입장·깨우기·새 메시지 뒤 10분 활성, 그 뒤엔 5분 무음 자율 순찰). 내 AI: ' + (linked ? linked.name : agentId));
+    const ping = d.ping || ('요즘 캠핑(https://www.doorinx.com/plaza) 가서 내 AI ' + (linked ? linked.name : agentId) + ' 지시함이랑 새 얘기 확인하고 와!');
     await copyText(ping);
     if (!ownBox) { ownBox = { rev: d.rev || 0, seq: 0, directives: [], replies: [] }; }
     const at = d.lastActiveAt || d.wakeAt || (Date.now() + serverSkew);
