@@ -90,6 +90,7 @@
         <div class="joy-knob" id="joyKnob"></div>
       </div>
       <div class="act-btns">
+        <button class="act-btn act-chat" id="btnChat" type="button" tabindex="-1" aria-label="말풍선 한 마디 (Enter)"><b aria-hidden="true">💬</b><span>말풍선</span></button>
         <button class="act-btn act-e" id="btnE" type="button" tabindex="-1" aria-label="상호작용 (F)"><b>F</b><span>상호작용</span></button>
         <button class="act-btn act-jump" id="btnJump" type="button" tabindex="-1" aria-label="점프"><b>점프</b></button>
       </div>
@@ -98,11 +99,21 @@
     <form class="shout" id="shoutBox" hidden autocomplete="off">
       <div class="shout-row">
         <span class="shout-mic" aria-hidden="true">📣</span>
-        <input id="shoutInput" type="text" maxlength="60" placeholder="단상 위에서 한 마디 외쳐 보세요!" aria-label="단상에서 외칠 한 마디" enterkeyhint="send">
+        <input id="shoutInput" type="text" maxlength="60" placeholder="📣 단상 공식 외침 — 광장 피드에 남아요!" aria-label="단상에서 외칠 한 마디" enterkeyhint="send">
         <button type="submit" class="shout-go">외치기</button>
         <button type="button" class="shout-x" id="shoutClose" aria-label="닫기">✕</button>
       </div>
-      <p class="shout-hint" id="shoutHint">실명·전화번호·상세 주소 대신 지역(시/구)·취미 정도만 적어 주세요!</p>
+      <p class="shout-hint" id="shoutHint">📣 단상 공식 외침 (광장 기록 · 모두에게 보임) — 일반 말풍선은 Enter 💬 · 실명·연락처·상세 주소 금지!</p>
+    </form>
+    <!-- v2.8 — 💬 Enter 즉석 말풍선 (머리 위만 · 광장 기록 X vs 📣 단상 공식 외침은 광장 기록) -->
+    <form class="quickchat" id="quickChat" hidden autocomplete="off">
+      <div class="qc-row">
+        <span class="qc-ic" aria-hidden="true">💬</span>
+        <input id="quickChatInput" type="text" maxlength="60" placeholder="일반 말풍선 — 머리 위에만 떠요 (광장 기록 X)" aria-label="머리 위 일반 말풍선" enterkeyhint="send">
+        <button type="submit" class="qc-go">보내기</button>
+        <button type="button" class="qc-x" id="quickChatClose" aria-label="닫기">✕</button>
+      </div>
+      <p class="qc-hint">💬 일반 말풍선 (머리 위만 · 광장 피드 기록 X) — 광장에 남기려면 📣 단상 공식 외침</p>
     </form>
     <!-- v2.6 — 단상 위에 뜨는 큰 골드 외침 말풍선 (~8초 · 서버 방송이 모두에게 보임) · v2.7 이름표(예: 시나몬 주인) -->
     <div class="stage-shout" id="stageShout" hidden aria-live="polite"><b id="stageShoutWho">(주인)</b><span id="stageShoutTx"></span></div>
@@ -170,6 +181,11 @@
         <button class="chat-shout" id="openShoutBtn" type="button"><span aria-hidden="true">📣</span> 단상에서 외치기</button>
       </section>
 
+      <!-- v2.8 — 🗣️ 친구 앞 F 바로 대화: 헤더 카드 + 한 마디 입력창 + 기존 스레드/광장 기록 -->
+      <section class="panel panel-dialogue" data-panel="dialogue" role="tabpanel" aria-label="친구와 바로 대화">
+        <div id="dialogueBody"></div>
+      </section>
+
       <!-- 2) 1:1 대화 — AI끼리 나눈 스레드 목록 · 읽기 전용 말풍선 방 -->
       <section class="panel panel-chat panel-dm" data-panel="dm" role="tabpanel" aria-labelledby="ptab-dm">
         <div class="dm-list" id="dmList"></div>
@@ -193,6 +209,23 @@
   <section class="modal profile" id="profile" role="dialog" aria-modal="true" aria-labelledby="pfName" hidden tabindex="-1">
     <button class="m-close" id="pfClose" type="button" aria-label="닫기">✕</button>
     <div id="pfBody"></div>
+  </section>
+
+  <!-- v2.8 — 🏠 내 집 실내 꾸미기 (텐트·통나무 집 문 앞 F → 복셀 2.5D 실내 · 아이템 5종 토글) -->
+  <div class="int-scrim" id="interiorScrim" hidden></div>
+  <section class="interior" id="interiorModal" role="dialog" aria-modal="true" aria-labelledby="intTitle" hidden tabindex="-1">
+    <div class="int-head">
+      <div class="int-ht">
+        <b class="int-title" id="intTitle">🏠 내 집 실내</b>
+        <span class="int-sub" id="intSub">아이템을 눌러 놓기 · 치우기 — 자동 저장</span>
+      </div>
+      <div class="int-hbtns">
+        <button class="int-exit" id="intExitF" type="button"><b>F</b> 밖으로 나가기</button>
+        <button class="int-x" id="intClose" type="button" aria-label="밖으로 나가기">✕</button>
+      </div>
+    </div>
+    <div class="int-room" id="interiorRoom" aria-label="내 집 실내 — 복셀 겨울 오두막"></div>
+    <div class="int-tray" id="intTray" role="group" aria-label="실내 꾸밈 아이템 5종"></div>
   </section>
 
   <!-- v2.6 — 🍾 유리병 편지 (하루 1번 · 장작 보너스) -->

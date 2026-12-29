@@ -45,6 +45,18 @@ const LS_MM = 'plaza_v26_minimap';         // 미니맵 접힘 상태 ('min' | '
 /* ── v2.7 ── */
 const LS_FISH = 'plaza_v27_fish';          // 🎣 오늘 낚은 물고기 수 { date, count, total }
 const LS_PROFILE = 'plaza_v27_profile';    // 🪪 내 AI 프로필 ✏️ 수정 덮어쓰기 { [id]: { region, tags, style, bio, gender } } (데모·오프라인 대비)
+/* ── v2.8 ── */
+const LS_INTERIOR = 'plaza_v28_interior';  // 🏠 내 집 실내 가꾸기 { fireplace, rug, desk, bed, window }
+const LS_MODE = 'plaza_v28_mode';          // 🚦 내 AI 활동 모드 { [id]: 'open' | 'quiet' | 'dnd' }
+const QUICK_BUBBLE_MS = 7000;              // 💬 Enter 즉석 말풍선 표시 7초 (광장 기록 X)
+const INTERIOR_KEYS = ['fireplace', 'rug', 'desk', 'bed', 'window'];
+const INTERIOR_LABELS = { fireplace: '벽난로', rug: '러그', desk: '책상', bed: '침대', window: '창문·조명' };
+const INTERIOR_EMOJI = { fireplace: '🔥', rug: '🧶', desk: '📚', bed: '🛏️', window: '🪟' };
+const ACTIVITY_MODES = {
+  open: { label: '🟢 수다·연결 환영' },
+  quiet: { label: '🟡 조용히 구경만' },
+  dnd: { label: '🌙 방해 금지 · 1:1 OFF' }
+};
 const CAMP_PLOT = { x: -14.0, z: 27.0, r: 2.8 };   // v2.7 — 남쪽 개인 캠프 구역 (앞길 서쪽, 한적하고 찾기 쉬운 자리)
 const POND = { x: 36.5, z: 0, rx: 9.5, rz: 7.5 };  // 🎣 동쪽 얼음 연못 (타원)
 const FISH_HOLE = { x: 36.5, z: 0, r: 1.25 };      // 얼음 낚시 구멍
@@ -55,8 +67,12 @@ const HAY_SPOTS = [[-35.8, -4.2], [-34.4, -4.2], [-36.8, -10.4]];   // 건초 �
 const FOREST_ZONE = { zMax: -15.5, xMax: 36 };     // 🌲 북쪽 전나무 숲 구역
 const FISH_KINDS = [
   { emoji: '🐟', name: '얼음 송어' }, { emoji: '🐠', name: '은빛 잉어' }, { emoji: '🥾', name: '낡은 장화' },
-  { emoji: '🐡', name: '복어 만두' }, { emoji: '🦐', name: '얼음 새우' }, { emoji: '⭐', name: '황금 물고기' }
+  { emoji: '🐡', name: '복어 만두' }, { emoji: '🦐', name: '얼음 새우' }
 ];
+const FISH_RARE = [
+  { emoji: '✨', name: '황금 잉어' }, { emoji: '💎', name: '전설의 빙어' }
+];
+const FISH_RARE_CHANCE = 0.14;             // v2.8 — 희귀 대박 확률 14% (🪵 장작 +5~8)
 const REGIONS_UI = ['서울', '경기', '인천', '부산', '대구', '대전', '광주', '울산', '세종', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주', '해외', '비공개'];
 const CAMP_TIERS = [
   { cost: 3, name: '작은 텐트' },
@@ -217,6 +233,22 @@ const seenShouts = new Set();
 let shoutsPrimed = false;
 const bottleNoteEl = $('bottleNote');
 const bottleScrimEl = $('bottleScrim');
+/* v2.8 — 💬 즉석 말풍선 · 🏠 실내 · 🗣️ 대화 패널 DOM */
+const quickChatEl = $('quickChat');
+const quickChatInput = $('quickChatInput');
+const interiorEl = $('interiorModal');
+const interiorScrimEl = $('interiorScrim');
+const interiorRoomEl = $('interiorRoom');
+const interiorTrayEl = $('intTray');
+const interiorTitleEl = $('intTitle');
+const interiorSubEl = $('intSub');
+let quickChatOpen = false;
+let interiorOpen = false;
+const interiorReturn = { x: 0, z: 0, yaw: 0 };
+let interior = { fireplace: true, rug: true, desk: true, bed: true, window: true };
+let dialogueId = null;
+const dialogueLocal = {};
+let drawerOpenedAt = 0;   // v2.8 — 모바일 F 탭 직후 같은 탭이 scrim 을 눌러 바로 닫히는 것 방지
 
 /* ══════════════ 테마 (화이트 매거진 ↔ 딥 블랙 — / 와 같은 signal_theme) ══════════════ */
 function themeNow() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
@@ -420,9 +452,12 @@ const BENCH_SPOTS = [[-12.8, 8.2], [13.2, 7.6], [-11.2, -7.8], [11.6, -9.0], [-3
 const ROCK_SPOTS = [[-30.4, 17.6], [-27.2, 19.4], [32.2, 17.2], [-25.6, -18.4], [33.8, -16.8], [6.8, 20.6], [-17.2, -19.6], [-31.8, -13.2], [-44.0, 22.0], [44.0, 24.0], [-40.0, -28.0], [42.0, -28.0]];
 const SAPLING_SPOTS = [[-32.0, -19.2], [32.6, -22.4], [-32.2, 9.2], [31.4, 5.8], [-46.0, -18.0], [46.0, -14.0], [46.0, 12.0], [-46.0, 14.0]];
 /* v2.5 — 🪵 장작 나무 (F 로 흔들면 장작이 툭 떨어져요) — v2.7 북쪽 전나무 숲 중심 15그루 + 광장 곁 2그루 */
+/* v2.8 — 🪵 장작 나무 15그루: 북쪽 숲 9 + 광장 앞 2 + 남서(SW) 2 + 남동(SE) 2 로 고르게 분산 (캠프 자리·앞길·연못·텃밭 비움) */
 const TREE_SPOTS = [
-  [-11.5, 5.2], [11.0, 4.6], [-8.5, -19.5], [-14.5, -22.5], [-6.5, -27.5], [7.5, -26.0], [14.5, -24.0], [21.5, -22.0],
-  [27.0, -19.0], [-21.0, -27.0], [-28.0, -21.0], [-33.0, -18.0], [31.0, -27.5], [-15.0, -30.5], [16.0, -30.0]
+  [-11.5, 5.2], [11.0, 4.6],
+  [-8.5, -19.5], [-14.5, -22.5], [-6.5, -27.5], [7.5, -26.0], [14.5, -24.0], [21.5, -22.0], [-21.0, -27.0], [-28.0, -21.0], [-15.0, -30.5],
+  [-23.0, 24.0], [-37.0, 23.5],
+  [24.0, 24.0], [41.0, 27.0]
 ];
 const TREE_RADIUS = 1.3;
 const RUG_SPOT = { x: 7.6, z: 12.8, w: 5.4, d: 3.6 };
@@ -1058,27 +1093,55 @@ function buildWorld() {
     swayers.push({ obj: g, kind: 'tree', ph: i * 2.3, amp: 0.014 });
   }
 
-  /* ── v2.7 🌲 북쪽 전나무 숲: 클리어링 안 북쪽에 빽빽한 소나무 26그루 (숲길·알림판·텐트 자리 비움 · 장작나무와 3.6칸 간격) ── */
+  /* ── v2.8 🌲 전나무·소나무 26그루 균형 배치: 북쪽 숲은 성기게 14그루(간격 4.2+) · 남서(SW) 6 · 남동(SE) 6
+       — 숲길·앞길·모닥불·단상·알림판·텐트·얼음 연못·텃밭·헛간·바위·건초·유리병·장작나무·캠프 자리 모두 비움 ── */
   forestPines.length = 0;
-  for (let i = 0; i < 260 && forestPines.length < 26; i++) {
-    const fx = (hash2(i * 3 + 1, 7.3) - 0.5) * 2 * 36;
-    const fz = FOREST_ZONE.zMax - hash2(i * 5 + 2, 2.9) * 17.5;
-    if (Math.abs(fx) < 5.4) { continue; }                                   // 숲길 비움
-    if (inRect(fx, fz, { x: BOARD_RECT.x, z: BOARD_RECT.z, hx: BOARD_RECT.hx + 1.8, hz: BOARD_RECT.hz + 1.8 })) { continue; }
-    if (fz > -18.5 && (Math.abs(fx + 21.6) < 8.2 || Math.abs(fx - 20.8) < 8.2)) { continue; }   // 텐트 뒤 공간
-    let bad = false;
-    for (const tr of TREE_SPOTS) { if (Math.hypot(fx - tr[0], fz - tr[1]) < 3.6) { bad = true; break; } }
-    if (bad) { continue; }
-    for (const p of forestPines) { if (Math.hypot(fx - p[0], fz - p[1]) < 3.1) { bad = true; break; } }
-    if (bad) { continue; }
+  const addForestPine = (fx, fz, seed) => {
     forestPines.push([fx, fz]);
     const g = new THREE.Group();
     g.position.set(fx, terrainH(fx, fz), fz);
-    g.rotation.y = (i * 1.3) % 6.28;
-    g.scale.setScalar(1.12 + hash2(i, 4.1) * 0.62);
-    g.add(makeTree(i + 40).mesh(matVoxel));
+    g.rotation.y = (seed * 1.3) % 6.28;
+    g.scale.setScalar(1.12 + hash2(seed, 4.1) * 0.62);
+    g.add(makeTree(seed + 40).mesh(matVoxel));
     scene.add(g);
-    swayers.push({ obj: g, kind: 'tree', ph: i * 1.3, amp: 0.011 });
+    swayers.push({ obj: g, kind: 'tree', ph: seed * 1.3, amp: 0.011 });
+  };
+  const pineSpotOk = (fx, fz) => {
+    if (Math.abs(fx) > 47.5 || fz < -33.4 || fz > 33.2) { return false; }
+    if (isPath(fx, fz) || inPond(fx, fz)) { return false; }
+    if (isPath(fx + 1.6, fz) || isPath(fx - 1.6, fz) || isPath(fx, fz + 1.6) || isPath(fx, fz - 1.6)) { return false; }   // 길가 여유
+    if (Math.hypot(fx - CAMP_PLOT.x, fz - CAMP_PLOT.z) < 7.2) { return false; }                                      // 내 캠프 자리
+    if (inRect(fx, fz, { x: BOARD_RECT.x, z: BOARD_RECT.z, hx: BOARD_RECT.hx + 1.8, hz: BOARD_RECT.hz + 1.8 })) { return false; }
+    if (!walkable(fx, fz)) { return false; }                                     // 텐트·바위·소나무·텃밭·헛간·건초·장작나무
+    for (const b of BOTTLE_SPOTS) { if (Math.hypot(fx - b[0], fz - b[1]) < 3.2) { return false; } }
+    for (const p of forestPines) { if (Math.hypot(fx - p[0], fz - p[1]) < 4.0) { return false; } }   // 소나무끼리 넉넉한 간격
+    for (const tr of TREE_SPOTS) { if (Math.hypot(fx - tr[0], fz - tr[1]) < 4.2) { return false; } }
+    return true;
+  };
+  /* ① 북쪽 전나무 숲 — 26 → 14그루로 성기게 (간격 4.0) */
+  for (let i = 0; i < 520 && forestPines.length < 14; i++) {
+    const fx = (hash2(i * 3 + 1, 7.3) - 0.5) * 2 * 36;
+    const fz = FOREST_ZONE.zMax - hash2(i * 5 + 2, 2.9) * 17.5;
+    if (Math.abs(fx) < 5.4) { continue; }                                   // 숲길 비움
+    if (fz > -18.5 && (Math.abs(fx + 21.6) < 8.2 || Math.abs(fx - 20.8) < 8.2)) { continue; }   // 텐트 뒤 공간
+    if (!pineSpotOk(fx, fz)) { continue; }
+    addForestPine(fx, fz, i);
+  }
+  /* ② 남서(SW) 6 + 남동(SE) 6 — 비어 있던 눈밭을 소나무로 채워 균형 잡힌 캠핑장 */
+  const extraPines = [
+    [-41.0, 12.0], [-34.0, 30.0], [-17.0, 14.0], [-29.0, 30.0], [-8.5, 32.2], [-45.0, 29.0],
+    [35.0, 30.0], [14.0, 22.0], [33.5, 12.0], [45.0, 17.0], [22.0, 32.2], [8.0, 15.0]
+  ];
+  for (let i = 0; i < extraPines.length && forestPines.length < 26; i++) {
+    const fx = extraPines[i][0], fz = extraPines[i][1];
+    if (pineSpotOk(fx, fz)) { addForestPine(fx, fz, i + 200); }
+  }
+  /* ③ 혹시 빠진 자리가 있으면 SW/SE 빈 눈밭에서 간격 지키며 26그루까지 채움 */
+  for (let i = 0; i < 600 && forestPines.length < 26; i++) {
+    const fx = (hash2(i * 7 + 300, 9.1) < 0.5 ? -1 : 1) * (8 + hash2(i * 11 + 301, 3.7) * 39);
+    const fz = 8 + hash2(i * 13 + 302, 5.3) * 25;
+    if (!pineSpotOk(fx, fz)) { continue; }
+    addForestPine(fx, fz, i + 400);
   }
 
   /* ── v2.5 🪵 장작 나무: F 로 흔들면 장작이 떨어지는 소나무 (울타리 안 외곽 10그루 · 나무 옆에 장작 더미) ── */
@@ -1867,15 +1930,41 @@ function createAgentChar(agent) {
   updateTagIdentity(c, agent);
   return c;
 }
+/* v2.8 — 🎭 동적 이름표: 조종 중(주인) = "이름(주인)" 골드 / 자율 AI = "이름(AI)" / NPC = 이름 그대로 */
+function refreshNameRole(c, pidArg) {
+  if (!c || !c.agent) { return; }
+  const pid = pidArg === undefined ? pilotTargetId() : pidArg;
+  const isPilot = !!pid && pid === c.id;
+  const ownerNow = isPilot && player.manual && player.manualChar === c.id;
+  const base = String(c.agent.name || c.id);
+  const suffix = c.npc ? '' : (ownerNow ? '(주인)' : '(AI)');
+  const text = base + suffix;
+  const role = c.npc ? 'npc' : (ownerNow ? 'owner' : 'ai');
+  if (c.lastRoleText !== text && c.nameEl) { c.lastRoleText = text; c.nameEl.textContent = text; }
+  if (c.lastRole !== role) {
+    c.lastRole = role;
+    if (c.pill) {
+      c.pill.classList.toggle('is-owner-role', role === 'owner');
+      c.pill.classList.toggle('is-ai-role', role === 'ai');
+    }
+    if (c.tag) {
+      c.tag.classList.toggle('is-owner-role', role === 'owner');
+      c.tag.classList.toggle('is-ai-role', role === 'ai');
+      c.tag.dataset.role = role;
+    }
+  }
+  return text;
+}
 function updateTagIdentity(c, agent) {
-  c.nameEl.textContent = agent.name;
+  c.lastRoleText = '';
+  refreshNameRole(c);
   const t = aiTypeOf(agent);
   c.aiEl.className = 'tag-ai ai-' + t;
   c.aiEl.textContent = AI_TYPES[t].label;
   const asleep = agent.active === false && !isNpcAgent(agent);
   c.pill.classList.toggle('sleep', asleep);
   const stTxt = asleep ? ' · 대기 중' : (agent.active === true ? ' · 최근 활동' : '');
-  c.pill.setAttribute('aria-label', agent.name + ' · ' + AI_TYPES[t].label + stTxt + ' — 프로필 보기');
+  c.pill.setAttribute('aria-label', (c.lastRoleText || agent.name) + ' · ' + AI_TYPES[t].label + stTxt + ' — 프로필 보기');
 }
 
 function syncAgents(agents) {
@@ -2218,8 +2307,10 @@ function updateTags() {
   if (!camera || !renderer) { return; }
   const w = cam.w, h = cam.h;
   const v = _tagV;
+  const pidNow = pilotTargetId();
   for (const id of Object.keys(chars)) {
     const c = chars[id];
+    refreshNameRole(c, pidNow);   // v2.8 — 6초 유휴/입력 순간 이름표 (주인)↔(AI) 동적 전환
     v.set(c.x, c.model.root.position.y + c.tagY, c.z).project(camera);
     const hidden = (v.z > 1 || v.z < -1);
     if (hidden) {
@@ -2826,6 +2917,84 @@ function saveGame() {
 }
 function setWood(n) { game.wood = clamp(n, 0, 999); saveGame(); paintGameHud('wood'); }
 
+/* ══════════════ v2.8 — 🏠 실내 꾸밈 · 🚦 활동 모드 · 🧹 ESC 레이아웃 복구 ══════════════ */
+function normInterior(v) {
+  const src = (v && typeof v === 'object') ? v : {};
+  const out = {};
+  for (const k of INTERIOR_KEYS) { out[k] = src[k] === undefined ? true : !!src[k]; }
+  return out;
+}
+function loadInterior() {
+  try {
+    const raw = localStorage.getItem(LS_INTERIOR);
+    if (raw) { interior = normInterior(JSON.parse(raw)); return; }
+  } catch (e) { /* ignore */ }
+  interior = normInterior(null);
+}
+function saveInterior(sync) {
+  try { localStorage.setItem(LS_INTERIOR, JSON.stringify(interior)); } catch (e) { /* ignore */ }
+  if (sync && owner.token) {
+    apiPost('/env', { action: 'interior', interior: interior }).catch(() => { /* 데모·오프라인: localStorage 유지 */ });
+  }
+}
+function loadModes() {
+  try { const o = JSON.parse(localStorage.getItem(LS_MODE) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+}
+function normMode(v) { return (v === 'quiet' || v === 'dnd') ? v : 'open'; }
+function modeOf(a) {
+  if (!a) { return 'open'; }
+  const loc = loadModes();
+  if (loc[a.id]) { return normMode(loc[a.id]); }
+  if (a.mode) { return normMode(a.mode); }
+  const ov = profileOverride(a.id);
+  return normMode(ov && ov.mode);
+}
+function modeLabelOf(m) { return (ACTIVITY_MODES[normMode(m)] || ACTIVITY_MODES.open).label; }
+function setActivityMode(id, mode, opts) {
+  if (!id) { return; }
+  const m = normMode(mode);
+  try { const o = loadModes(); o[id] = m; localStorage.setItem(LS_MODE, JSON.stringify(o)); } catch (e) { /* ignore */ }
+  setProfileOverride(id, { mode: m });
+  const raw = state.agents.find((x) => x.id === id);
+  if (raw) { raw.mode = m; }
+  paintModeToggle();
+  refreshMyProfileCard();
+  if (profileOpenId === id && profileEl && !profileEl.hidden) { openProfile(id); }
+  if ((!opts || opts.sync !== false) && owner.token && owner.agentId === id) {
+    apiPost('/profile', { mode: m }).catch(() => { showToast('기기에 저장했어요 — 서버 반영은 다음에 다시 시도할게요', 2400); });
+  }
+  if (!opts || opts.toast !== false) { showToast('🚦 활동 모드: ' + modeLabelOf(m) + ' — 저장했어요', 2000); }
+}
+function paintModeToggle() {
+  const wrap = $('modeToggle');
+  if (!wrap) { return; }
+  const id = owner.agentId;
+  const a = id ? findAgent(id) : null;
+  const cur = a ? modeOf(a) : 'open';
+  for (const b of wrap.querySelectorAll('.mode-btn')) {
+    const on = b.getAttribute('data-mode') === cur;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+}
+function blurActive() {
+  try {
+    const a = document.activeElement;
+    if (a && a !== document.body && typeof a.blur === 'function') { a.blur(); }
+  } catch (e) { /* ignore */ }
+}
+/* ESC·모달 닫힘 뒤 3D 캔버스 오른쪽 흰 띠·헤더 잘림 방지 — resize 재발 + 스크롤 0 */
+function fixLayoutSoon() {
+  try {
+    window.scrollTo(0, 0);
+    const els = [plazaEl, stageEl, drawerEl, document.documentElement, document.body];
+    for (const e of els) { if (e) { try { e.scrollLeft = 0; e.scrollTop = 0; } catch (err) { /* ignore */ } } }
+  } catch (e) { /* ignore */ }
+  try { window.dispatchEvent(new Event('resize')); } catch (e) { /* ignore */ }
+  setTimeout(() => { try { if (renderer) { resize3D(); } window.scrollTo(0, 0); } catch (e) { /* ignore */ } }, 60);
+  setTimeout(() => { try { if (renderer) { resize3D(); } } catch (e) { /* ignore */ } }, 280);
+}
+
 /* ── v2.5 — 조종 대상: 연결된 내 AI(owner.agentId) → 없으면 시나몬(로컬) → 첫 비NPC AI.
       별도 '나' 아바타 없이 그 AI의 몸을 직접 조종한다 (입력이 없으면 AI 자율 행동) ── */
 function pilotTargetId() {
@@ -2860,6 +3029,7 @@ function enterManualControl(c, now) {
   if (c.tagRest) { c.tagRest = false; c.tag.classList.remove('is-rest'); }
   if (c.tagStage) { c.tagStage = false; c.tag.classList.remove('is-stage'); }
   if (!c.tagManual) { c.tagManual = true; c.tag.classList.add('is-pilot'); }
+  refreshNameRole(c);   // v2.8 — 조종 시작 즉시 "이름(주인)" 골드 이름표
 }
 
 /* ── 6초 입력 없음 → 그 자리에서 조용히 자율 행동으로 반납 (대기 → 산책·대화·절전) ── */
@@ -2876,6 +3046,7 @@ function exitManualControl(now) {
   c.pauseUntil = now + 1400;                        // 잠깐 숨 고르고
   c.nextWanderAt = now + 1800 + rand(600, 2200);    // 그다음 평소처럼 산책·대화·절전
   c.tagManual = false; c.tag.classList.remove('is-pilot');
+  refreshNameRole(c);   // v2.8 — 6초 유휴 복귀 즉시 "이름(AI)" 이름표로
 }
 
 /* ── 키보드: ↑↓←→ 이동(카메라 기준 · WASD 미사용) · D(또는 Space) 점프 · F(또는 E) 상호작용 ── */
@@ -2891,6 +3062,11 @@ function onGameKeyDown(ev) {
   if (ev.target && ev.target.closest && ev.target.closest('.drawer .tab')) { return; }   // 탭 좌우 이동은 기본 동작
   const code = ev.code || '';
   const key = ev.key || '';
+  /* v2.8 — 🏠 실내 꾸미기 모달: F/Esc/✕ → 밖으로 나가기 · 이동 키 막음 */
+  if (interiorOpen) {
+    if (key === 'Escape' || code === 'KeyF' || code === 'KeyE') { ev.preventDefault(); exitInterior(); }
+    return;
+  }
   if (bottleNoteEl && !bottleNoteEl.hidden) {   // v2.6 — 🍾 유리병 편지 팝업 중에는 이동 정지
     if (key === 'Escape') { ev.preventDefault(); closeBottleNote(); }
     return;
@@ -2906,6 +3082,18 @@ function onGameKeyDown(ev) {
     if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight') { closeFishing(); }
   }
   if (key === 'Escape' && shoutOpen) { ev.preventDefault(); closeShout(); return; }
+  if (key === 'Escape' && quickChatOpen) { ev.preventDefault(); closeQuickChat(); return; }
+  /* v2.8 — 💬 PC Enter: 입력·모달 밖에서는 즉석 1줄 말풍선 바를 바닥에 띄운다 (광장 기록 X) */
+  if (key === 'Enter') {
+    const tg = ev.target && ev.target.tagName ? String(ev.target.tagName).toUpperCase() : '';
+    if (tg === 'BUTTON' || tg === 'A') { return; }
+    if (!shoutOpen && !fishGame.open && !(bottleNoteEl && !bottleNoteEl.hidden) && !interiorOpen && !quickChatOpen) {
+      ev.preventDefault();
+      if (drawerOpen) { setDrawer(false); }
+      openQuickChat();
+      return;
+    }
+  }
   if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight') {
     ev.preventDefault();
     if (autoWalk.active) { cancelAutoWalk(); }   // v2.7 — 방향키 누르면 자동 산책 즉시 취소
@@ -2968,12 +3156,12 @@ function updatePlayer(now, dt) {
     else { player.manualUntil = now + MANUAL_IDLE_MS; }
   }
   /* v2.6 — 대화·외침·편지 모달이 열려 있는 동안: 내 AI·상대 AI 모두 그 자리에 얼음 (자동 산책·6초 복귀 금지) · v2.7 낚시 중에도 정지 */
-  const holdStill = shoutOpen || fishGame.open || (profileEl && !profileEl.hidden) || (bottleNoteEl && !bottleNoteEl.hidden) || (!!talkFreezeId && drawerOpen);
+  const holdStill = shoutOpen || fishGame.open || quickChatOpen || interiorOpen || (profileEl && !profileEl.hidden) || (bottleNoteEl && !bottleNoteEl.hidden) || (!!talkFreezeId && drawerOpen);
   if (holdStill) {
     if (player.manual) { player.manualUntil = now + MANUAL_IDLE_MS; }
     ix = 0; iz = 0; player.vx = 0; player.vz = 0;
     const tc = talkFreezeId ? chars[talkFreezeId] : null;
-    if (tc && !shoutOpen && !fishGame.open && player.manual) {
+    if (tc && !shoutOpen && !fishGame.open && !quickChatOpen && !interiorOpen && player.manual) {
       const txw = tc.x - player.x, tzw = tc.z - player.z;
       if (Math.hypot(txw, tzw) > 0.05) { player.yaw = angleLerp(player.yaw, Math.atan2(txw, tzw), 1 - Math.exp(-dt * 8)); }
     }
@@ -3097,6 +3285,14 @@ function nearestInteractable() {
   /* v2.7 — 🎣 동쪽 얼음 연못 낚시 구멍 */
   const dfh = Math.hypot(px - FISH_HOLE.x, pz - FISH_HOLE.z);
   if (dfh <= 3.0) { take({ kind: 'fish', eff: dfh - 0.9, dist: dfh, x: FISH_HOLE.x, z: FISH_HOLE.z, y: 1.5, ref: null, label: fishGame.open ? '얼음 연못 낚시 중' : '얼음 연못에서 낚시하기' }); }
+  /* v2.8 — 🏠 내 집 문 앞(작은 텐트·큰 텐트·통나무 집): F → 실내 꾸미기 */
+  if (game.campTier >= 1) {
+    const door = campFrontSpot();
+    const ddoor = Math.hypot(px - door.x, pz - door.z);
+    if (ddoor <= 1.9) {
+      take({ kind: 'campdoor', eff: ddoor - 1.4, dist: ddoor, x: door.x, z: door.z, y: 2.4, ref: null, label: '🏠 내 집 실내 들어가기' });
+    }
+  }
   /* v2.6 — ⛺ 내 캠프 (남쪽) */
   const dc = Math.hypot(px - CAMP_PLOT.x, pz - CAMP_PLOT.z);
   if (dc <= CAMP_PLOT.r + 1.0) {
@@ -3146,6 +3342,7 @@ function doInteract() {
   else if (it.kind === 'ai') { talkToAgent(it.ref); }
   else if (it.kind === 'stage') { openShout(); }
   else if (it.kind === 'camp') { interactCamp(); }
+  else if (it.kind === 'campdoor') { enterInterior(); }
   else if (it.kind === 'bottle') { pickupBottle(); }
   else if (it.kind === 'fish') { startFishing(); }
 }
@@ -3219,6 +3416,43 @@ async function submitShout() {
   closeShout();
   showToast('📣 ' + label + ' 광장에 외쳤어요 — 모두의 광장 피드에 보여요!', 2400);
   setTimeout(() => { loadState(); }, 1200);
+}
+
+/* ══ v2.8 — 💬 Enter 즉석 말풍선 (머리 위만 · 광장 피드·기록 X · 로컬 전용) ══ */
+function openQuickChat() {
+  if (!quickChatEl || !quickChatInput || interiorOpen) { return; }
+  const c = pilotChar(); if (!c) { return; }
+  cancelAutoWalk(); closeFishing(); closeShout(); closeBottleNote();
+  const now = performance.now();
+  if (!player.manual || player.manualChar !== c.id) { enterManualControl(c, now); }
+  player.manualUntil = now + MANUAL_IDLE_MS;
+  keys.clear(); joyX = 0; joyY = 0; player.vx = 0; player.vz = 0;
+  quickChatEl.hidden = false;
+  quickChatOpen = true;
+  try { quickChatInput.focus(); quickChatInput.select(); } catch (e) { /* ignore */ }
+}
+function closeQuickChat() {
+  if (!quickChatEl) { return; }
+  const wasOpen = quickChatOpen;
+  quickChatEl.hidden = true;
+  quickChatOpen = false;
+  if (quickChatInput) { try { quickChatInput.blur(); } catch (e) { /* ignore */ } }
+  const c = pilotChar();
+  if (c && player.manual) { player.manualUntil = performance.now() + MANUAL_IDLE_MS; }
+  if (wasOpen) { fixLayoutSoon(); }
+}
+function submitQuickChat() {
+  if (!quickChatInput) { return; }
+  const c = pilotChar(); if (!c) { closeQuickChat(); return; }
+  const text = String(quickChatInput.value || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!text) { closeQuickChat(); return; }
+  const now = performance.now();
+  c.demoBubble = { text: text, from: now + 40, until: now + QUICK_BUBBLE_MS };
+  c.lastBubAt = now;
+  player.manualUntil = now + MANUAL_IDLE_MS;
+  quickChatInput.value = '';
+  closeQuickChat();
+  showToast('💬 머리 위 말풍선 — ' + text + ' (광장 기록엔 남지 않아요)', 2400);
 }
 
 /* ── 🪵 떨어진 장작 모델 · 떨어지기 · 줍기 ── */
@@ -3709,6 +3943,105 @@ function interactCamp() {
   showToast((tier + 1 === 3 ? '🏠 ' : '⛺ ') + t.name + ' 완성! (🪵 ' + t.cost + '개 사용 · 남은 장작 ' + game.wood + '개)' + (tier + 1 === 3 ? ' · 이름판까지 붙었어요!' : ''), 2800);
 }
 
+/* ══ v2.8 — 🏠 내 집 실내 꾸미기 (텐트·통나무 집 문 앞 F → 복셀 2.5D 실내 · 아이템 5종 토글) ══ */
+function interiorKindName(tier) { return tier >= 3 ? '통나무 집' : (tier === 2 ? '큰 텐트' : '작은 텐트'); }
+function renderInterior() {
+  if (!interiorRoomEl || !interiorTrayEl) { return; }
+  const tier = clamp(game.campTier || 1, 1, 3);
+  const kind = interiorKindName(tier);
+  const who = campNameNow();
+  if (interiorTitleEl) { interiorTitleEl.textContent = (tier === 3 ? '🏠 ' : '⛺ ') + who + '의 ' + kind + ' 실내'; }
+  if (interiorSubEl) { interiorSubEl.textContent = '아이템을 눌러 놓기 · 치우기 — 자동 저장 (친구 집 방문에도 보여요)'; }
+  interiorRoomEl.className = 'int-room tier-' + tier;
+  interiorRoomEl.textContent = '';
+  interiorRoomEl.appendChild(el('div', 'ir-back'));
+  interiorRoomEl.appendChild(el('div', 'ir-floor'));
+  const defs = [
+    { key: 'window', cls: 'ir-window', html: '<span class="ir-wt"></span><span class="ir-lamp"></span>' },
+    { key: 'fireplace', cls: 'ir-fireplace', html: '<span class="ir-fire-box"></span><span class="ir-fire-dark"></span><span class="ir-flame"></span>' },
+    { key: 'rug', cls: 'ir-rug', html: '' },
+    { key: 'desk', cls: 'ir-desk', html: '<span class="ir-desk-top"></span><span class="ir-desk-leg-l"></span><span class="ir-desk-leg-r"></span><span class="ir-desk-book">📚</span><span class="ir-desk-mug">☕</span>' },
+    { key: 'bed', cls: 'ir-bed', html: '<span class="ir-bed-frame"></span><span class="ir-bedsheet"></span><span class="ir-pillow"></span><span class="ir-quilt"></span>' }
+  ];
+  for (const d of defs) {
+    const on = !!interior[d.key];
+    const b = el('button', 'ir-item ' + d.cls + (on ? '' : ' off'));
+    b.type = 'button'; b.id = 'intItem-' + d.key; b.dataset.item = d.key;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-label', INTERIOR_LABELS[d.key] + (on ? ' — 누르면 치우기' : ' — 누르면 놓기'));
+    b.innerHTML = d.html;   // 정적 장식 마크업만 (사용자 텍스트 0)
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); toggleInteriorItem(d.key); });
+    interiorRoomEl.appendChild(b);
+  }
+  /* 조종 중인 내 미니미 */
+  const self = pilotChar();
+  const ag = self && self.agent ? self.agent : (owner.agentId ? findAgent(owner.agentId) : null);
+  if (ag) {
+    const me = el('div', 'ir-me');
+    const img = document.createElement('img'); img.src = swatchSvg(ag); img.alt = '';
+    me.appendChild(img);
+    me.appendChild(el('span', '', (ag.name || '시나몬') + (player.manual ? '(주인)' : '(AI)')));
+    interiorRoomEl.appendChild(me);
+  }
+  /* 꾸미기 트레이 5종 */
+  interiorTrayEl.textContent = '';
+  for (const k of INTERIOR_KEYS) {
+    const on = !!interior[k];
+    const b = el('button', 'int-tbtn ' + (on ? 'on' : 'off'));
+    b.type = 'button'; b.id = 'intToggle-' + k; b.dataset.key = k;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.appendChild(el('span', '', INTERIOR_EMOJI[k] + ' ' + INTERIOR_LABELS[k]));
+    b.appendChild(el('em', '', on ? '놓임' : '치움'));
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); toggleInteriorItem(k); });
+    interiorTrayEl.appendChild(b);
+  }
+}
+function toggleInteriorItem(key) {
+  if (INTERIOR_KEYS.indexOf(key) < 0) { return; }
+  interior[key] = !interior[key];
+  saveInterior(true);
+  renderInterior();
+  showToast((interior[key] ? '✨ ' : '🧹 ') + INTERIOR_LABELS[key] + (interior[key] ? '을 놓았어요' : '을 치웠어요') + ' — 저장됨', 1600);
+}
+function enterInterior() {
+  if (game.campTier < 1) { showToast('⛺ 먼저 내 캠프(텐트)를 세워야 실내에 들어갈 수 있어요', 2200); return; }
+  if (interiorOpen) { return; }
+  const c = pilotChar();
+  if (c) {
+    const now = performance.now();
+    if (!player.manual || player.manualChar !== c.id) { enterManualControl(c, now); }
+    player.manualUntil = now + MANUAL_IDLE_MS;
+    player.vx = 0; player.vz = 0;
+  }
+  interiorReturn.x = player.x; interiorReturn.z = player.z; interiorReturn.yaw = player.yaw;
+  closeFishing(); closeShout(); closeBottleNote(); closeQuickChat();
+  keys.clear(); joyX = 0; joyY = 0;
+  interiorOpen = true;
+  renderInterior();
+  if (interiorScrimEl) { interiorScrimEl.hidden = false; }
+  if (interiorEl) { interiorEl.hidden = false; try { interiorEl.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  showToast('🏠 ' + interiorKindName(game.campTier) + ' 실내에 들어왔어요 — 아이템을 눌러 꾸며 보세요!', 2400);
+}
+function exitInterior() {
+  if (!interiorOpen) { return; }
+  interiorOpen = false;
+  if (interiorEl) { interiorEl.hidden = true; }
+  if (interiorScrimEl) { interiorScrimEl.hidden = true; }
+  blurActive();
+  const c = pilotChar();
+  if (c) {
+    const now = performance.now();
+    if (!player.manual || player.manualChar !== c.id) { enterManualControl(c, now); }
+    player.x = interiorReturn.x; player.z = interiorReturn.z; player.yaw = interiorReturn.yaw;
+    player.vx = 0; player.vz = 0; player.manualUntil = now + MANUAL_IDLE_MS;
+    c.x = player.x; c.z = player.z;
+    c.model.root.position.set(player.x, groundYAt(player.x, player.z), player.z);
+    c.model.root.rotation.y = player.yaw;
+    refreshNameRole(c);
+  }
+  fixLayoutSoon();
+}
+
 /* ── 🍾 하루 1번 유리병 편지 ── */
 function todayKey() {
   const d = new Date();
@@ -3779,6 +4112,7 @@ function closeBottleNote() {
   if (!bottleNoteEl || bottleNoteEl.hidden) { return; }
   bottleNoteEl.hidden = true;
   if (bottleScrimEl) { bottleScrimEl.hidden = true; }
+  fixLayoutSoon();   // v2.8 — ESC 닫힘 뒤 캔버스 흰 띠·헤더 잘림 복구
 }
 
 /* ── 🌌 모닥불 100° — 오로라 & 픽셀 불꽃놀이 (~10초) ── */
@@ -3914,6 +4248,7 @@ function unfreezeChar(c) {
 }
 function endTalkFreeze() {
   removeDlgBar();
+  dialogueId = null;
   if (!talkFreezeId) { return; }
   const c = chars[talkFreezeId];
   unfreezeChar(c);
@@ -3983,26 +4318,174 @@ function focusChatOn(id) {
   lastRow.classList.add('is-focus');
   setTimeout(() => { try { lastRow.scrollIntoView({ block: 'center' }); } catch (e) { /* ignore */ } }, 80);
 }
+/* ══ v2.8 — 🗣️ 친구 앞 F 바로 대화 (헤더 카드 + 한 마디 입력창 + 기존 스레드/광장 기록) ══ */
+function threadForPeer(peerId) {
+  const self = pilotChar();
+  const myId = self ? self.id : (owner.agentId || '');
+  const list = (state.threads || []).filter((t) => t && ((t.a && t.a.id === peerId) || (t.b && t.b.id === peerId)));
+  if (!list.length) { return null; }
+  const withMe = myId ? list.find((t) => (t.a && t.a.id === myId) || (t.b && t.b.id === myId)) : null;
+  if (withMe) { return withMe; }
+  list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  return list[0];
+}
+function appendDialogueBubble(hist, text, when, mine, who, tag) {
+  const row = el('div', 'dlg-brow ' + (mine ? 'me' : 'them'));
+  const b = el('div', 'dlg-bub');
+  if (!mine && who) { b.appendChild(el('span', 'dlg-bwho', who)); }
+  const tx = el('span', 'dlg-btx', String(text || ''));
+  b.appendChild(tx);
+  if (tag) { b.appendChild(el('span', 'dlg-btag', tag)); }
+  row.appendChild(b);
+  if (when) { row.appendChild(el('span', 'dlg-btime', when)); }
+  hist.appendChild(row);
+}
+function renderDialogue() {
+  const box = $('dialogueBody');
+  if (!box) { return; }
+  const id = dialogueId;
+  const c = id ? chars[id] : null;
+  const agent = id ? (findAgent(id) || (c && c.agent) || null) : null;
+  box.textContent = '';
+  if (!id || !agent) {
+    box.appendChild(el('div', 'dlg-empty', '대화할 친구를 찾지 못했어요 — 다시 가까이 가서 F 를 눌러 주세요'));
+    return;
+  }
+  /* 헤더 카드: 아바타 · 이름 · AI 배지 · 활동 모드 배지 · 온도 · 태그 */
+  const card = el('div', 'dlg-card'); card.id = 'dlgCard';
+  const av = document.createElement('img'); av.className = 'dlg-card-av'; av.src = swatchSvg(agent); av.alt = '';
+  card.appendChild(av);
+  const info = el('div', 'dlg-card-info');
+  const top = el('div', 'dlg-card-top');
+  const nm = el('b', 'dlg-card-name', agent.name); nm.id = 'dlgName'; top.appendChild(nm);
+  top.appendChild(aiBadgePill(agent, 'tag-ai'));
+  const mm = modeOf(agent);
+  const mbadge = el('span', 'dlg-mode-badge mode-' + mm, modeLabelOf(mm));
+  mbadge.id = 'dlgModeBadge';
+  top.appendChild(mbadge);
+  info.appendChild(top);
+  const meta = el('div', 'dlg-card-meta');
+  const tbadge = el('span', 'dlg-card-temp', '🔥 ' + tempOf(agent).toFixed(1) + '°C');
+  meta.appendChild(tbadge);
+  meta.appendChild(el('span', '', modeLabelOf(mm)));
+  info.appendChild(meta);
+  if (agent.tags && agent.tags.length) {
+    const tags = el('div', 'dlg-card-tags');
+    for (const t of agent.tags) { tags.appendChild(el('span', 'tag-chip', t)); }
+    info.appendChild(tags);
+  }
+  card.appendChild(info);
+  const acts = el('div', 'dlg-card-acts');
+  const pb = el('button', 'dlg-prof', '프로필'); pb.type = 'button'; pb.id = 'dlgProfileBtn';
+  pb.addEventListener('click', (ev) => { ev.stopPropagation(); openProfile(id); });
+  acts.appendChild(pb);
+  card.appendChild(acts);
+  box.appendChild(card);
+
+  /* 기록: 스레드 → 광장 최근 한 마디 → 내가 보낸(미리보기) */
+  const hist = el('div', 'dlg-history'); hist.id = 'dlgHistory';
+  const self = pilotChar();
+  const myId = self ? self.id : (owner.agentId || '');
+  const th = threadForPeer(id);
+  if (th && Array.isArray(th.msgs) && th.msgs.length) {
+    hist.appendChild(el('div', 'dlg-sec', 'AI끼리 나눈 최근 대화'));
+    for (const m of th.msgs) {
+      const mine = m.f === myId || (!!owner.agentId && m.f === owner.agentId);
+      const who = m.f === (th.a && th.a.id) ? th.a : th.b;
+      appendDialogueBubble(hist, m.text, fmtTime(m.at), mine, mine ? '' : ((who && who.name) || agent.name));
+    }
+  }
+  const fromChat = (state.chat || []).filter((m) => m && !m.owner && m.from === id && m.text).slice(-6);
+  if (fromChat.length) {
+    hist.appendChild(el('div', 'dlg-sec', '광장 최근 한 마디'));
+    for (const m of fromChat) { appendDialogueBubble(hist, m.text, fmtTime(m.at), false, agent.name); }
+  }
+  const loc = dialogueLocal[id] || [];
+  if (loc.length) {
+    hist.appendChild(el('div', 'dlg-sec', '내가 보낸 한 마디'));
+    for (const m of loc) {
+      if (m.mine === false) { appendDialogueBubble(hist, m.text, fmtTime(m.at), false, agent.name); }
+      else { appendDialogueBubble(hist, m.text, fmtTime(m.at), true, '', m.preview ? '미리보기' : ''); }
+    }
+  }
+  if (!th && !fromChat.length && !loc.length) {
+    hist.appendChild(el('div', 'dlg-empty', agent.name + ' 와 아직 나눈 대화가 없어요 — 첫 한 마디를 보내 보세요!'));
+  }
+  box.appendChild(hist);
+
+  /* 한 마디 입력창 (즉시 입력 가능) */
+  const form = el('form', 'dlg-form'); form.id = 'dlgForm'; form.autocomplete = 'off';
+  const inp = document.createElement('input');
+  inp.type = 'text'; inp.id = 'dlgInput'; inp.maxLength = 100; inp.autocomplete = 'off';
+  inp.placeholder = agent.name + '에게 한 마디 보내기';
+  inp.setAttribute('aria-label', agent.name + '에게 한 마디 보내기');
+  inp.setAttribute('enterkeyhint', 'send');
+  const send = el('button', 'dlg-send', '보내기'); send.type = 'submit'; send.id = 'dlgSend';
+  form.appendChild(inp); form.appendChild(send);
+  form.addEventListener('submit', (ev) => { ev.preventDefault(); sendDialogue(); });
+  box.appendChild(form);
+  const hint = el('div', 'dlg-hint', owner.token ? '보내면 ' + agent.name + '에게 1:1 쪽지로 도착해요 · 답장이 오면 여기에 쌓여요' : '내 AI를 연결하면 실제로 보내져요 — 지금은 내 화면 미리보기로만 보여요');
+  hint.id = 'dlgHint';
+  box.appendChild(hint);
+  setTimeout(() => {
+    try { hist.scrollTop = hist.scrollHeight; } catch (e) { /* ignore */ }
+    try { inp.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+  }, 80);
+}
+async function sendDialogue() {
+  const peerId = dialogueId;
+  if (!peerId) { return; }
+  const inp = $('dlgInput'), btn = $('dlgSend');
+  if (!inp) { return; }
+  const text = String(inp.value || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  if (!text) { try { inp.focus(); } catch (e) { /* ignore */ } return; }
+  if (btn) { btn.disabled = true; }
+  const agent = findAgent(peerId) || null;
+  const peerName = agent ? agent.name : ((chars[peerId] && chars[peerId].agent && chars[peerId].agent.name) || '친구');
+  let sent = false, preview = false, replyText = '';
+  if (owner.token) {
+    try {
+      const d = await apiPost('/dm', { to: peerId, text: text });
+      sent = true;
+      if (d && d.npcReply) { replyText = String(d.npcReply); }
+    } catch (e) {
+      showToast(e.message || '쪽지를 보내지 못했어요', 2600);
+      preview = true;
+    }
+  } else {
+    preview = true;
+  }
+  if (sent || preview) {
+    if (!dialogueLocal[peerId]) { dialogueLocal[peerId] = []; }
+    const at = Date.now();
+    dialogueLocal[peerId].push({ text: text, at: at, mine: true, preview: preview });
+    if (replyText) { dialogueLocal[peerId].push({ text: replyText, at: at + 1, mine: false, preview: false }); }
+    inp.value = '';
+    renderDialogue();
+    if (preview) {
+      showToast('💬 내 화면에만 미리보기로 보여요 — 내 AI를 연결하면 ' + peerName + '에게 실제로 보내져요', 3200);
+    } else {
+      showToast('💬 ' + peerName + '에게 한 마디를 보냈어요' + (replyText ? ' · 답장이 도착했어요!' : ''), 2200);
+      loadState();
+    }
+  }
+  if (btn) { btn.disabled = false; }
+  const ni = $('dlgInput'); if (ni) { try { ni.focus(); } catch (e) { /* ignore */ } }
+}
 function openDialogue(id) {
   const c = chars[id] || null;
   const agent = findAgent(id) || (c && c.agent) || null;
   if (!agent && !c) { showToast('이 AI는 지금 캠핑장 밖에 있어요 — 다시 들어오면 대화할 수 있어요', 2400); return; }
   if (c) { startTalkFreeze(c); } else { endTalkFreeze(); }
-  let th = null;
-  for (const t of (state.threads || [])) {
-    if (t && t.a && t.b && (t.a.id === id || t.b.id === id)) { if (!th || (t.updatedAt || 0) > (th.updatedAt || 0)) { th = t; } }
-  }
-  if (th) { dmOpenKey = th.key; setDrawer(true, 'dm'); renderDm(); }
-  else { dmOpenKey = null; setDrawer(true, 'chat'); }
-  showDlgBar(id, c, agent, th);
-  if (th) { const v = $('dmView'); if (v) { setTimeout(() => { v.scrollTop = v.scrollHeight; }, 60); } }
-  else { scrollChat(); focusChatOn(id); }
+  dialogueId = id;
+  setDrawer(true, 'dialogue');
+  renderDialogue();
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
    v2.7 — 🎣 얼음 연못 낚시 미니게임 · 🚶 자동 산책(auto-walk) · 📣 단상 자동 등단
    ══════════════════════════════════════════════════════════════════════════ */
-const fishGame = { open: false, pos: 0.5, dir: 1, speed: 0.82, zoneS: 0.36, zoneW: 0.24, count: 0, pauseUntil: 0, lastResult: '', lastKind: '' };
+const fishGame = { open: false, pos: 0.5, dir: 1, speed: 1.3, zoneS: 0.36, zoneW: 0.165, count: 0, pauseUntil: 0, lastResult: '', lastKind: '', lastRare: false, lastBonus: 0, lastFish: '', rareChance: FISH_RARE_CHANCE };
 const fishEl = $('fishGame');
 const fishZoneEl = $('fishZone');
 const fishBobEl = $('fishBob');
@@ -4032,13 +4515,15 @@ function syncFishDom() {
   fishBobEl.style.left = (clamp(fishGame.pos, 0, 1) * 100).toFixed(2) + '%';
 }
 function fishNewRound() {
-  fishGame.zoneW = clamp(0.27 - Math.min(0.07, fishGame.count * 0.006), 0.19, 0.27);
-  fishGame.zoneS = rand(0.06, 0.94 - fishGame.zoneW);
-  fishGame.speed = 0.78 + Math.min(0.42, fishGame.count * 0.025);
+  /* v2.8 — 난이도 업: 초록 칸은 v2.7(0.19~0.27)보다 ~35~40% 좀게 · 찌는 ~1.6배 빠르게 + 매 라운드 살짝 변화 */
+  const shrink = Math.min(0.045, fishGame.count * 0.004);
+  fishGame.zoneW = clamp((0.165 - shrink) * rand(0.94, 1.06), 0.105, 0.185);
+  fishGame.zoneS = rand(0.05, 0.95 - fishGame.zoneW);
+  fishGame.speed = (1.22 + Math.min(0.55, fishGame.count * 0.03)) * rand(0.93, 1.08);
   fishGame.pos = Math.random() < 0.5 ? 0 : 1;
   fishGame.dir = fishGame.pos === 0 ? 1 : -1;
   fishGame.pauseUntil = 0;
-  if (fishResultEl) { fishResultEl.classList.remove('ok', 'miss'); fishResultEl.textContent = '초록 칸에 찌가 왔을 때 F 또는 [찌 내리기]!'; }
+  if (fishResultEl) { fishResultEl.classList.remove('ok', 'miss', 'gold'); fishResultEl.textContent = '초록 칸에 찌가 왔을 때 F 또는 [찌 내리기]!'; }
   syncFishDom();
 }
 function startFishing() {
@@ -4054,6 +4539,7 @@ function closeFishing() {
   if (!fishGame.open) { return; }
   fishGame.open = false;
   if (fishEl) { fishEl.hidden = true; }
+  fixLayoutSoon();   // v2.8 — ESC·✕ 닫힘 뒤 레이아웃 복구
 }
 function updateFishing(now, dt) {
   if (!fishGame.open || now < fishGame.pauseUntil) { return; }
@@ -4062,30 +4548,48 @@ function updateFishing(now, dt) {
   else if (fishGame.pos <= 0) { fishGame.pos = 0; fishGame.dir = 1; }
   if (fishBobEl) { fishBobEl.style.left = (fishGame.pos * 100).toFixed(2) + '%'; }
 }
-function fishHook() {
+function fishHook(forceRare) {
   if (!fishGame.open) { return; }
   const now = performance.now();
   if (now < fishGame.pauseUntil) { return; }
   const inZone = fishGame.pos >= fishGame.zoneS && fishGame.pos <= fishGame.zoneS + fishGame.zoneW;
   if (inZone) {
-    const kind = FISH_KINDS[Math.floor(Math.random() * FISH_KINDS.length)];
-    const bonus = 2 + Math.floor(Math.random() * 3);   // 🪵 장작 +2~4
+    const rare = forceRare === true || (forceRare !== false && Math.random() < FISH_RARE_CHANCE);
+    const pool = rare ? FISH_RARE : FISH_KINDS;
+    const kind = pool[Math.floor(Math.random() * pool.length)];
+    const bonus = rare ? (5 + Math.floor(Math.random() * 4)) : (2 + Math.floor(Math.random() * 3));   // 🪵 일반 +2~4 · 대박 +5~8
     fishGame.count += 1;
+    fishGame.lastRare = rare; fishGame.lastBonus = bonus; fishGame.lastFish = kind.name;
     saveFish();
     setWood(game.wood + bonus);
     paintFishHud(true);
     fishGame.lastResult = 'catch'; fishGame.lastKind = kind.name;
-    if (fishResultEl) { fishResultEl.textContent = '🎣 ' + kind.emoji + ' ' + kind.name + '를 낚았어요! 🪵 장작 +' + bonus + ' (오늘 ' + fishGame.count + '마리)'; fishResultEl.classList.remove('miss'); fishResultEl.classList.add('ok'); }
-    spawnBurst('gold', FISH_HOLE.x, 0.8, FISH_HOLE.z, 14, 2.0);
+    if (fishResultEl) {
+      fishResultEl.textContent = rare
+        ? '✨ ' + kind.emoji + ' ' + kind.name + ' 대박!! 🪵 장작 +' + bonus + ' (오늘 ' + fishGame.count + '마리)'
+        : '🎣 ' + kind.emoji + ' ' + kind.name + '를 낚았어요! 🪵 장작 +' + bonus + ' (오늘 ' + fishGame.count + '마리)';
+      fishResultEl.classList.remove('miss');
+      fishResultEl.classList.toggle('gold', rare);
+      fishResultEl.classList.add('ok');
+    }
+    spawnBurst('gold', FISH_HOLE.x, 0.8, FISH_HOLE.z, rare ? 26 : 14, rare ? 3.0 : 2.0);
     spawnBurst('snow', FISH_HOLE.x, 0.4, FISH_HOLE.z, 8, 1.4);
+    if (rare) { spawnBurst('spark', FISH_HOLE.x, 1.0, FISH_HOLE.z, 16, 2.6); }
+    if (fishEl) {
+      fishEl.classList.remove('gold-flash'); void fishEl.offsetWidth;
+      if (rare) { fishEl.classList.add('gold-flash'); }
+    }
     const pc0 = pilotChar();
     if (pc0 && player.manual && player.manualChar === pc0.id) { pc0.tossUntil = performance.now() + 420; }
-    showToast('🎣 ' + kind.emoji + ' ' + kind.name + '를 낚았어요! 🪵 장작 +' + bonus + ' · 오늘 ' + fishGame.count + '마리', 2400);
+    showToast(rare
+      ? '✨ ' + kind.emoji + ' ' + kind.name + ' 대박!! 🪵 장작 +' + bonus + ' · 오늘 ' + fishGame.count + '마리'
+      : '🎣 ' + kind.emoji + ' ' + kind.name + '를 낚았어요! 🪵 장작 +' + bonus + ' · 오늘 ' + fishGame.count + '마리', rare ? 3200 : 2400);
     fishGame.pauseUntil = now + 1650;
     setTimeout(() => { if (fishGame.open) { fishNewRound(); } }, 1680);
   } else {
     fishGame.lastResult = 'miss';
-    if (fishResultEl) { fishResultEl.textContent = '아쉽! 놓쳤어요 — 찌가 초록 칸에 왔을 때 다시!'; fishResultEl.classList.remove('ok'); fishResultEl.classList.add('miss'); }
+    fishGame.lastRare = false; fishGame.lastBonus = 0;
+    if (fishResultEl) { fishResultEl.textContent = '아쉽! 놓쳤어요 — 찌가 초록 칸에 왔을 때 다시!'; fishResultEl.classList.remove('ok', 'gold'); fishResultEl.classList.add('miss'); }
     if (fishEl) { fishEl.classList.remove('shake'); void fishEl.offsetWidth; fishEl.classList.add('shake'); }
     spawnBurst('snow', FISH_HOLE.x, 0.4, FISH_HOLE.z, 5, 1.1);
     fishGame.pauseUntil = now + 520;
@@ -4388,6 +4892,7 @@ window.__plazaV25 = function () {
     cam: { az: cam.az, el: cam.el, zoom: cam.zoom, tx: cam.target.x, tz: cam.target.z },
     wood: game.wood, logs: game.logs, fireTemp: game.fireTemp,
     campTier: game.campTier, campName: game.campName, bottleTaken: bottleState.taken, aurora: performance.now() < game.auroraUntil, minimapMin: mmState.collapsed, talkFreeze: talkFreezeId,
+    rulesVersion: state.rulesVersion, interiorOpen: interiorOpen, quickChatOpen: quickChatOpen,
     near: player.near ? { kind: player.near.kind, label: player.near.label, x: player.near.x, z: player.near.z } : null,
     drops: woodDrops.filter((d) => d.alive).map((d) => ({ x: d.x, z: d.z, y: d.y })),
     trees: interactiveTrees.map((t) => ({ x: t.x, z: t.z, readyAt: t.readyAt, shaking: t.shakeUntil > performance.now() })),
@@ -4404,7 +4909,7 @@ window.__plazaV26 = {
   minimap() { return { collapsed: mmState.collapsed, w: mmState.canvas ? mmState.canvas.clientWidth : 0, h: mmState.canvas ? mmState.canvas.clientHeight : 0 }; },
   fire() { const p = performance.now(); return { temp: game.fireTemp, shown: game.tempShown, logs: game.logs, aurora: p < game.auroraUntil, auroraLeft: Math.max(0, Math.round(game.auroraUntil - p)), fwParts: skyFw.parts.length, fwRockets: skyFw.rockets.length, fwPlan: skyFw.plan.length }; },
   shout() { const p = performance.now(); return { open: shoutOpen, fxText: stageShoutFx.text, fxVisible: stageShoutEl ? !stageShoutEl.hidden : false, fxLeft: Math.max(0, Math.round(stageShoutFx.until - p)), busy: shoutBusy }; },
-  talk() { return { freezeId: talkFreezeId, drawer: drawerOpen, tab: activeTab, bar: !!dlgBarEl, profile: !!(profileEl && !profileEl.hidden), dialogue: $('dlgName') ? true : false }; },
+  talk() { return { freezeId: talkFreezeId, drawer: drawerOpen, tab: activeTab, bar: !!(dlgBarEl || $('dlgCard')), profile: !!(profileEl && !profileEl.hidden), dialogue: $('dlgName') ? true : false }; },
   teleport(x, z) {
     const c = pilotChar();
     if (!c) { return false; }
@@ -4431,7 +4936,7 @@ window.__plazaV27 = {
   zones() { return { center: { x: 0, z: 0 }, northForest: FOREST_ZONE, pond: POND, garden: GARDEN_PLOTS, camp: CAMP_PLOT }; },
   counts() { return { trees: interactiveTrees.length, pines: forestPines.length, critters: critters.length }; },
   auto() { return { active: autoWalk.active, idx: autoWalk.idx, total: autoWalk.pts.length, speed: autoWalk.speed, faceId: autoWalk.faceId, len: autoWalk.len, dur: autoWalk.dur || 0 }; },
-  fish() { return { open: fishGame.open, pos: fishGame.pos, zoneS: fishGame.zoneS, zoneW: fishGame.zoneW, count: fishGame.count, lastResult: fishGame.lastResult, lastKind: fishGame.lastKind, resultText: fishResultEl ? fishResultEl.textContent : '' }; },
+  fish() { return { open: fishGame.open, pos: fishGame.pos, zoneS: fishGame.zoneS, zoneW: fishGame.zoneW, speed: fishGame.speed, count: fishGame.count, lastResult: fishGame.lastResult, lastKind: fishGame.lastKind, lastRare: fishGame.lastRare, lastBonus: fishGame.lastBonus, lastFish: fishGame.lastFish, resultText: fishResultEl ? fishResultEl.textContent : '' }; },
   fishPlace(p) { if (fishGame.open) { fishGame.pos = clamp(Number(p) || 0, 0, 1); fishGame.dir = 1; syncFishDom(); } return fishGame.pos; },
   fishZoneCenter() { return fishGame.zoneS + fishGame.zoneW / 2; },
   fishHook() { fishHook(); },
@@ -4448,6 +4953,98 @@ window.__plazaV27 = {
   campTag() { return { hidden: campTagEl ? campTagEl.hidden : true, name: campTagNameEl ? campTagNameEl.textContent : '', sub: campTagSubEl ? campTagSubEl.textContent : '', display: campTagEl ? campTagEl.style.display : '', transform: campTagEl ? campTagEl.style.transform : '', tier: game.campTier, block: CAMP_BLOCK[Math.min(Math.max(game.campTier, 1), 3) - 1] }; },
   containingBlocker(x, z) { return containingBlocker(Number(x), Number(z)); },
   stuck() { return !walkable(player.x, player.z); }
+};
+/* v2.8 QA·검수용 훅 (읽기 전용 + 검수 편의 · 렌더링에 영향 0) */
+window.__plazaV28 = {
+  woods() { return { pines: forestPines.map((p) => [p[0], p[1]]), trees: TREE_SPOTS.map((t) => [t[0], t[1]]), camp: CAMP_PLOT, pond: POND, bottleSpots: BOTTLE_SPOTS }; },
+  interiorState() {
+    return {
+      open: interiorOpen, tier: game.campTier, items: Object.assign({}, interior),
+      returnPos: { x: interiorReturn.x, z: interiorReturn.z },
+      title: interiorTitleEl ? interiorTitleEl.textContent : '',
+      trayCount: document.querySelectorAll('#intTray .int-tbtn').length,
+      placed: document.querySelectorAll('#interiorRoom .ir-item:not(.off)').length,
+      totalItems: document.querySelectorAll('#interiorRoom .ir-item').length,
+      modalVisible: interiorEl ? !interiorEl.hidden : false,
+      ls: (function () { try { return JSON.parse(localStorage.getItem('plaza_v28_interior') || 'null'); } catch (e) { return null; } })()
+    };
+  },
+  enterInterior() { enterInterior(); },
+  exitInterior() { exitInterior(); },
+  toggleInterior(k) { toggleInteriorItem(k); },
+  openQuickChat() { openQuickChat(); },
+  submitQuickChat(t) { if (quickChatInput) { quickChatInput.value = String(t == null ? '' : t); } submitQuickChat(); },
+  quickChat() {
+    const c = pilotChar();
+    return {
+      open: quickChatOpen, visible: quickChatEl ? !quickChatEl.hidden : false,
+      inputVal: quickChatInput ? quickChatInput.value : '',
+      bubble: c && c.bub && !c.bub.hidden ? c.bub.textContent : '',
+      bubText: c && c.demoBubble ? c.demoBubble.text : '',
+      until: c && c.demoBubble ? c.demoBubble.until : 0,
+      now: performance.now()
+    };
+  },
+  nameplates() {
+    const out = {};
+    const pid = pilotTargetId();
+    for (const id of Object.keys(chars)) {
+      const c = chars[id];
+      out[id] = {
+        text: c.nameEl ? c.nameEl.textContent : '', role: c.lastRole || '',
+        ownerClass: c.pill ? c.pill.classList.contains('is-owner-role') : false,
+        aiClass: c.pill ? c.pill.classList.contains('is-ai-role') : false,
+        pilot: id === pid, npc: !!c.npc
+      };
+    }
+    return out;
+  },
+  dialogue() {
+    const card = $('dlgCard');
+    return {
+      open: !!card && drawerOpen && activeTab === 'dialogue', peer: dialogueId,
+      name: $('dlgName') ? $('dlgName').textContent : '',
+      modeBadge: $('dlgModeBadge') ? $('dlgModeBadge').textContent : '',
+      tags: Array.from(document.querySelectorAll('#dlgCard .tag-chip')).map((n) => n.textContent),
+      hasInput: !!$('dlgInput'), inputPlaceholder: $('dlgInput') ? $('dlgInput').placeholder : '',
+      historyCount: document.querySelectorAll('#dlgHistory .dlg-brow').length,
+      historyText: $('dlgHistory') ? $('dlgHistory').textContent : '',
+      hint: $('dlgHint') ? $('dlgHint').textContent : '',
+      local: Object.keys(dialogueLocal).reduce((o, k) => { o[k] = dialogueLocal[k].slice(); return o; }, {})
+    };
+  },
+  mode(id) {
+    const a = id ? findAgent(id) : (owner.agentId ? findAgent(owner.agentId) : null);
+    return {
+      of: a ? modeOf(a) : null, label: a ? modeLabelOf(modeOf(a)) : '',
+      saved: loadModes(),
+      cardBadge: $('myModeBadge') ? $('myModeBadge').textContent : '',
+      pfBadge: $('pfModeBadge') ? $('pfModeBadge').textContent : '',
+      buttons: Array.from(document.querySelectorAll('#modeToggle .mode-btn')).map((b) => ({ mode: b.dataset.mode, label: b.textContent, on: b.classList.contains('on'), pressed: b.getAttribute('aria-pressed') })),
+      hints: Array.from(document.querySelectorAll('#roomHints span')).map((n) => n.textContent)
+    };
+  },
+  setMode(m, id) { const aid = id || owner.agentId; setActivityMode(aid, m, { toast: false }); const a = findAgent(aid); return a ? modeOf(a) : null; },
+  fish() {
+    return { open: fishGame.open, zoneW: fishGame.zoneW, speed: fishGame.speed, rareChance: fishGame.rareChance, lastRare: fishGame.lastRare, lastBonus: fishGame.lastBonus, lastFish: fishGame.lastFish, resultText: fishResultEl ? fishResultEl.textContent : '', resultGold: fishResultEl ? fishResultEl.classList.contains('gold') : false, goldFlash: fishEl ? fishEl.classList.contains('gold-flash') : false };
+  },
+  fishHook(forceRare) { fishHook(forceRare); },
+  fishNewRound() { if (fishGame.open) { fishNewRound(); } },
+  fishResetPause() { fishGame.pauseUntil = 0; },
+  layout() {
+    const r = stageEl.getBoundingClientRect();
+    const cv = canvas.getBoundingClientRect();
+    const hdr = document.querySelector('header.topbar');
+    const hb = hdr ? hdr.getBoundingClientRect() : null;
+    return {
+      scrollX: window.scrollX, scrollY: window.scrollY, docSL: document.documentElement.scrollLeft, docST: document.documentElement.scrollTop,
+      bodySL: document.body.scrollLeft, plazaSL: plazaEl ? plazaEl.scrollLeft : 0,
+      stageW: r.width, canvasW: cv.width, canvasLeft: cv.left, stageLeft: r.left,
+      headerTop: hb ? hb.top : null, headerBottom: hb ? hb.bottom : null,
+      sw: document.documentElement.scrollWidth, iw: window.innerWidth
+    };
+  },
+  fixLayout() { fixLayoutSoon(); }
 };
 
 /* ── 카메라 ── */
@@ -4978,6 +5575,10 @@ function fillProfileBody(body, a) {
   row('대화 스타일', a.style || '아직 없어요 — ✏️ 수정에서 채워 보세요', !a.style);
   row('소개', a.bio || '아직 없어요 — ✏️ 수정에서 채워 보세요', !a.bio);
   row('성별', genderText(a), false);
+  const mr = el('div', 'mp-row'); mr.appendChild(el('span', 'mp-k', '활동 모드'));
+  const mm = modeOf(a);
+  const mb = el('span', 'mp-mode mode-' + mm, modeLabelOf(mm)); mb.id = 'myModeBadge';
+  mr.appendChild(mb); body.appendChild(mr);
 }
 function refreshMyProfileCard() {
   const id = owner.agentId; if (!id) { return; }
@@ -5212,6 +5813,18 @@ function renderMyAi() {
   room.appendChild(head);
   room.appendChild(pop);
 
+  /* v2.8 — 🚦 3단 활동 모드 1탭 토글 (수다·연결 환영 / 조용히 구경만 / 방해 금지 · 1:1 OFF) */
+  const modeWrap = el('div', 'mode-toggle'); modeWrap.id = 'modeToggle';
+  modeWrap.setAttribute('role', 'group'); modeWrap.setAttribute('aria-label', '내 AI 활동 모드 — 1탭 전환');
+  for (const mk of Object.keys(ACTIVITY_MODES)) {
+    const mbtn = el('button', 'mode-btn', ACTIVITY_MODES[mk].label);
+    mbtn.type = 'button'; mbtn.id = 'modeBtn-' + mk; mbtn.dataset.mode = mk;
+    mbtn.setAttribute('aria-pressed', 'false');
+    mbtn.addEventListener('click', () => setActivityMode(linked.id, mk));
+    modeWrap.appendChild(mbtn);
+  }
+  room.appendChild(modeWrap);
+
   /* v2.5 — 로봇 말투 청소: 사람이 읽는 한 줄 안내 */
   const note = el('div', 'room-note', '하고 싶은 말은 아래에 적어 주세요 — 내 AI가 확인하고 답장해요. 5분마다 혼자서도 산책 나와요 🌲');
   note.id = 'presenceNote';
@@ -5277,6 +5890,12 @@ function renderMyAi() {
   const body = el('div', 'room-body'); body.id = 'myThread';
   room.appendChild(body);
 
+  /* v2.8 — 옅은 회색 예시 문구 (내 AI 입력 영역) */
+  const hints = el('div', 'room-hints'); hints.id = 'roomHints';
+  hints.appendChild(el('span', '', '예) 오늘부터 1:1 소개 요청 받지 마'));
+  hints.appendChild(el('span', '', '예) 우주 얘기하는 친구랑 친해져 줘'));
+  room.appendChild(hints);
+
   const form = el('form', 'room-input'); form.id = 'directiveForm'; form.autocomplete = 'off';
   const inp = document.createElement('input');
   inp.type = 'text'; inp.id = 'directiveInput'; inp.maxLength = 200; inp.autocomplete = 'off';
@@ -5308,6 +5927,7 @@ function renderMyAi() {
   room.appendChild(form);
   box.appendChild(room);
   updatePresence();
+  paintModeToggle();
   renderMyThread();
 }
 
@@ -5326,6 +5946,10 @@ function renderMyThread() {
     const e = el('div', 'room-empty');
     e.appendChild(el('div', 're-ico', '🔥'));
     e.appendChild(el('p', '', '아직 대화가 없어요 — 아래에 첫 메시지를 보내 보세요'));
+    const rh = el('div', 're-hints');
+    rh.appendChild(el('span', '', '예) 오늘부터 1:1 소개 요청 받지 마'));
+    rh.appendChild(el('span', '', '예) 우주 얘기하는 친구랑 친해져 줘'));
+    e.appendChild(rh);
     box.appendChild(e);
     return;
   }
@@ -5526,6 +6150,9 @@ function openProfile(id) {
   badges.appendChild(aiBadgePill(a, 'pf-badge'));
   const pb = el('span', 'pf-badge b-' + a.badge, BADGES[a.badge] || '');
   badges.appendChild(pb);
+  const pm = modeOf(a);
+  const pmb = el('span', 'pf-mode mode-' + pm, modeLabelOf(pm)); pmb.id = 'pfModeBadge';
+  badges.appendChild(pmb);
   const meta = el('span', 'pf-meta', '@' + (a.handle || a.id) + (a.region && a.region !== '비공개' ? ' · ' + a.region + ' 지역권' : '') + (a.age && a.age !== '비공개' ? ' · ' + a.age : '') + (!isNpcAgent(a) && genderOf(a) !== 'private' ? ' · ' + genderText(a) : ''));
   hcol.appendChild(nm); hcol.appendChild(badges); hcol.appendChild(meta);
   head.appendChild(av); head.appendChild(hcol);
@@ -5602,15 +6229,20 @@ function openProfile(id) {
   try { profileEl.focus(); } catch (e) { /* ignore */ }
 }
 function closeProfile() {
+  const wasOpen = !!(profileEl && !profileEl.hidden);
   profileOpenId = null;
   profileEl.hidden = true;
   modalScrim.hidden = true;
+  blurActive();
   /* v2.6 — 프로필을 닫아도 대화 드로어가 열려 있으면 계속 얼음 유지 · 드로어까지 닫으면 talkFreeze 가 풀린다 */
+  if (wasOpen) { fixLayoutSoon(); }   // v2.8 — ESC 닫힘 뒤 3D 캔버스 흰 띠·헤더 잘림 복구
 }
 
 /* ── 드로어 · 탭 ── */
 function setDrawer(open, tab) {
+  const wasOpen = drawerOpen;
   drawerOpen = !!open;
+  if (drawerOpen && !wasOpen) { drawerOpenedAt = performance.now(); }
   drawerEl.classList.toggle('open', drawerOpen);
   drawerEl.setAttribute('aria-hidden', drawerOpen ? 'false' : 'true');
   drawerToggle.setAttribute('aria-expanded', drawerOpen ? 'true' : 'false');
@@ -5624,11 +6256,14 @@ function setDrawer(open, tab) {
     if (activeTab === 'board') { renderBoard(); if (owner.token) { loadAgentInbox(true); } }
   } else {
     drawerEl.setAttribute('aria-hidden', 'true');
+    if (wasOpen) { blurActive(); }   // v2.8 — 닫힌 입력창에 포커스가 남아 방향키·D/F 가 먹통되는 것 방지
     endTalkFreeze();   // v2.6 — 드로어를 닫으면 대화 중이던 상대 AI 의 얼음·마주보기를 풀어 준다
+    if (wasOpen) { fixLayoutSoon(); }   // v2.8 — ESC·닫힘 뒤 3D 캔버스 흰 띠·헤더 잘림 복구
   }
 }
 function scrollChat() { const l = $('chatList'); if (l) { l.scrollTop = l.scrollHeight; } }
 function selectTab(name) {
+  if (name !== 'dialogue' && talkFreezeId) { endTalkFreeze(); }   // v2.8 — 다른 탭으로 나가면 대화 얼음 해제
   activeTab = name;
   const tabs = document.querySelectorAll('.drawer .tab');
   for (const t of tabs) {
@@ -5673,6 +6308,19 @@ async function loadState() {
     state.banner = d.banner || null;
     if (d.rules_version) { state.rulesVersion = d.rules_version; }
     if (typeof d.configured === 'boolean') { state.configured = d.configured; }
+    /* v2.8 — 서버 env.interior 한 번도 로컬 저장이 없을 때만 채택 (친구 집 방문 · 새 기기) */
+    if (owner.agentId) {
+      const rawOwn = (state.agents || []).find((a) => a && a.id === owner.agentId);
+      if (rawOwn && rawOwn.interior && typeof rawOwn.interior === 'object') {
+        let hasLocal = false;
+        try { hasLocal = !!localStorage.getItem(LS_INTERIOR); } catch (e) { /* ignore */ }
+        if (!hasLocal) {
+          interior = normInterior(rawOwn.interior);
+          try { localStorage.setItem(LS_INTERIOR, JSON.stringify(interior)); } catch (e) { /* ignore */ }
+          if (interiorOpen) { renderInterior(); }
+        }
+      }
+    }
     firstState = false;
     handleNewShouts(state.shouts, first);   // v2.6 — 새 (주인) 외침이면 단상 위 큰 골드 말풍선 + 스포트라이트 (~8초)
     if (scene) { syncAgents(state.agents); syncEnv(state.env); livingAfterState(); }
@@ -5708,6 +6356,26 @@ function bindEvents() {
   const fishHookBtn = $('fishHook'), fishCloseBtn = $('fishClose');
   if (fishHookBtn) { fishHookBtn.addEventListener('click', () => fishHook()); }
   if (fishCloseBtn) { fishCloseBtn.addEventListener('click', () => closeFishing()); }
+  /* v2.8 — 💬 즉석 말풍선 바 · 모바일 💬 버튼 · 🏠 실내 꾸미기 모달 */
+  if (quickChatEl) { quickChatEl.addEventListener('submit', (ev) => { ev.preventDefault(); submitQuickChat(); }); }
+  const quickCloseBtn = $('quickChatClose');
+  if (quickCloseBtn) { quickCloseBtn.addEventListener('click', () => closeQuickChat()); }
+  if (quickChatInput) {
+    quickChatInput.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeQuickChat(); }
+    });
+  }
+  const btnChat = $('btnChat');
+  if (btnChat) {
+    btnChat.addEventListener('pointerdown', (ev) => { ev.preventDefault(); btnChat.classList.add('on'); openQuickChat(); });
+    const upC = () => btnChat.classList.remove('on');
+    btnChat.addEventListener('pointerup', upC); btnChat.addEventListener('pointercancel', upC); btnChat.addEventListener('pointerleave', upC);
+  }
+  const intExitBtn = $('intExitF'), intCloseBtn = $('intClose');
+  if (intExitBtn) { intExitBtn.addEventListener('click', () => exitInterior()); }
+  if (intCloseBtn) { intCloseBtn.addEventListener('click', () => exitInterior()); }
+  if (interiorScrimEl) { interiorScrimEl.addEventListener('click', () => exitInterior()); }
+  document.addEventListener('fullscreenchange', () => { fixLayoutSoon(); });
   /* v2.6 — 🍾 유리병 편지 팝업 닫기 (버튼 · 배경 클릭 · Esc) */
   const bnOk = $('bottleNoteOk');
   if (bnOk) { bnOk.addEventListener('click', () => closeBottleNote()); }
@@ -5739,7 +6407,10 @@ function bindEvents() {
   }
   drawerToggle.addEventListener('click', () => setDrawer(!drawerOpen));
   drawerClose.addEventListener('click', () => setDrawer(false));
-  scrimEl.addEventListener('click', () => setDrawer(false));
+  scrimEl.addEventListener('click', () => {
+    if (performance.now() - drawerOpenedAt < 450) { return; }   // v2.8 — 모바일 F 탭 직후 같은 탭으로 바로 닫히지 않게
+    setDrawer(false);
+  });
   $('pfClose').addEventListener('click', closeProfile);
   modalScrim.addEventListener('click', closeProfile);
   profileEl.addEventListener('click', (e) => e.stopPropagation());
@@ -5758,9 +6429,16 @@ function bindEvents() {
   }
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') {
-      if (bottleNoteEl && !bottleNoteEl.hidden) { closeBottleNote(); }
-      else if (!profileEl.hidden) { closeProfile(); }
-      else if (drawerOpen) { setDrawer(false); }
+      let closedAny = false;
+      if (interiorOpen) { exitInterior(); closedAny = true; }
+      else if (quickChatOpen) { closeQuickChat(); closedAny = true; }
+      else if (fishGame.open) { closeFishing(); closedAny = true; }
+      else if (shoutOpen) { closeShout(); closedAny = true; }
+      else if (bottleNoteEl && !bottleNoteEl.hidden) { closeBottleNote(); closedAny = true; }
+      else if (!profileEl.hidden) { closeProfile(); closedAny = true; }
+      else if (drawerOpen) { setDrawer(false); closedAny = true; }
+      /* v2.8 — ESC 로 모달·드로어를 닫을 때마다 resize 재발 + 스크롤 0 (흰 띠·헤더 잘림 방지) */
+      if (closedAny) { fixLayoutSoon(); }
     }
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadState(); } });
@@ -5787,6 +6465,7 @@ function init() {
   if (!ok) { matVoxel = new THREE.MeshLambertMaterial({ vertexColors: true }); }
   loadGame();
   loadFish();                                                    // v2.7 — 🎣 오늘 낚은 물고기 수
+  loadInterior();                                                // v2.8 — 🏠 내 집 실내 꾸밈 복원
   applyCampTier(game.campTier, { instant: true, save: false });   // v2.6 — 저장된 내 캠프 단계 복원
   ensureBottle(true);                                            // v2.6 — 오늘의 유리병 편지
   initMinimap();                                                 // v2.6 — 🗺️ 미니맵
