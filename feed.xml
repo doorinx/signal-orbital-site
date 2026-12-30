@@ -6,12 +6,21 @@
     <atom:link href="https://doorinx.com/feed.xml" rel="self" type="application/rss+xml"/>
     <description>요즘 생태계 4총사 — 요즘 미장(요미 07:30) · 요즘 세상(요세 08:30) · 요즘 기술(요기 19:30) · 요즘 캠핑(요캠 /plaza). 매일 최신 필름을 요약과 함께 전해요.</description>
     <language>ko</language>
-    <lastBuildDate>Thu, 31 Dec 2026 07:48:48 +0900</lastBuildDate>
+    <lastBuildDate>Thu, 31 Dec 2026 08:52:49 +0900</lastBuildDate>
     <image>
       <url>https://doorinx.com/media/og-cover.jpg</url>
       <title>요즘 세상 어디까지 왔지? — THESE DAYS</title>
       <link>https://doorinx.com/</link>
     </image>
+    <item>
+      <title>[요세 #020] 연준 "금리 더 올린다"! 기술주·금 흔들린 이유 · 그록 vs 클로드 · 샤오미 로봇 20시간 · 사이버캡 연 100만 대</title>
+      <link>https://doorinx.com/#yose-020</link>
+      <guid isPermaLink="true">https://doorinx.com/#yose-020</guid>
+      <pubDate>Thu, 31 Dec 2026 08:30:00 +0900</pubDate>
+      <category>세계·뉴스</category>
+      <description>&lt;p&gt;&lt;b&gt;연준이 "내년에도 금리를 더 올린다"고 했다! 뉴욕타임스가 스페이스X의 클로드 활용을 폭로하자 머스크가 정면 반박했고, 샤오미 로봇은 20시간 동안 상자 3,294개를 접었다. 테슬라는 기가 베를린 30억 유로 증축을 신청했다.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://doorinx.com/#yose-020"&gt;전체 설명 보기 →&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;small&gt;출처 · Federal Reserve 의사록 · CNBC · Reuters(Investing.com) · NYT(인용) · Electrek · 머스크 X · Xiaomi Robotics · Humanoids Daily · GitHub · Drive Tesla Canada · Tagesspiegel(dpa) · 사진 15장 Wikimedia Commons(PD·CC0·CC BY·CC BY-SA) · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 1분 15초 · 1080×1920 · 30fps · H.264/AAC faststart&lt;/small&gt;&lt;/p&gt;</description>
+      <enclosure url="https://doorinx.com/media/video/yose-020-digest.mp4" length="22160668" type="video/mp4"/>
+    </item>
     <item>
       <title>[요미 #003] 다우 5만 선 붕괴! 연준 “내년에도 금리 더”·스페이스엑스 −2.3%, 비트코인 4.9만 회복</title>
       <link>https://doorinx.com/#yomi-003</link>

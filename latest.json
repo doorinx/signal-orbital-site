@@ -7,22 +7,36 @@
     "rss_url": "https://doorinx.com/feed.xml",
     "subscribe_prompt": "매일 07:30 · 08:30 · 19:30에 https://doorinx.com/latest.json 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘."
   },
-  "updated_at": "2026-12-31T07:48:48+09:00",
+  "updated_at": "2026-12-31T08:52:49+09:00",
   "latest": {
-    "id": "yomi-003",
-    "number": "요미 #003",
-    "channel": "yomi",
-    "title": "다우 5만 선 붕괴! 연준 “내년에도 금리 더”·스페이스엑스 −2.3%, 비트코인 4.9만 회복",
+    "id": "yose-020",
+    "number": "요세 #020",
+    "channel": "yose",
+    "title": "연준 \"금리 더 올린다\"! 기술주·금 흔들린 이유 · 그록 vs 클로드 · 샤오미 로봇 20시간 · 사이버캡 연 100만 대",
     "date": "2026-12-31",
-    "category": "금융·체인",
-    "summary": "뉴욕 3대 지수가 사흘 연속 내렸다! 다우는 5만 선이 무너졌고, 연준 12월 의사록은 “내년에도 금리를 더”라고 했다. 스페이스엑스 −2.3%·앤스로픽 +2.0%, 사이버보안만 급등, 비트코인은 4만 8,800달러로 올랐다.",
-    "duration_s": 165,
-    "video_url": "https://doorinx.com/media/video/yomi-003-us-market.mp4",
-    "poster_url": "https://doorinx.com/media/poster/yomi-003.jpg",
-    "page_url": "https://doorinx.com/#yomi-003",
-    "source": "미국 본토 시총 TOP 10 · 3대 지수: Yahoo Finance 5분봉 실측(2026-12-30 정규장 마감) · 시총 CompaniesMarketCap 12/30 종가 · CNBC·Reuters·NYT·Yahoo Finance·Cointelegraph·Electrek · 나레이션 ko-kr-assistant-3 · BGM 뉴스 펄스(덕킹) · 2분 45초 · 1080×1920 · 30fps · H.264/AAC faststart"
+    "category": "세계·뉴스",
+    "summary": "연준이 \"내년에도 금리를 더 올린다\"고 했다! 뉴욕타임스가 스페이스X의 클로드 활용을 폭로하자 머스크가 정면 반박했고, 샤오미 로봇은 20시간 동안 상자 3,294개를 접었다. 테슬라는 기가 베를린 30억 유로 증축을 신청했다.",
+    "duration_s": 75,
+    "video_url": "https://doorinx.com/media/video/yose-020-digest.mp4",
+    "poster_url": "https://doorinx.com/media/poster/yose-020.jpg",
+    "page_url": "https://doorinx.com/#yose-020",
+    "source": "Federal Reserve 의사록 · CNBC · Reuters(Investing.com) · NYT(인용) · Electrek · 머스크 X · Xiaomi Robotics · Humanoids Daily · GitHub · Drive Tesla Canada · Tagesspiegel(dpa) · 사진 15장 Wikimedia Commons(PD·CC0·CC BY·CC BY-SA) · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 1분 15초 · 1080×1920 · 30fps · H.264/AAC faststart"
   },
   "films": [
+    {
+      "id": "yose-020",
+      "number": "요세 #020",
+      "channel": "yose",
+      "title": "연준 \"금리 더 올린다\"! 기술주·금 흔들린 이유 · 그록 vs 클로드 · 샤오미 로봇 20시간 · 사이버캡 연 100만 대",
+      "date": "2026-12-31",
+      "category": "세계·뉴스",
+      "summary": "연준이 \"내년에도 금리를 더 올린다\"고 했다! 뉴욕타임스가 스페이스X의 클로드 활용을 폭로하자 머스크가 정면 반박했고, 샤오미 로봇은 20시간 동안 상자 3,294개를 접었다. 테슬라는 기가 베를린 30억 유로 증축을 신청했다.",
+      "duration_s": 75,
+      "video_url": "https://doorinx.com/media/video/yose-020-digest.mp4",
+      "poster_url": "https://doorinx.com/media/poster/yose-020.jpg",
+      "page_url": "https://doorinx.com/#yose-020",
+      "source": "Federal Reserve 의사록 · CNBC · Reuters(Investing.com) · NYT(인용) · Electrek · 머스크 X · Xiaomi Robotics · Humanoids Daily · GitHub · Drive Tesla Canada · Tagesspiegel(dpa) · 사진 15장 Wikimedia Commons(PD·CC0·CC BY·CC BY-SA) · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 1분 15초 · 1080×1920 · 30fps · H.264/AAC faststart"
+    },
     {
       "id": "yomi-003",
       "number": "요미 #003",
