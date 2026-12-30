@@ -1477,3 +1477,60 @@ html.is-touch .minimap{top:66px; bottom:auto; right:14px}
 body.mission-burst .toast{animation:mcToastPop .5s ease}
 @keyframes mcToastPop{0%{transform:scale(.9); filter:brightness(1.5)}60%{transform:scale(1.04)}100%{transform:none; filter:none}}
 @media (prefers-reduced-motion: reduce){ .mp-more,.mc-fill{transition:none} body.mission-burst .toast{animation:none} }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   📲 PWA — 앱으로 설치 버튼 · iOS 홈 화면 추가 한 번 안내 · standalone 안전영역
+   ══════════════════════════════════════════════════════════════════════════ */
+/* 헤더 오른쪽의 작은 pill (beforeinstallprompt 가 올 때만 보임) */
+.plaza-hdr .pwa-install{
+  display:inline-flex; align-items:center; justify-content:center; gap:4px;
+  height:36px; padding:0 13px; border:1px solid #1F283D; border-radius:5px; cursor:pointer;
+  background:#1F283D; color:#FFE3B0; font-family:inherit; font-size:12.5px; font-weight:800;
+  letter-spacing:-.01em; line-height:1; white-space:nowrap;
+  transition:filter .12s ease, transform .08s ease;
+}
+.plaza-hdr .pwa-install:hover{filter:brightness(1.14)}
+.plaza-hdr .pwa-install:active{transform:scale(.97)}
+.plaza-hdr .pwa-install:focus-visible{outline:2px solid #111; outline-offset:2px}
+.plaza-hdr .pwa-install:disabled{opacity:.6}
+.plaza-hdr .pwa-install[hidden]{display:none}
+
+/* iOS Safari — 공유 → 홈 화면에 추가 한 번만 */
+.pwa-ios{
+  position:fixed; left:50%; transform:translateX(-50%);
+  top:calc(env(safe-area-inset-top) + 10px); z-index:95;
+  display:flex; align-items:center; gap:8px;
+  max-width:calc(100vw - 20px); padding:8px 8px 8px 13px;
+  background:#1F283D; color:#FFF3DC; border:1px solid rgba(255,208,138,.55);
+  border-radius:999px; box-shadow:0 8px 24px rgba(10,16,32,.35);
+  font-size:12.5px; font-weight:700; letter-spacing:-.01em; white-space:nowrap;
+}
+.pwa-ios[hidden]{display:none}
+.pwa-ios .pwi-ic{font-size:15px; line-height:1; flex:none}
+.pwa-ios .pwi-tx{min-width:0; overflow:hidden; text-overflow:ellipsis}
+.pwa-ios .pwi-tx b{color:#FFC65C; font-weight:800}
+.pwa-ios .pwi-x{
+  flex:none; width:26px; height:26px; border-radius:50%; border:0; cursor:pointer;
+  background:transparent; color:rgba(255,243,220,.72); font-size:12px; line-height:1;
+}
+@media (max-width:699.98px){
+  .plaza-hdr .pwa-install{height:30px; padding:0 9px; font-size:11.5px; border-radius:4px}
+}
+@media (max-width:359.98px){
+  .plaza-hdr .pwa-install{padding:0 7px; font-size:10.5px}
+}
+
+/* standalone(홈 화면에서 앱처럼 열림) — 상단 상태바·노치 영역을 진남색 띠로, 하단 홈 인디케이터만큼 조작부를 올림 */
+@media (display-mode: standalone){
+  .plaza-hdr{padding-top:env(safe-area-inset-top)}
+  .plaza-hdr::before{
+    content:""; position:absolute; left:0; right:0; top:0;
+    height:env(safe-area-inset-top); background:#1F283D; pointer-events:none;
+  }
+  .joy{bottom:calc(18px + env(safe-area-inset-bottom))}
+  .act-btns{bottom:calc(22px + env(safe-area-inset-bottom))}
+}
+@media (display-mode: standalone) and (max-width:699.98px){
+  .joy{bottom:calc(14px + env(safe-area-inset-bottom))}
+  .act-btns{bottom:calc(16px + env(safe-area-inset-bottom))}
+}

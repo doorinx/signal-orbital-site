@@ -277,12 +277,17 @@ const dialogueLocal = {};
 let drawerOpenedAt = 0;   // v2.8 — 모바일 F 탭 직후 같은 탭이 scrim 을 눌러 바로 닫히는 것 방지
 
 /* ══════════════ 테마 (화이트 매거진 ↔ 딥 블랙 — / 와 같은 signal_theme) ══════════════ */
+function isAppStandalone() {
+  try {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  } catch (e) { return false; }
+}
 function themeNow() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
 function paintTheme() {
   const btn = $('themeToggle');
   if (btn) { btn.setAttribute('aria-pressed', themeNow() === 'light' ? 'true' : 'false'); }
   const mc = $('metaThemeColor');
-  if (mc) { mc.setAttribute('content', themeNow() === 'light' ? '#FFFFFF' : '#0A0A0A'); }
+  if (mc) { mc.setAttribute('content', isAppStandalone() ? '#1F283D' : (themeNow() === 'light' ? '#FFFFFF' : '#0A0A0A')); }
 }
 function applyTheme(t, save) {
   t = t === 'dark' ? 'dark' : 'light';
@@ -7357,6 +7362,67 @@ function bindEvents() {
   });
 }
 
+/* ══════════════ 📲 PWA — 서비스워커 · 앱으로 설치 버튼 · iOS 한 번 안내 ══════════════ */
+function initPwa() {
+  /* 1) 서비스워커 — 오프라인 셸 + 앱 설치 조건 (실패해도 게임은 그대로) */
+  if ('serviceWorker' in navigator) {
+    try {
+      navigator.serviceWorker.register('/plaza/sw.js', { scope: '/plaza' }).catch(() => {});
+    } catch (e) { /* ignore */ }
+  }
+
+  /* 2) [📲 앱으로 설치] — beforeinstallprompt 가 올 때만 조용히 표시 */
+  const btn = $('pwaInstall');
+  let deferred = null;
+  if (btn) {
+    if (isAppStandalone()) { btn.hidden = true; }
+    window.addEventListener('beforeinstallprompt', (ev) => {
+      ev.preventDefault();
+      deferred = ev;
+      if (!isAppStandalone()) { btn.hidden = false; }
+    });
+    window.addEventListener('appinstalled', () => {
+      deferred = null;
+      btn.hidden = true;
+    });
+    btn.addEventListener('click', () => {
+      if (!deferred) { return; }
+      const ev = deferred;
+      deferred = null;
+      btn.disabled = true;
+      try {
+        ev.prompt();
+        Promise.resolve(ev.userChoice).then((choice) => {
+          btn.disabled = false;
+          btn.hidden = true;
+          if (choice && choice.outcome === 'accepted') { showToast('요캠을 홈 화면에 추가했어요 📲', 3200); }
+        }).catch(() => { btn.disabled = false; btn.hidden = true; });
+      } catch (e) { btn.disabled = false; btn.hidden = true; }
+    });
+  }
+
+  /* 3) iOS Safari — 설치 이벤트가 없으니 공유 → 홈 화면에 추가를 한 번만 안내 */
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isSafari = isIOS && !/CriOS|FxiOS|EdgiOS|OPiOS|KAKAOTALK|Instagram|Threads|FBAN|FBAV|NAVER|DaumApps|Line/i.test(ua);
+  const hint = $('pwaIosHint');
+  if (hint && isIOS && isSafari && !isAppStandalone()) {
+    const KEY = 'plaza_pwa_ios_hint_v1';
+    let seen = false;
+    try { seen = localStorage.getItem(KEY) === '1'; } catch (e) { /* ignore */ }
+    if (!seen) {
+      hint.hidden = false;
+      const x = $('pwaIosHintClose');
+      if (x) {
+        x.addEventListener('click', () => {
+          hint.hidden = true;
+          try { localStorage.setItem(KEY, '1'); } catch (e) { /* ignore */ }
+        });
+      }
+    }
+  }
+}
+
 function init() {
   matVoxel = new THREE.MeshLambertMaterial({ vertexColors: true });
   matGlow = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -7373,6 +7439,7 @@ function init() {
   initTouchControls();
   paintTheme();
   bindEvents();
+  initPwa();
   renderTicker(); renderChat(); renderDm(); renderBoard(); renderMyAi();
   loadState().then(() => { if (owner.token) { return loadAgentInbox(true); } return null; }).then(() => { if (owner.agentId) { return loadOwnerBox(true); } return null; }).then(() => {
     if (firstState === false) { renderMyAi(); renderBoard(); }
