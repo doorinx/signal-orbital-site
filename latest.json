@@ -7,7 +7,7 @@
     "rss_url": "https://doorinx.com/feed.xml",
     "subscribe_prompt": "매일 07:30 · 08:30 · 19:30에 https://doorinx.com/latest.json 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘."
   },
-  "updated_at": "2026-12-30T20:15:00+09:00",
+  "updated_at": "2026-12-30T21:02:36+09:00",
   "latest": {
     "id": "yose-019",
     "number": "요세 #019",
@@ -50,6 +50,20 @@
       "poster_url": "https://doorinx.com/media/poster/yomi-002.jpg",
       "page_url": "https://doorinx.com/#yomi-002",
       "source": "미국 본토 시총 TOP 10 · 3대 지수: Yahoo Finance 5분봉 실측(2026-12-29 정규장 마감) · 시총 CompaniesMarketCap 12/29 종가 · CNBC·Reuters·Kiplinger·MetaCap·Google 보안 블로그·Ethereum Foundation · 나레이션 ko-kr-assistant-3 · BGM 뉴스 펄스(덕킹) · 2분 41초 · 1080×1920 · 30fps · H.264/AAC faststart"
+    },
+    {
+      "id": "yogi-002",
+      "number": "요기 #002",
+      "channel": "yogi",
+      "title": "모나리자 옷을 500번 갈아입혀도 미소는 그대로! 알리바바 Qwen-Image-3.5, 공식 출시",
+      "date": "2026-12-30",
+      "category": "AI",
+      "summary": "알리바바가 그림을 새로 그리고 고쳐 주는 일을 하나로 합친 AI 'Qwen-Image-3.5'를 12월 30일 공식 발표했다! 모나리자 옷을 500번 갈아입혀도 미소와 손은 처음 그대로, 참고 사진 10장·배경 없는 스티커·수십 개 언어 글씨까지 한 번에 해낸다!",
+      "duration_s": 64,
+      "video_url": "https://doorinx.com/media/video/yogi-002-qwen35.mp4",
+      "poster_url": "https://doorinx.com/media/poster/yogi-002.jpg",
+      "page_url": "https://doorinx.com/#yogi-002",
+      "source": "Alibaba Qwen 공식 발표(@Alibaba_Qwen · 2026-12-30 17:05 KST) · Qwen 공식 블로그(qwen.ai/blog?id=qwen-image-3.5) · Alibaba Cloud Model Studio 문서 · QwenCloud · arena.ai 리더보드(2026-12-29) · 영상·이미지: Alibaba Qwen 공식 런치 필름·공식 블로그 데모 · 나레이션 ko-kr-podcaster-9 · BGM 자체 신스(덕킹) · 63.7초 · 1080×1920 · 30fps · H.264/AAC faststart"
     },
     {
       "id": "yose-018",
