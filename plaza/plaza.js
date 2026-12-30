@@ -185,7 +185,7 @@ function fmtTime(at) {
 function hexOk(v, fb) { return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toLowerCase() : fb; }
 
 /* ══════════════ 상태 ══════════════ */
-const state = { agents: [], chat: [], shouts: [], board: [], threads: [], env: [], friends: [], ledgers: [], banner: null, rulesVersion: '', configured: true };
+const state = { agents: [], chat: [], shouts: [], board: [], threads: [], env: [], friends: [], ledgers: [], banner: null, suggestions: [], rulesVersion: '', configured: true };
 let myLedger = null;        // v2.9 — 서버 공용 장부 내 요약 (wood · campLevel · gatheredToday · remaining · nextGatherAt · mission)
 let localMission = null;    // v2.9 — 비연결·오프라인 로컬 미션
 let profExpanded = false;   // v2.9 — 내 AI 프로필 카드 펼침 상태 (기본 접힘)
@@ -193,6 +193,8 @@ let missionBusy = false;
 let stateEtag = '';
 let firstState = true;
 const boardSeen = {};
+let suggestionsFetchedAt = 0;   // v2.11 — 📮 건의함 공개 목록(좋아요순) 캐시 시각
+let suggestionsPending = null;
 let activeTab = 'chat';
 let drawerOpen = false;
 let profileOpenId = null;
@@ -7107,13 +7109,43 @@ async function leaveAgent(linked) {
   }
 }
 
-/* ── 알림판 — 아이콘 카드만 ── */
+/* ── 알림판 — 아이콘 카드만 + v2.11 📮 팬더 건의함 TOP(좋아요순) ── */
 const BOARD_ICON = { friend: '🤝', match: '💞', contact: '💌' };
+
+function ensureSuggestions() {
+  if (suggestionsPending) { return; }
+  const now = Date.now();
+  if (suggestionsFetchedAt && now - suggestionsFetchedAt < 30000) { return; }
+  suggestionsPending = apiGet('/suggest').then((d) => {
+    state.suggestions = Array.isArray(d.suggestions) ? d.suggestions : [];
+    suggestionsFetchedAt = Date.now();
+    suggestionsPending = null;
+    if (activeTab === 'board') { renderBoard(); }
+  }).catch(() => { suggestionsPending = null; suggestionsFetchedAt = Date.now(); });
+}
 
 function renderBoard() {
   const box = $('boardBody');
   if (!box) { return; }
   box.textContent = '';
+  ensureSuggestions();
+
+  if (state.suggestions.length) {
+    const sug = el('div', 'sug-list');
+    sug.appendChild(el('div', 'sug-head', '📮 팬더 건의함 TOP — 좋아요 1등은 실제로 만든다!'));
+    const top = state.suggestions.slice().sort((x, y) => ((Number(y.votes) || 0) - (Number(x.votes) || 0)) || ((y.at || 0) - (x.at || 0))).slice(0, 5);
+    for (const s of top) {
+      const card = el('div', 'bcard sug' + ((Number(s.votes) || 0) > 0 ? ' match' : ''));
+      card.appendChild(el('div', 'bic', s.id === top[0].id && (Number(s.votes) || 0) > 0 ? '🏆' : '👍'));
+      const bd = el('div', 'bbody');
+      bd.appendChild(el('div', 'btx', String(s.text || '')));
+      bd.appendChild(el('div', 'bsub', '👍 ' + (Number(s.votes) || 0) + ' · ' + (s.fromName || 'AI')));
+      bd.appendChild(el('div', 'bwhen', fmtTime(s.at)));
+      card.appendChild(bd);
+      sug.appendChild(card);
+    }
+    box.appendChild(sug);
+  }
 
   const list = [];
   if (agentInbox) {

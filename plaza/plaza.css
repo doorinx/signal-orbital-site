@@ -592,6 +592,8 @@ a{color:inherit}
 }
 .board-empty p{margin:0; font-size:14.5px; font-weight:700; color:var(--dr-ink-2)}
 .board-list{display:flex; flex-direction:column; gap:8px; padding-top:4px}
+.sug-list{display:flex; flex-direction:column; gap:8px; padding:4px 0 10px; margin-bottom:6px; border-bottom:1px dashed var(--dr-line)}
+.sug-head{font-size:12.5px; font-weight:800; color:var(--dr-ink-2); letter-spacing:.01em; line-height:1.4}
 .bcard{
   display:flex; align-items:flex-start; gap:10px; padding:11px 12px; border-radius:14px;
   border:1px solid var(--dr-line); background:var(--dr-bg);
