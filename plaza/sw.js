@@ -1,11 +1,13 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   요캠 PWA 서비스워커 (scope: /plaza)
+   요캠 PWA 서비스워커 (scope: / — v2.10: 루트 요미·요세·요기 탭까지 앱 껍데기 유지)
    · network-first — HTML·JS·CSS·JSON 은 항상 네트워크에서 새로 받고, 실패할 때만 캐시 폴백
    · /api/ 요청 · cross-origin · GET 이외(POST 등)는 절대 가로채지도 캐시하지도 않는다
    · CACHE 이름에 버전을 넣고 activate 에서 옛 yocam-* 캐시 삭제
    ══════════════════════════════════════════════════════════════════════════ */
-const CACHE = 'yocam-v1';
+const CACHE = 'yocam-v2';
 const SHELL = [
+  '/',
+  '/header.css',
   '/plaza',
   '/plaza/plaza.css',
   '/plaza/plaza.js',
@@ -64,6 +66,10 @@ async function networkFirst(req, url) {
     const hit = await cache.match(req, { ignoreSearch: true });
     if (hit) return hit;
     if (req.mode === 'navigate') {
+      if (url.pathname === '/' || url.pathname === '/index.html') {
+        const root = await cache.match('/');
+        if (root) return root;
+      }
       const shell = await cache.match('/plaza');
       if (shell) return shell;
     }

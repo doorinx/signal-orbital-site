@@ -89,6 +89,8 @@ button{font-family:inherit}
 a{color:inherit}
 [hidden]{display:none !important}
 ::selection{background:var(--ink);color:var(--bg)}
+/* v2.10 — 탭·버튼을 클릭한 뒤 남던 검은 네모 포커스 테두리 제거 — :focus 는 지우고, 키보드 :focus-visible 만 은은하게 */
+:focus{outline:none}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
 /* ══════════════ 상단 고정 한 줄 타이틀 바 (60px · 헤어라인) ══════════════ */
@@ -127,7 +129,8 @@ a{color:inherit}
 .tab::after{display:none}
 .tab:hover{color:var(--ink)}
 .tab.on{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--ink)}
-.tab:focus-visible{outline:2px solid var(--ink);outline-offset:-6px}
+.tab:focus{outline:none}
+.tab:focus-visible{outline:1px solid var(--ink-3);outline-offset:-6px;border-radius:2px}
 .tcount{
   display:inline;min-width:0;height:auto;padding:0;border-radius:0;background:transparent;
   color:var(--ink-3);font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:0;line-height:1;
@@ -255,10 +258,10 @@ a{color:inherit}
   html{height:100%}
   body{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
   .topbar{position:relative;flex:none}
-  /* 왼쪽 작업 칸 66% · 오른쪽 목록 34% */
+  /* 왼쪽 작업 칸 72% · 오른쪽 목록 28% — v2.10: 목록 패널을 슬림하게 줄여 본문·영상에 숨통을 트인다 */
   .split{
     flex:1;min-height:0;display:grid;
-    grid-template-columns:minmax(0,66fr) minmax(0,34fr);
+    grid-template-columns:minmax(0,72fr) minmax(0,28fr);
   }
   .feed{display:none}
   body > .foot{display:none}
@@ -425,6 +428,25 @@ a{color:inherit}
 }
 .core-k{display:block;font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.2em;color:var(--ink-3);margin-bottom:6px}
 .core{margin:0;font-family:var(--sans);font-weight:500;font-size:19px;line-height:1.52;letter-spacing:-.02em;color:var(--lede);word-break:keep-all}
+/* v2.10 — 한 줄 핵심 번호 리스트 (3~4줄 · 각 줄 15~25자) */
+.core-list{margin:0;padding:0;list-style:none;counter-reset:corept;display:flex;flex-direction:column;gap:6px}
+.core-list li{
+  counter-increment:corept;position:relative;padding-left:28px;
+  font-family:var(--sans);font-weight:600;font-size:18px;line-height:1.42;letter-spacing:-.02em;color:var(--lede);word-break:keep-all;
+}
+.core-list li::before{
+  content:counter(corept);position:absolute;left:0;top:.16em;width:20px;height:20px;
+  display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ink);border-radius:2px;
+  font-family:var(--mono);font-size:10.5px;font-weight:700;line-height:1;color:var(--ink);
+}
+/* v2.10 — 본문: 굵은 소제목 + 짧은 불릿 2~3개 */
+.wsec{margin:0 0 15px}
+.wsec:last-child{margin-bottom:0}
+.wh{margin:0 0 6px;font-family:var(--sans);font-weight:800;font-size:15px;line-height:1.42;letter-spacing:-.022em;color:var(--ink);word-break:keep-all}
+.wbul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.wbul li{position:relative;padding-left:15px;font-size:14.5px;line-height:1.62;letter-spacing:-.005em;color:var(--txt);word-break:keep-all}
+.wbul li::before{content:"";position:absolute;left:1px;top:.72em;width:5px;height:5px;border-radius:0;background:var(--ink-3)}
+.wbul li b{font-weight:700;color:var(--ink)}
 .sec{
   display:inline-flex;align-items:center;gap:7px;width:fit-content;
   font-family:var(--mono);font-weight:600;font-size:10px;letter-spacing:.2em;color:var(--ink);
@@ -527,7 +549,8 @@ a{color:inherit}
 .chip.on{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--ink)}
 .chip.on .n{opacity:.8;color:var(--ink)}
 .chip:active{opacity:.7}
-.chip:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.chip:focus{outline:none}
+.chip:focus-visible{outline:1px solid var(--ink-3);outline-offset:-2px}
 
 .lp-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;padding:18px 18px 6px}
 .lp-head .k{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.2em;color:var(--ink-3);flex:none}
@@ -624,35 +647,42 @@ a{color:inherit}
 .sub-card .sc-links a:hover{color:var(--ink);border-color:var(--ink)}
 
 
-/* ══════════════ 오른쪽 목록 폭에 맞춘 크기 조정 — PC 34% · 폴드 42% ══════════════ */
+/* ══════════════ 오른쪽 목록 폭에 맞춘 크기 조정 — PC 28% · 폴드 42% (v2.10: 목록 패널 슬림화) ══════════════ */
 @media (min-width:700px){
-  .lp{--lc-thumb:112px}
-  .chips-bar{padding:12px 18px 0;gap:16px}
-  .chip{height:32px;padding:0 0 10px;font-size:12px}
+  .lp{--lc-thumb:104px}
+  .chips-bar{padding:12px 14px 0;gap:14px}
+  .chip{height:32px;padding:0 0 10px;font-size:11.5px}
   .chip .n{font-size:9.5px}
-  .lp-head{padding:18px 18px 4px}
-  .lp-head h2{font-size:15px}
-  .lc-list{padding:0 14px 0 18px}
-  .lc{grid-template-columns:var(--lc-thumb) minmax(0,1fr);gap:12px;padding:12px 10px 12px 0}
-  .lc.is-open{padding-left:12px}
+  .lp-head{padding:16px 14px 4px}
+  .lp-head h2{font-size:14px}
+  .lc-list{padding:0 10px 0 14px}
+  .lc{grid-template-columns:var(--lc-thumb) minmax(0,1fr);gap:10px;padding:11px 8px 11px 0}
+  .lc.is-open{padding-left:10px;padding-right:8px}
   .lc-thumb{border-radius:2px}
-  .lc h3{font-size:15px;line-height:1.36}
-  .lc-one{font-size:11.5px;line-height:1.48}
+  .lc h3{font-size:14.5px;line-height:1.36}
+  .lc-one{font-size:11px;line-height:1.48}
   .lc-top{gap:5px}
-  .lc-badge{font-size:10px}
-  .lc-date{font-size:10px}
-  .lc-cat{font-size:10.5px}
-  .lp-foot{padding:18px 18px 0;font-size:11px}
-  .sub-card{margin:18px 14px 0;padding:15px 16px}
-  .lp .foot{margin:26px 14px 0}
+  .lc-badge{font-size:9.5px}
+  .lc-date{font-size:9.5px}
+  .lc-cat{font-size:10px}
+  .lp-foot{padding:16px 14px 0;font-size:11px}
+  .sub-card{margin:16px 12px 0;padding:14px 14px}
+  .lp .foot{margin:24px 12px 0}
 }
-@media (min-width:1200px){
-  .lp{--lc-thumb:120px}
+@media (min-width:1280px){
+  .lp{--lc-thumb:112px}
+  .lc h3{font-size:15px}
+  .lc-one{font-size:11.5px}
 }
 @media (min-width:1480px){
-  .lp{--lc-thumb:136px}
-  .lc h3{font-size:16px}
+  .lp{--lc-thumb:124px}
+  .lc h3{font-size:15.5px}
   .lc-one{font-size:12px}
+}
+@media (max-width:699.98px){
+  .core-list li{font-size:17px}
+  .wh{font-size:15.5px}
+  .wbul li{font-size:15px}
 }
 @media (min-width:1100px) and (max-width:1159.98px){
   .lp{--lc-thumb:98px}

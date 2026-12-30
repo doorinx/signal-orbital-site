@@ -82,10 +82,31 @@
   function whyList(arr) { return '<ul class="why-list">' + (arr || []).map(function (w) { return '<li>' + w + '</li>'; }).join('') + '</ul>'; }
   function watchList(arr) { return '<ul class="watch-list">' + (arr || []).map(function (w) { return '<li>' + w + '</li>'; }).join('') + '</ul>'; }
 
+  /* v2.10 — 한 줄 핵심: points(짧은 번호 리스트 3~4줄)가 있으면 번호 리스트로, 없으면 기존 한 줄 문장 */
+  function coreHTML(c) {
+    var h = '<div class="core-box"><span class="core-k">한 줄 핵심</span>';
+    if (c.points && c.points.length) {
+      h += '<ol class="core-list">' + c.points.map(function (p) { return '<li>' + p + '</li>'; }).join('') + '</ol>';
+    } else {
+      h += '<p class="core">' + c.one + '</p>';
+    }
+    return h + '</div>';
+  }
+  /* v2.10 — 본문: 굵은 소제목 + 짧은 불릿 2~3개 (통문단 금지) */
+  function sectHTML(arr) {
+    var h = '';
+    (arr || []).forEach(function (s) {
+      h += '<div class="wsec"><h4 class="wh">' + s.h + '</h4><ul class="wbul">' +
+        (s.b || []).map(function (b) { return '<li>' + b + '</li>'; }).join('') + '</ul></div>';
+    });
+    return h;
+  }
   function descHTML(c) {
     var h = '<div class="desc">';
-    h += '<div class="core-box"><span class="core-k">한 줄 핵심</span><p class="core">' + c.one + '</p></div>';
-    if (c.what && c.what.length) {
+    h += coreHTML(c);
+    if (c.sections && c.sections.length) {
+      h += '<span class="sec">' + esc(c.whatTitle || '핵심') + '</span>' + sectHTML(c.sections);
+    } else if (c.what && c.what.length) {
       h += '<span class="sec">' + esc(c.whatTitle || '이게 뭐냐면') + '</span>';
       c.what.forEach(function (p) { h += '<p class="txt">' + p + '</p>'; });
     }

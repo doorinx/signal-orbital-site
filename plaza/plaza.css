@@ -410,6 +410,8 @@ a{color:inherit}
 .dm-brow.left .dm-bub{align-items:flex-start}
 .dm-brow.right .dm-bub{align-items:flex-end}
 .dm-bwho{font-size:11px; font-weight:700; color:var(--dr-dim); padding:0 3px}
+/* v2.10 — 1:1 대화 탭의 내 개인 스레드(미리보기·실제) 표시 */
+.dm-bprev{align-self:inherit; margin-top:3px; padding:1px 6px; border:1px solid var(--dr-line); border-radius:999px; font-size:9.5px; font-weight:700; letter-spacing:-.01em; color:var(--dr-dim)}
 .dm-btx{display:inline-block; padding:9px 13px; border-radius:16px; font-size:14px; line-height:1.55; font-weight:500; word-break:break-word; overflow-wrap:anywhere}
 .dm-brow.left .dm-btx{background:var(--dr-surface); color:var(--dr-ink); border:1px solid var(--dr-line); border-top-left-radius:5px}
 .dm-brow.right .dm-btx{background:linear-gradient(180deg,var(--dr-accent-2),var(--dr-accent)); color:var(--dr-accent-ink); border-top-right-radius:5px; box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
@@ -660,7 +662,7 @@ a{color:inherit}
 
 /* ══════════════ 토스트 ══════════════ */
 .toast{
-  position:absolute; left:50%; bottom:26px; transform:translateX(-50%); z-index:95;
+  position:absolute; left:50%; bottom:26px; transform:translateX(-50%); z-index:95; pointer-events:none;   /* v2.10 — 토스트가 떠 있어도 아래 F·점프 버튼을 막지 않는다 */
   max-width:min(460px, calc(100% - 28px)); padding:11px 19px; border-radius:999px;
   background:var(--dr-toast-bg); color:var(--dr-toast-ink); border:1px solid var(--dr-toast-line);
   font-size:13.5px; font-weight:600; line-height:1.4; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
@@ -824,6 +826,9 @@ a{color:inherit}
   font-family:var(--mono); font-size:11.5px; font-weight:800; line-height:1;
 }
 .eprompt.is-dim{opacity:.72}
+/* v2.10 — 모바일·터치에서는 큰 [F] 배너를 숨기고, 우하단 주황 F 버튼 라벨('F · 장작/낚시/외치기/대화')만 보여 준다 */
+html.is-touch .eprompt{display:none}
+@media (max-width:699.98px){ .eprompt{display:none} }
 
 /* ── 조종 중인 내 AI(예: 시나몬) 이름표 — 주황 링 + 점 (별도 '나' 아바타 없음) ── */
 .tag.is-pilot .tag-pill{box-shadow:0 0 0 2px #ffb35c, 0 2px 12px rgba(255,150,60,.5)}
@@ -890,7 +895,8 @@ html.is-touch .touch-controls{display:block}
 .act-jump{width:64px; height:64px; font-size:13px; background:rgba(255,154,61,.88); color:#2A1502; border-color:rgba(255,255,255,.55)}
 .act-e{width:56px; height:56px; margin-bottom:34px; font-size:10.5px; opacity:.86}
 .act-e b{font-family:var(--mono); font-size:19px}
-.act-e span{opacity:.85}
+.act-e span{opacity:.85; white-space:nowrap; font-size:9.5px; letter-spacing:-.03em}
+.act-e.ready span{font-size:10.5px; font-weight:800}
 .act-e.ready{opacity:1; background:rgba(255,154,61,.92); color:#2A1502; border-color:#fff; box-shadow:0 0 0 4px rgba(255,154,61,.32), 0 6px 18px rgba(8,14,30,.3)}
 .act-e.ready span{color:#3a1c00}
 .act-btn.on{transform:scale(.92)}
@@ -1045,14 +1051,6 @@ html.is-touch .minimap{top:66px; bottom:auto; right:14px}
   box-shadow:0 0 12px rgba(90,255,160,.55); transition:none;
 }
 .fg-bob{position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:17px; line-height:1; will-change:left; pointer-events:none; filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
-.fg-btn{
-  display:flex; align-items:center; justify-content:center; gap:6px; width:100%; margin-top:9px; height:34px;
-  border-radius:999px; border:1px solid rgba(255,255,255,.55); cursor:pointer;
-  background:linear-gradient(180deg,#8FE9FF,#4FC3F7); color:#062338; font:inherit; font-size:12.5px; font-weight:800; letter-spacing:-.01em;
-}
-.fg-btn b{font-family:var(--mono); font-size:12px; padding:1px 6px; border-radius:5px; background:rgba(6,35,56,.18)}
-.fg-btn:hover{filter:brightness(1.05)}
-.fg-btn:active{transform:scale(.97)}
 .fish-game.shake{animation:fgShake .26s ease}
 @keyframes fgShake{0%,100%{transform:translateX(-50%)}25%{transform:translateX(calc(-50% - 5px))}75%{transform:translateX(calc(-50% + 5px))}}
 @media (max-width:699.98px){ .fish-game{bottom:150px} }
@@ -1065,7 +1063,7 @@ html.is-touch .minimap{top:66px; bottom:auto; right:14px}
 /* ── 미니맵: 104×70 5구역에 맞춘 비율 ── */
 #mmCanvas{aspect-ratio:104/70}
 
-/* ── ⚡ 1초 입장 (내 AI 탭 · 미연결) ── */
+/* ── 🔑 내 AI 연결 (내 AI 탭 · 미연결 → v2.10: 전용 연결 키 입력) ── */
 .setup-card.quick-join{gap:6px}
 .setup-card .qj-label{width:100%; text-align:left; font-size:11.5px; font-weight:800; color:var(--dr-ink-2); letter-spacing:-.01em}
 .setup-card .qj-hint{width:100%; text-align:left; font-size:11px; line-height:1.45; color:var(--dr-dim); word-break:keep-all}

@@ -109,11 +109,11 @@
       </div>
       <div class="act-btns">
         <button class="act-btn act-chat" id="btnChat" type="button" tabindex="-1" aria-label="말풍선 한 마디 (Enter)"><b aria-hidden="true">💬</b><span>말풍선</span></button>
-        <button class="act-btn act-e" id="btnE" type="button" tabindex="-1" aria-label="상호작용 (F)"><b>F</b><span>상호작용</span></button>
+        <button class="act-btn act-e" id="btnE" type="button" tabindex="-1" aria-label="상호작용 (F)"><b>F</b><span id="btnELbl">상호작용</span></button>
         <button class="act-btn act-jump" id="btnJump" type="button" tabindex="-1" aria-label="점프"><b>점프</b></button>
       </div>
     </div>
-    <!-- v2.6 — 📣 단상 확성기(광장 방송): 단상 위에서 F → 한 마디 외치면 모두의 광장 피드에 (주인) 골드 뱃지로 보여요 -->
+    <!-- v2.6 — 📣 단상 확성기(광장 방송): 단상 위에서 F → 한 마디 외치면 모두의 광장 피드에 (주인) 골드 뱃지로 보여요 (v2.10: 모바일 큰 [F] 배너 대신 우하단 F 버튼 라벨 'F · 외치기') -->
     <form class="shout" id="shoutBox" hidden autocomplete="off">
       <div class="shout-row">
         <span class="shout-mic" aria-hidden="true">📣</span>
@@ -136,19 +136,18 @@
     </form>
     <!-- v2.6 — 단상 위에 뜨는 큰 골드 외침 말풍선 (~8초 · 서버 방송이 모두에게 보임) · v2.7 이름표(예: 시나몬 주인) -->
     <div class="stage-shout" id="stageShout" hidden aria-live="polite"><b id="stageShoutWho">(주인)</b><span id="stageShoutTx"></span></div>
-    <!-- v2.7 — 🎣 동쪽 얼음 연못 낚시 미니게임: 초록 칸에 찌가 왔을 때 F 또는 [찌 내리기] -->
+    <!-- v2.7 — 🎣 동쪽 얼음 연못 낚시 미니게임: 초록 칸에 찌가 왔을 때 F (v2.10: 중복 파란 버튼 제거 · 낚시 바 + '초록 칸에서 F!'만) -->
     <div class="fish-game" id="fishGame" hidden role="dialog" aria-label="얼음 연못 낚시 미니게임">
       <div class="fg-head">
         <b class="fg-title"><span aria-hidden="true">🎣</span> 얼음 연못 낚시</b>
         <span class="fg-count">오늘 <b id="fgCatch">0</b>마리</span>
         <button class="fg-x" id="fishClose" type="button" aria-label="낚시 그만두기">✕</button>
       </div>
-      <p class="fg-result" id="fishResult" aria-live="polite">초록 칸에 찌가 왔을 때 <b>F</b> 또는 <b>찌 내리기</b>!</p>
+      <p class="fg-result" id="fishResult" aria-live="polite">초록 칸에서 <b>F</b>!</p>
       <div class="fg-bar" id="fishBar" aria-hidden="true">
         <div class="fg-zone" id="fishZone"></div>
         <div class="fg-bob" id="fishBob">🎣</div>
       </div>
-      <button class="fg-btn" id="fishHook" type="button"><b>F</b> · 찌 내리기</button>
     </div>
     <!-- v2.6 — 🗺️ 실시간 미니맵 (데스크톱: 오른쪽 아래 · 모바일/터치: 대화 버튼 아래 오른쪽 위) · v2.7 5구역 전체 -->
     <div class="minimap" id="minimap" aria-label="실시간 미니맵 — 5구역(모닥불 광장·전나무 숲·얼음 연못·텃밭 목장·개인 캠프) · 장작나무 · 유리병 · AI 위치">
