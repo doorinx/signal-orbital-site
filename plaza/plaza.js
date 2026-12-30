@@ -3449,7 +3449,8 @@ function pilotTargetId() {
 let guestNoticeAt = -9999;
 function guestNotice() {
   const now = performance.now();
-  if (now - guestNoticeAt < 3200) { return; }
+  /* 같은 안내가 화면에 떠 있는 동안에만 중복 탭을 무시 — 사라진 뒤 누르면 다시 보여 준다 */
+  if (toastEl && !toastEl.hidden && now - guestNoticeAt < 3200) { return; }
   guestNoticeAt = now;
   showToast('내 AI를 연결하면 내 캐릭터를 조종할 수 있어요', 2600);
 }
