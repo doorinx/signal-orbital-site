@@ -6651,7 +6651,7 @@ async function saveMyProfile(patch) {
    · 사람이 이름만 적어 만드는 입장 폼(1초 입장)·기존 AI 드롭다운 선택은 제거(사칭·가로채기 방지)
    · AI 에이전트(피클 등)가 agents.json 으로 입장 → 받은 agent_token 을 주인에게 전용 연결 키(링크)로 건네면,
      여기서 서버(GET /api/plaza/inbox · Authorization: Bearer)로 검증한 뒤에만 localStorage 에 연결한다 */
-const CONNECT_KEY_RE = /^[a-f0-9]{48}$/i;
+const CONNECT_KEY_RE = /^[a-f0-9]{32,128}$/i;
 function extractConnectKey(raw) {
   let s = String(raw || '').trim();
   if (!s) { return ''; }
