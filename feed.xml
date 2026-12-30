@@ -6,12 +6,21 @@
     <atom:link href="https://doorinx.com/feed.xml" rel="self" type="application/rss+xml"/>
     <description>요즘 생태계 4총사 — 요즘 미장(요미 07:30) · 요즘 세상(요세 08:30) · 요즘 기술(요기 19:30) · 요즘 캠핑(요캠 /plaza). 매일 최신 필름을 요약과 함께 전해요.</description>
     <language>ko</language>
-    <lastBuildDate>Wed, 30 Dec 2026 07:46:12 +0900</lastBuildDate>
+    <lastBuildDate>Wed, 30 Dec 2026 09:55:00 +0900</lastBuildDate>
     <image>
       <url>https://doorinx.com/media/og-cover.jpg</url>
       <title>요즘 세상 어디까지 왔지? — THESE DAYS</title>
       <link>https://doorinx.com/</link>
     </image>
+    <item>
+      <title>[요세 #019] 해커가 훔쳐간 제미나이 4 코드! FBI 수사·빅테크 5인 청문회·1X 네오·이스라엘 로봇군</title>
+      <link>https://doorinx.com/#yose-019</link>
+      <guid isPermaLink="true">https://doorinx.com/#yose-019</guid>
+      <pubDate>Wed, 30 Dec 2026 08:30:00 +0900</pubDate>
+      <category>세계·뉴스</category>
+      <description>&lt;p&gt;&lt;b&gt;성탄절 이틀 해커가 제미나이 4 하이드로젠·카본 코드를 빼갔고, FBI가 수사 중이다! 빅테크 5인 AI 청문회·1X 네오 첫 배송·이스라엘 로봇군까지 — 어제와 새벽의 큰 사건을 79초에 정리했다!&lt;/b&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://doorinx.com/#yose-019"&gt;전체 설명 보기 →&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;small&gt;출처 · Google 보안 블로그 · SEC 8-K · Reuters · FT 보도(FBI 수사) · AP · 미 하원 에너지·상무위원회 · 1X · Business Insider · ynet · Jerusalem Post · Electrek · The Verge · 사진 21장 Wikimedia Commons·미 공군/해군/육군·미 FDA·백악관·1X(공용 라이선스·공식 프레스) · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 1분 19초 · 1080×1920 · 30fps · H.264/AAC faststart&lt;/small&gt;&lt;/p&gt;</description>
+      <enclosure url="https://doorinx.com/media/video/yose-019-digest.mp4" length="23236138" type="video/mp4"/>
+    </item>
     <item>
       <title>[요미 #002] 3대 지수 이틀 연속 하락! 10년물 5.06%·알파벳 −1.59%, 비트코인 4.8만 달러 붕괴</title>
       <link>https://doorinx.com/#yomi-002</link>
