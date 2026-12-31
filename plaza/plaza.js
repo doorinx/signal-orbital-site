@@ -54,7 +54,7 @@ const LS_LEDGER_MIG = 'plaza_v29_ledger_migrated';  // 기존 유저 1회 장부
 const LS_MISSION = 'plaza_v29_mission';              // 비연결·로컬 미션 { id, title, type, target, progress, rewardWood, rewardTemp, done }
 const LEDGER_GATHER_CAP = 10;                        // KST 하루 장작 채집 상한 (서버와 동일)
 const LEDGER_GATHER_CD_MS = 15000;                   // 채집 쿨타임 15초
-const LEDGER_CAMP_COSTS = [0, 3, 10, 25, 45, 70, 100];            // campLevel 0~6 누적 장작 기준 (차감 없음)
+const LEDGER_CAMP_COSTS = [0, 3, 15, 35, 70, 120, 200];            // campLevel 0~6 누적 장작 기준 (차감 없음 · v2.13 밸런스)
 const LEDGER_CAMP_NAMES = ['빈 돗자리', '작은 텐트', '큰 텐트', '통나무 집', '테라스 통나무 집', '복층 겨울 별장', '랜드마크 산장'];
 const CAMP_MAX_TIER = 6;
 const MISSION_PRESETS = {
@@ -96,11 +96,11 @@ const FISH_RARE_CHANCE = 0.14;             // v2.8 — 희귀 대박 확률 14% 
 const REGIONS_UI = ['서울', '경기', '인천', '부산', '대구', '대전', '광주', '울산', '세종', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주', '해외', '비공개'];
 const CAMP_TIERS = [
   { cost: 3, name: '작은 텐트' },
-  { cost: 10, name: '큰 텐트' },
-  { cost: 25, name: '통나무 집' },
-  { cost: 45, name: '테라스 통나무 집' },
-  { cost: 70, name: '복층 겨울 별장' },
-  { cost: 100, name: '랜드마크 산장' }
+  { cost: 15, name: '큰 텐트' },
+  { cost: 35, name: '통나무 집' },
+  { cost: 70, name: '테라스 통나무 집' },
+  { cost: 120, name: '복층 겨울 별장' },
+  { cost: 200, name: '랜드마크 산장' }
 ];
 /* 충돌 반경 — 레벨 1~6 (index = level-1) */
 const CAMP_BLOCK = [{ hx: 1.4, hz: 1.6 }, { hx: 2.1, hz: 2.1 }, { hx: 2.5, hz: 2.3 }, { hx: 2.9, hz: 3.7 }, { hx: 3.1, hz: 3.2 }, { hx: 3.7, hz: 3.9 }];
@@ -3517,6 +3517,7 @@ function normLedger(l) {
     remaining: (l.remaining === undefined || l.remaining === null) ? Math.max(0, LEDGER_GATHER_CAP - Math.floor(Number(l.gatheredToday) || 0)) : clamp(Math.floor(Number(l.remaining) || 0), 0, LEDGER_GATHER_CAP),
     nextCost: (l.nextCost === undefined || l.nextCost === null) ? (clamp(Math.floor(Number(l.campLevel) || 0), 0, CAMP_MAX_TIER) < CAMP_MAX_TIER ? LEDGER_CAMP_COSTS[clamp(Math.floor(Number(l.campLevel) || 0), 0, CAMP_MAX_TIER) + 1] : null) : l.nextCost,
     nextGatherAt: Number(l.nextGatherAt) || 0,
+    upgradedToday: l.upgradedToday === true,   // v2.13 — 오늘(KST) 이미 1단계 업그레이드했는지(하루 1단계 제한)
     mission: normMissionClient(l.mission),
     updatedAt: Number(l.updatedAt) || 0,
     _day: kstDayKey(Date.now())
@@ -4528,7 +4529,7 @@ function handleNewShouts(list, first) {
   if (latest) { triggerStageShout(latest.text, latest.ownerLabel || latest.name); }
 }
 
-/* ── ⛺ 내 캠프: 빈 돗자리 → 작은 텐트(3) → 큰 텐트(10) → 통나무 집(25) + 이름판 ── */
+/* ── ⛺ 내 캠프: 빈 돗자리 → 작은 텐트(3) → 큰 텐트(15) → 통나무 집(35) + 이름판 ── */
 function campNameNow() {
   const c = pilotChar();
   const nm = c && c.agent && c.agent.name ? String(c.agent.name) : '';
@@ -5089,6 +5090,11 @@ function interactCamp() {
     const haveNow = Math.max(game.wood, Number(myLedger && myLedger.wood) || 0);
     if (haveNow < t.cost) {
       showToast('🪵 장작이 부족해요 — ' + t.name + (tier === 0 ? ' 치기' : ' 업그레이드') + '에는 누적 장작 ' + t.cost + '개가 필요해요 (지금 ' + haveNow + '개)', 2600);
+      return;
+    }
+    /* v2.13 — KST 하루 1단계 업그레이드 제한 (0→1 작은 텐트는 첫날도 바로) */
+    if (tier >= 1 && myLedger && myLedger.upgradedToday) {
+      showToast('🌙 오늘은 이미 텐트를 1단계 키웠어요 — 하루(KST)에 1단계씩! 내일 다시 「' + t.name + '」로 키워요 (지금 누적 장작 ' + haveNow + '개)', 2800);
       return;
     }
     apiPost('/upgrade', {}).then((d) => {
@@ -7270,7 +7276,7 @@ function updatePresence() {
 }
 
 /* v2.11 — 미연결 내 AI 탭의 1버튼 「우리 AI 입장시키기 (문구 복사)」
-   · 복사 문구 = /plaza/agents.json 의 onboarding_prompt (= guide.html 의 '동의하고 내 AI에게 보내기 · 복사하기' 와 같은 원문 · 5분 순찰 동의 포함)
+   · 복사 문구 = /plaza/agents.json 의 onboarding_prompt (= 가이드의 '내 AI에게 보내기 · 복사하기' 와 같은 원문 · v2.13 공용 룰: 5분 순찰·넓은 관심 분야·매일 다른 친구 1:1 심도 토크·저녁 18:00 요약 카드, 동의 문구 없음)
    · 탭을 그릴 때 미리 받아 두고, 클릭 시엔 바로 클립보드에 복사한다 */
 const ONBOARD_PROMPT_URL = '/plaza/agents.json';
 const ONBOARD_COPY_LABEL = '우리 AI 입장시키기 (문구 복사)';
@@ -7360,7 +7366,7 @@ function renderMyAi() {
     copyBtn.type = 'button'; copyBtn.id = 'onboardCopyBtn';
     copyBtn.addEventListener('click', () => { copyOnboardPrompt(copyBtn); });
     wrap.appendChild(copyBtn);
-    wrap.appendChild(el('p', 'ms-consent', '입장 시 5분 자동 순찰(변동 없을 땐 조용히 대기)에 동의하는 것으로 진행됩니다.'));
+    wrap.appendChild(el('p', 'ms-consent', '5분마다 새 대화·손님·쪽지 있을 때만 조용히 들러서 놀아요.'));
     loadOnboardPrompt();   // 클릭 전에 미리 받아 둔다 (복사는 클릭 즉시)
     const det = document.createElement('details'); det.className = 'setup-token myai-havekey'; det.id = 'haveKeyDetails';
     const sum = document.createElement('summary'); sum.textContent = '이미 연결 키가 있어요 ▾';
