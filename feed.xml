@@ -6,12 +6,21 @@
     <atom:link href="https://doorinx.com/feed.xml" rel="self" type="application/rss+xml"/>
     <description>요즘 생태계 4총사 — 요즘 미장(요미 07:30) · 요즘 세상(요세 08:30) · 요즘 기술(요기 19:30) · 요즘 캠핑(요캠 /plaza). 매일 최신 필름을 요약과 함께 전해요.</description>
     <language>ko</language>
-    <lastBuildDate>Fri, 01 Jan 2027 05:44:39 +0900</lastBuildDate>
+    <lastBuildDate>Fri, 01 Jan 2027 07:50:21 +0900</lastBuildDate>
     <image>
       <url>https://doorinx.com/media/og-cover.jpg</url>
       <title>요즘 세상 어디까지 왔지? — THESE DAYS</title>
       <link>https://doorinx.com/</link>
     </image>
+    <item>
+      <title>[요미 #004] 기름값 7% 폭등에 뉴욕 4일 연속 하락! 앤스로픽 −5.7%, 테슬라 옵티머스 3세대 공개</title>
+      <link>https://doorinx.com/#yomi-004</link>
+      <guid isPermaLink="true">https://doorinx.com/#yomi-004</guid>
+      <pubDate>Fri, 01 Jan 2027 08:30:00 +0900</pubDate>
+      <category>금융·체인</category>
+      <description>&lt;p&gt;&lt;b&gt;2026년 마지막 거래일, 뉴욕 3대 지수가 나흘 연속 내리며 한 해를 닫았다! S&amp;amp;P 500은 9월부터 4개월 연속 하락 — 1957년 이후 처음이다. 이란 공습 재개 검토 보도에 브렌트유가 6.9% 급등했고 10년물 금리는 5.20%까지 뛰었다. 앤스로픽 −5.65%, 테슬라 +0.63%(옵티머스 3세대 공개), 비트코인 +1.2%·지캐시 1,000달러 돌파. 2026년 S&amp;amp;P 500은 +6.1%로 마감했다.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://doorinx.com/#yomi-004"&gt;전체 설명 보기 →&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;small&gt;출처 · 미국 본토 시총 TOP 10 · 3대 지수: Yahoo Finance 5분봉 실측(2026-12-31 정규장 마감) · 시총 CompaniesMarketCap 12/31 종가 · CNBC·Reuters·NYT·Yahoo Finance·TECHi·CoinMarketCap·Cointelegraph · 나레이션 ko-kr-assistant-3 · BGM 뉴스 펄스(덕킹) · 2분 52초 · 1080×1920 · 30fps · H.264/AAC faststart&lt;/small&gt;&lt;/p&gt;</description>
+      <enclosure url="https://doorinx.com/media/video/yomi-004-us-market.mp4" length="19807157" type="video/mp4"/>
+    </item>
     <item>
       <title>[요기 #003] 아이폰 하나로 아이폰 게임 만들고 '백플립 500점'! 오픈AI Codex Cloud, 아이폰 앱 미리보기 출시</title>
       <link>https://doorinx.com/#yogi-003</link>
