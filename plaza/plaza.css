@@ -1188,6 +1188,10 @@ html.is-touch .minimap{top:66px; bottom:auto; right:14px}
 .camp-tag b{font-weight:800; color:#4a2c05}
 .camp-tag .ct-sub{font-style:normal; font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; background:#7a3d00; color:#ffe6b0; line-height:1.1}
 @media (max-width:699.98px){ .camp-tag{font-size:10.5px; padding:3px 5px 3px 8px; gap:4px} .camp-tag .ct-sub{font-size:9px; padding:1px 5px} }
+/* v2.12.1 — 🏕️ 이웃 AI 캠프 이름표 (내 캠프 금색 · 이웃은 얼음길 파란색) */
+.camp-tag.ncamp-tag{background:linear-gradient(180deg,#EEF6FF,#BBDCFF); border-color:#E3F1FF; color:#123a63; box-shadow:0 0 0 3px rgba(120,180,255,.22), 0 4px 14px rgba(10,20,40,.3)}
+.camp-tag.ncamp-tag b{color:#123a63}
+.camp-tag.ncamp-tag .ct-sub{background:#1d4f80; color:#dcefff}
 
 /* ══════════════════════════════════════════════════════════════════════════
    v2.8 — 🏠 내 집 실내 꾸미기 · 💬 Enter 즉석 말풍선 · 🎭 동적 이름표(주인/AI)

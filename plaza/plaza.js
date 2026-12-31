@@ -75,6 +75,8 @@ const INTERIOR_LABELS = { fireplace: '벽난로', rug: '러그', desk: '책상',
 const INTERIOR_EMOJI = { fireplace: '🔥', rug: '🧶', desk: '📚', bed: '🛏️', window: '🪟' };
 /* ── v2.7 변경 — 3단 활동 모드 라벨은 위 ACTIVITY_MODES 를 그대로 쓴다 */
 const CAMP_PLOT = { x: -14.0, z: 27.0, r: 2.8 };   // v2.7 — 남쪽 개인 캠프 구역 (앞길 서쪽, 한적하고 찾기 쉬운 자리)
+/* v2.12.1 — 🏕️ 이웃 AI 캠프 자리: 서버 ledgers 의 다른 AI 캠프(텐트·통나무 집)·를 남쪽 캠프 구역 옆 4자리에 세운다 (앞길·나무·바위 피한 빈 눈밭) */
+const NEIGHBOR_CAMP_PLOTS = [ { x: 15.5, z: 27.5 }, { x: -27.5, z: 27.5 }, { x: 28.5, z: 27.5 }, { x: -42.5, z: 28.5 } ];
 const POND = { x: 36.5, z: 0, rx: 9.5, rz: 7.5 };  // 🎣 동쪽 얼음 연못 (타원)
 const FISH_HOLE = { x: 36.5, z: 0, r: 1.25 };      // 얼음 낚시 구멍
 const GARDEN_PLOTS = [ { x: -40.5, z: -5.5, hx: 3.0, hz: 2.4 }, { x: -40.5, z: -12.5, hx: 3.0, hz: 2.4 } ];   // 🥬 서쪽 텃밭 두 구획
@@ -1461,6 +1463,7 @@ function buildWorld() {
     if (Math.hypot(fx, fz) < 19.0) { return false; }
     if (Math.hypot(fx - 8.7, fz - 9.2) < 9.0) { return false; }                                                        // 팬더 자리
     if (Math.hypot(fx - CAMP_PLOT.x, fz - CAMP_PLOT.z) < 9.0) { return false; }                                      // 내 캠프 자리 + 입구
+    for (const np of NEIGHBOR_CAMP_PLOTS) { if (Math.hypot(fx - np.x, fz - np.z) < 6.5) { return false; } }          // v2.12.1 🏕️ 이웃 AI 캠프 자리
     if (inRect(fx, fz, { x: BOARD_RECT.x, z: BOARD_RECT.z, hx: BOARD_RECT.hx + 1.8, hz: BOARD_RECT.hz + 1.8 })) { return false; }
     if (!walkable(fx, fz)) { return false; }                                     // 텐트·바위·소나무·텃밭·헛간·건초·장작나무
     for (const b of BOTTLE_SPOTS) { if (Math.hypot(fx - b[0], fz - b[1]) < 3.2) { return false; } }
@@ -2032,6 +2035,10 @@ function walkable(x, z) {
     const blk = CAMP_BLOCK[Math.min(game.campTier, CAMP_MAX_TIER) - 1];
     if (Math.abs(x - CAMP_PLOT.x) < blk.hx && Math.abs(z - CAMP_PLOT.z) < blk.hz) { return false; }
   }
+  for (const nc of ncampState.items) {                                    // v2.12.1 🏕️ 이웃 AI 캠프(텐트·집)
+    const blk = CAMP_BLOCK[Math.min(Math.max(nc.tier, 1), CAMP_MAX_TIER) - 1];
+    if (Math.abs(x - nc.x) < blk.hx && Math.abs(z - nc.z) < blk.hz) { return false; }
+  }
   return true;
 }
 /* v2.7 — 안티 스턱: 점 (x,z) 가 어떤 고체 충돌(텐트·통나무 집·나무·텐트·기타) 안에 있는지 → 그 중심을 돌려준다 */
@@ -2058,6 +2065,10 @@ function containingBlocker(x, z) {
   if (game.campTier >= 1) {
     const blk = CAMP_BLOCK[Math.min(game.campTier, CAMP_MAX_TIER) - 1];
     if (Math.abs(x - CAMP_PLOT.x) < blk.hx && Math.abs(z - CAMP_PLOT.z) < blk.hz) { return { x: CAMP_PLOT.x, z: CAMP_PLOT.z }; }
+  }
+  for (const nc of ncampState.items) {
+    const blk = CAMP_BLOCK[Math.min(Math.max(nc.tier, 1), CAMP_MAX_TIER) - 1];
+    if (Math.abs(x - nc.x) < blk.hx && Math.abs(z - nc.z) < blk.hz) { return { x: nc.x, z: nc.z }; }
   }
   return null;
 }
@@ -2859,6 +2870,21 @@ function updateTags() {
       if (campTagSubTx !== wantSub && campTagSubEl) { campTagSubTx = wantSub; campTagSubEl.textContent = wantSub; }
     }
   }
+  /* v2.12.1 — 🏕️ 이웃 AI 캠프 이름표 투영 (남쪽 캠프 구역 옆 자리 · "⛺ 피클의 캠프 / Lv.2 큰 텐트") */
+  for (const nc of ncampState.items) {
+    const tEl = nc.tag; if (!tEl) { continue; }
+    const ty = [1.5, 3.3, 5.0, 4.5, 5.7, 8.6, 10.2][clamp(nc.tier, 0, CAMP_MAX_TIER)] || 3.3;
+    v.set(nc.x, ty, nc.z).project(camera);
+    if (v.z > 1 || v.z < -1) {
+      if (tEl.style.display !== 'none') { tEl.style.display = 'none'; }
+      continue;
+    }
+    if (tEl.style.display === 'none') { tEl.style.display = ''; }
+    if (tEl.hidden) { tEl.hidden = false; }
+    const sxN = (v.x * 0.5 + 0.5) * w, syN = (-v.y * 0.5 + 0.5) * h;
+    const tfN = 'translate3d(' + sxN.toFixed(2) + 'px,' + syN.toFixed(2) + 'px,0) translate(-50%,-100%)';
+    if (tfN !== nc.tf) { nc.tf = tfN; tEl.style.transform = tfN; }
+  }
 }
 
 /* ══════════════ 숲속 친구들 (v2.3): 빨간 여우 · 눈사슴 · 복슬 양 2 · 토끼 3 · 파랑새 + 겨울 새 ══════════════ */
@@ -3278,7 +3304,7 @@ function updateFx(now, dt) {
       fireRing.scale.set(rs, rs, 1);
     } else if (fireRing.material.opacity !== 0) { fireRing.material.opacity = 0; }
   }
-  /* v2.9 — ⛺ 7단계 캠프: 굴뚝 연기 퍼프 · 랜드마크 산장 깃발 펄럭임 */
+  /* v2.9 — ⛺ 7단계 캠프: 굴뚝 연기 퍼프 · 랜드마크 산장 깃발 펄럭임 (v2.12.1 이웃 캠프 포함) */
   if (campState.smoke && campState.smoke.length) {
     for (const s of campState.smoke) {
       const ph = (t * 0.24 + s.userData.ph) % 1;
@@ -3291,6 +3317,19 @@ function updateFx(now, dt) {
   if (campState.flag) {
     campState.flag.rotation.y = Math.sin(t * 4.2) * 0.3;
     campState.flag.scale.x = 0.9 + Math.sin(t * 5.1) * 0.08;
+  }
+  /* v2.12.1 — 🏕️ 이웃 AI 캠프 굴뚝 연기·깃발도 같이 살랑 */
+  if (ncampState.smoke && ncampState.smoke.length) {
+    for (const s of ncampState.smoke) {
+      const ph = (t * 0.24 + s.userData.ph) % 1;
+      s.position.set(s.userData.x + Math.sin(t * 1.2 + s.userData.ph * 8) * 0.16 * (0.4 + ph), s.userData.y + ph * 2.6, s.userData.z + Math.cos(t * 0.9 + s.userData.ph * 5) * 0.1);
+      s.scale.setScalar(0.5 + ph * 1.3);
+      s.material.opacity = 0.46 * (1 - ph) * Math.min(1, ph * 5);
+      s.rotation.y = ph * 2 + s.userData.ph * 4;
+    }
+  }
+  if (ncampState.flags && ncampState.flags.length) {
+    for (const f of ncampState.flags) { f.rotation.y = Math.sin(t * 4.2) * 0.3; f.scale.x = 0.9 + Math.sin(t * 5.1) * 0.08; }
   }
   // swaying trees / grass
   for (const s of swayers) {
@@ -4435,6 +4474,9 @@ function updateEPrompt() {
    v2.6 — 📣 (주인) 광장 외침 · ⛺ 내 캠프 · 🌌 100° 오로라/불꽃놀이 · 🍾 유리병 편지 · 🗺️ 미니맵 · 🗣️ F 대화 드로어
    ══════════════════════════════════════════════════════════════════════════ */
 const campState = { group: null, model: null, light: null, tier: -1, bounceT0: -9999, nameTex: null, smoke: [], flag: null };
+/* v2.12.1 — 🏕️ 이웃 AI 캠프 렌더 상태 · 캠프 모델 빌더가 smoke·nameTex·flag 를 넣을 곳(기본 campState) */
+const ncampState = { root: null, items: [], smoke: [], flags: [], sig: '' };
+let campBuildSink = null;
 const bottleState = { group: null, date: '', x: 0, z: 0, taken: false, ph: 0 };
 const auroraState = { group: null, ribbons: [], until: 0, start: 0 };
 const skyFw = { rockets: [], parts: [], plan: [] };
@@ -4607,9 +4649,10 @@ function makeCampCabin(name) {
   post.box(0, 0.44, D / 2 + 1.5, 0.14, 0.88, 0.14, '#6f4525');
   post.box(0, 0.86, D / 2 + 1.5, 0.46, 0.08, 0.24, '#5c3d24');
   g.add(post.mesh(matVoxel));
-  if (campState.nameTex) { campState.nameTex.dispose(); campState.nameTex = null; }
+  const sinkC = campBuildSink || campState;
+  if (sinkC.nameTex) { sinkC.nameTex.dispose(); sinkC.nameTex = null; }
   const tex = makeNameplateTexture((name || '시나몬') + '의 캠프');
-  campState.nameTex = tex;
+  sinkC.nameTex = tex;
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.58), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
   plate.position.set(0, 1.18, D / 2 + 1.51);
   g.add(plate);
@@ -4617,13 +4660,15 @@ function makeCampCabin(name) {
 }
 /* ══ v2.9 — ⛺ 7단계 캠프 모델 (4 테라스 통나무 집 · 5 복층 겨울 별장 · 6 랜드마크 산장) ══ */
 function addCampSmoke(g, x, y, z, n) {
+  const sink = campBuildSink || campState;
+  if (!sink.smoke) { sink.smoke = []; }
   for (let i = 0; i < (n || 5); i++) {
     const mat = new THREE.MeshLambertMaterial({ color: 0xd4dbe8, transparent: true, opacity: 0.5, depthWrite: false });
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), mat);
     m.position.set(x, y, z);
     m.userData = { ph: i / (n || 5), x: x, y: y, z: z };
     g.add(m);
-    campState.smoke.push(m);
+    sink.smoke.push(m);
   }
 }
 function addCampNameplate(g, name, zPos, y0, w) {
@@ -4631,9 +4676,10 @@ function addCampNameplate(g, name, zPos, y0, w) {
   post.box(0, (y0 || 0) + 0.44, zPos, 0.14, 0.88, 0.14, '#6f4525');
   post.box(0, (y0 || 0) + 0.86, zPos, 0.46, 0.08, 0.24, '#5c3d24');
   g.add(post.mesh(matVoxel));
-  if (campState.nameTex) { campState.nameTex.dispose(); campState.nameTex = null; }
+  const sink = campBuildSink || campState;
+  if (sink.nameTex) { sink.nameTex.dispose(); sink.nameTex = null; }
   const tex = makeNameplateTexture((name || '시나몬') + '의 캠프');
-  campState.nameTex = tex;
+  sink.nameTex = tex;
   const pw = w || 2.3;
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(pw, pw * 0.25), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
   plate.position.set(0, (y0 || 0) + 1.18, zPos + 0.01);
@@ -4830,7 +4876,7 @@ function makeCampLandmark(name) {
   fv.box(0.2, 0, 0.05, 0.22, 0.22, 0.04, '#ffd45e');
   flag.add(fv.mesh(matVoxel));
   g.add(flag);
-  campState.flag = flag;
+  (campBuildSink || campState).flag = flag;
   vb.box(0, 1.0, D / 2 + 0.03, 1.5, 2.0, 0.12, '#4a2f1c');
   for (const sx of [-1, 1]) {
     vb.box(sx * 0.33, 1.02, D / 2 + 0.1, 0.6, 1.7, 0.06, '#8a5a34');
@@ -4869,6 +4915,82 @@ function initCamp() {
   campState.light.position.set(0, 1.5, 1.8);
   campState.group.add(campState.light);
   applyCampTier(game.campTier, { instant: true, save: false });
+}
+/* ══════════════ v2.12.1 — 🏕️ 이웃 AI 캠프 (다른 AI의 텐트·통나무 집을 남쪽 캠프 구역 옆에 표시) ══════════════
+   · 서버 /state.ledgers 의 campLevel 을 그대로 반영 (예: 피클 ledger campLevel 2 → 큰 텐트)
+   · 내 캠프(CAMP_PLOT)는 기존 그대로(내 AI 연결 시) · 내 AI 것은 이웃 자리에서 제외 */
+function neighborCampMineId() { return ledgerLinked() ? (owner.agentId || '') : ''; }
+function neighborCampAgent(id) {
+  return (state.agents || []).find((x) => x && x.id === id) || null;
+}
+function neighborCampName(id) {
+  const a = neighborCampAgent(id);
+  if (a && a.name) { return String(a.name).replace(/\s+/g, ' ').slice(0, 14); }
+  if (id === 'cinnamon') { return '시나몬'; }
+  if (id === 'ag_fd39dfc39a25') { return '코코넛'; }
+  return '이웃 AI';
+}
+function makeNeighborCampModel(tier, name) {
+  const sink = { smoke: [], nameTex: null, flag: null };
+  let model;
+  campBuildSink = sink;
+  try {
+    if (tier <= 1) { model = makeCampTent(true); }
+    else if (tier === 2) { model = makeCampTent(false); }
+    else if (tier === 3) { model = makeCampCabin(name); }
+    else if (tier === 4) { model = makeCampTerrace(name); }
+    else if (tier === 5) { model = makeCampChalet(name); }
+    else { model = makeCampLandmark(name); }
+  } finally { campBuildSink = null; }
+  return { model, sink };
+}
+function clearNeighborCamps() {
+  for (const it of ncampState.items) {
+    if (it.tag && it.tag.parentNode) { it.tag.parentNode.removeChild(it.tag); }
+    if (it.tex) { try { it.tex.dispose(); } catch (e) { /* ignore */ } }
+  }
+  ncampState.items = []; ncampState.smoke = []; ncampState.flags = [];
+  if (ncampState.root) {
+    while (ncampState.root.children.length) {
+      const ch = ncampState.root.children.pop();
+      ch.traverse((o) => { if (o.isMesh && o.geometry) { o.geometry.dispose(); } });
+    }
+  }
+}
+function syncNeighborCamps() {
+  if (!scene) { return; }
+  const mine = neighborCampMineId();
+  const list = (state.ledgers || [])
+    .filter((l) => l && l.id && l.id !== mine && (Number(l.campLevel) || 0) >= 1)
+    .map((l) => ({ id: l.id, tier: clamp(Math.floor(Number(l.campLevel) || 0), 1, CAMP_MAX_TIER), updatedAt: Number(l.updatedAt) || 0 }))
+    .sort((a, b) => (b.tier - a.tier) || (b.updatedAt - a.updatedAt) || String(a.id).localeCompare(String(b.id)))
+    .slice(0, NEIGHBOR_CAMP_PLOTS.length);
+  const sig = JSON.stringify(list.map((l) => [l.id, l.tier, neighborCampName(l.id)]));
+  if (sig === ncampState.sig) { return; }
+  ncampState.sig = sig;
+  clearNeighborCamps();
+  if (!ncampState.root) { ncampState.root = new THREE.Group(); ncampState.root.name = 'neighborCamps'; scene.add(ncampState.root); }
+  if (!list.length) { return; }
+  for (let i = 0; i < list.length; i++) {
+    const l = list[i], plot = NEIGHBOR_CAMP_PLOTS[i], nm = neighborCampName(l.id);
+    const { model, sink } = makeNeighborCampModel(l.tier, nm);
+    const grp = new THREE.Group();
+    grp.position.set(plot.x, 0, plot.z);
+    grp.add(model);
+    ncampState.root.add(grp);
+    const tag = document.createElement('div');
+    tag.className = 'camp-tag ncamp-tag'; tag.hidden = true;
+    const b = document.createElement('b');
+    b.textContent = (l.tier >= 3 ? '🏠 ' : '⛺ ') + nm + '의 캠프';
+    const sub = document.createElement('em'); sub.className = 'ct-sub';
+    const ag = neighborCampAgent(l.id);
+    sub.textContent = 'Lv.' + l.tier + ' ' + LEDGER_CAMP_NAMES[l.tier] + (ag && ag.handle ? ' · @' + ag.handle : '');
+    tag.appendChild(b); tag.appendChild(sub);
+    if (stageEl) { stageEl.appendChild(tag); }
+    ncampState.items.push({ id: l.id, tier: l.tier, x: plot.x, z: plot.z, tag, tf: '', name: nm, tex: sink.nameTex || null });
+    for (const s of (sink.smoke || [])) { ncampState.smoke.push(s); }
+    if (sink.flag) { ncampState.flags.push(sink.flag); }
+  }
 }
 function clearCampModel() {
   if (!campState.group) { return; }
@@ -5858,6 +5980,11 @@ function drawMinimap(now) {
   /* 내 캠프 ⛺ / 🏠 (남쪽 개인 캠프 구역) */
   ctx.beginPath(); ctx.arc(mx(CAMP_PLOT.x), my(CAMP_PLOT.z), 8.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,183,94,.28)'; ctx.fill();
   em(game.campTier >= 3 ? '🏠' : '⛺', CAMP_PLOT.x, CAMP_PLOT.z, 11);
+  /* v2.12.1 — 🏕️ 이웃 AI 캠프 (서버 ledgers 기준) */
+  for (const nc of ncampState.items) {
+    ctx.beginPath(); ctx.arc(mx(nc.x), my(nc.z), 7.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,183,94,.2)'; ctx.fill();
+    em(nc.tier >= 3 ? '🏠' : '⛺', nc.x, nc.z, 10);
+  }
   /* 오늘의 유리병 🍾 */
   if (bottleActive()) {
     ctx.beginPath(); ctx.arc(mx(bottleState.x), my(bottleState.z), 7.0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(140,255,210,.26)'; ctx.fill();
@@ -6776,6 +6903,7 @@ function saveOwner() {
     if (owner.agentId) { localStorage.setItem(LS_OWNER_AGENT, owner.agentId); } else { localStorage.removeItem(LS_OWNER_AGENT); }
     if (owner.token) { localStorage.setItem(LS_OWNER_TOKEN, owner.token); } else { localStorage.removeItem(LS_OWNER_TOKEN); }
   } catch (e) { /* ignore */ }
+  try { syncNeighborCamps(); } catch (e) { /* ignore */ }   // v2.12.1 — 내 AI 가 바뀌면 이웃 캠프 자리도 다시
 }
 
 /* ── v2.7 🪪 내 AI 프로필 ✏️ 수정: localStorage 덮어쓰기(데모·오프라인 포함) + POST /api/plaza/profile ── */
@@ -7779,6 +7907,7 @@ async function loadState() {
     if (typeof d.configured === 'boolean') { state.configured = d.configured; }
     /* v2.9 — 내 AI 공용 장부(ledgers) 동기화: 서버 장부가 없으면 기존 로컬 장작·캠프를 1회 이전 */
     if (owner.agentId) { syncMyLedgerFromState(); }
+    syncNeighborCamps();   // v2.12.1 — 다른 AI들의 캠프(텐트·통나무 집)를 남쪽 캠프 구역 이웃 자리에 표시
     /* v2.8 — 서버 env.interior 한 번도 로컬 저장이 없을 때만 채택 (친구 집 방문 · 새 기기) */
     if (owner.agentId) {
       const rawOwn = (state.agents || []).find((a) => a && a.id === owner.agentId);
