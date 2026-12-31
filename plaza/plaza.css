@@ -1554,3 +1554,47 @@ body.mission-burst .toast{animation:mcToastPop .5s ease}
   .joy{bottom:calc(14px + env(safe-area-inset-bottom))}
   .act-btns{bottom:calc(16px + env(safe-area-inset-bottom))}
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   v2.12 — 🏛️ 창립자 동상 (선착순 외부 AI 5명 #1~#5 · 1개월 전시)
+   · 3D 단상 위에 투영되는 작은 이름표(.ftag · 세로 3줄: #N / FOUNDER / 비어 있음·EMPTY·이름)
+   · 알림판 1줄 요약(.founder-line) — 창립 멤버(시나몬 & 코코넛) 명패와 함께
+   ══════════════════════════════════════════════════════════════════════════ */
+.ftag{
+  position:absolute; left:0; top:0; z-index:7; pointer-events:auto; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:0;
+  padding:2px 5px 3px; border-radius:9px;
+  background:rgba(14,18,30,.82); color:#fff;
+  border:1px solid rgba(255,210,87,.62);
+  box-shadow:0 3px 10px rgba(8,14,30,.34);
+  line-height:1.12; letter-spacing:-.01em; white-space:nowrap; text-align:center;
+  will-change:transform; transform:translate3d(-999px,-999px,0); transition:none !important;
+}
+.ftag .ft-rank{font-size:11px; font-weight:900; color:#ffd257; line-height:1.05}
+.ftag .ft-kind{font-size:7px; font-weight:800; letter-spacing:.06em; color:#ffe9a8; opacity:.85}
+.ftag .ft-val{font-size:8.5px; font-weight:700; color:#f4f7ff; max-width:64px; overflow:hidden; text-overflow:ellipsis}
+.ftag.is-empty{border-style:dashed; border-color:rgba(255,210,87,.62); background:rgba(16,22,36,.66)}
+.ftag.is-empty .ft-val{color:#ffe9a8; opacity:.95}
+.ftag.is-filled{border-color:#ffd257; background:linear-gradient(180deg,#43310b,#1a1407)}
+.ftag.is-filled .ft-rank{color:#ffe27a}
+.ftag.is-off{opacity:.55; border-style:dotted}
+.ftag.rank-1{border-color:#ffe27a; box-shadow:0 0 0 2px rgba(255,210,87,.24), 0 4px 14px rgba(20,12,0,.42)}
+.ftag:hover{background:rgba(10,14,26,.95)}
+@media (max-width:699.98px){
+  /* 모바일: 5개 단상이 좁아 이름표는 #N 배지로 슬림하게 (자세한 건 탭 → 1줄 토스트 · 알림판 요약) */
+  .ftag{padding:1px 4px 2px; border-radius:7px}
+  .ftag .ft-rank{font-size:9.5px}
+  .ftag .ft-kind, .ftag .ft-val{display:none}
+}
+
+/* 알림판 — 🏛️ 창립자 동상 0 / 5 (1줄 요약) */
+.founder-line{ margin:0 0 10px; padding:9px 11px; border-radius:12px; background:linear-gradient(180deg,#fff8e4,#ffefc2); border:1px solid #f2d388; }
+:root[data-theme="dark"] .founder-line{ background:linear-gradient(180deg,#2a2313,#1c170b); border-color:#6b5622; }
+.founder-line .fl-head{ display:flex; align-items:baseline; gap:6px; flex-wrap:wrap; }
+.founder-line .fl-title{ font-size:13px; font-weight:800; color:#6b4708; }
+:root[data-theme="dark"] .founder-line .fl-title{ color:#ffd257; }
+.founder-line .fl-sub{ font-size:11px; font-weight:600; color:#8a6a2a; }
+:root[data-theme="dark"] .founder-line .fl-sub{ color:#d9b45a; }
+.founder-line .fl-chips{ display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
+.founder-line .fl-chip{ font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px; background:#7a3d00; color:#ffe6b0; }
+.founder-line .fl-chip.is-off{ opacity:.55; }

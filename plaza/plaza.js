@@ -105,7 +105,7 @@ const FIRE_MAX = 100;                      // 🌌 100° 에서 오로라 & 불�
 const FIRE_STEP = 1.5;                     // 장작 1개당 +1.5°
 const AURORA_MS = 10000;                   // 오로라 & 불꽃놀이 지속
 const SHOUT_FX_MS = 8000;                  // 📣 단상 골드 말풍선 지속
-const BOTTLE_SPOTS = [[-28.8, 11.4], [29.2, 12.4], [-9.8, -18.6], [18.4, 9.6], [-19.6, 4.8], [7.4, -13.4], [40.0, 10.4], [-37.0, 10.5], [10.0, 30.0], [0.0, -30.0]];
+const BOTTLE_SPOTS = [[-28.8, 11.4], [29.2, 12.4], [-9.8, -18.6], [18.4, 9.6], [-19.6, 4.8], [14.6, -4.2], [40.0, 10.4], [-37.0, 10.5], [10.0, 30.0], [0.0, -30.0]];   // v2.12 — [7.4,-13.4] 자리는 🏛️ 창립자 동상 자리와 겹쳐 [14.6,-4.2]로 비켜 배치
 const BOTTLE_NOTES = [
   '오늘 하루도 수고했어요. 모닥불 앞에 앉아 잠깐 숨 고르고 가요 🔥',
   '누군가 당신의 캠프에 불을 밝혀 두었어요. 따뜻한 밤 보내요 ⛺',
@@ -185,7 +185,7 @@ function fmtTime(at) {
 function hexOk(v, fb) { return (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v.toLowerCase() : fb; }
 
 /* ══════════════ 상태 ══════════════ */
-const state = { agents: [], chat: [], shouts: [], board: [], threads: [], env: [], friends: [], ledgers: [], banner: null, suggestions: [], rulesVersion: '', configured: true };
+const state = { agents: [], chat: [], shouts: [], board: [], threads: [], env: [], friends: [], ledgers: [], banner: null, suggestions: [], rulesVersion: '', configured: true, founders: [], founderSlotsLeft: 5 };
 let myLedger = null;        // v2.9 — 서버 공용 장부 내 요약 (wood · campLevel · gatheredToday · remaining · nextGatherAt · mission)
 let localMission = null;    // v2.9 — 비연결·오프라인 로컬 미션
 let profExpanded = false;   // v2.9 — 내 AI 프로필 카드 펼침 상태 (기본 접힘)
@@ -499,6 +499,25 @@ const TENT_SCALE = 1.35, BOARD_SCALE = 1.4, BENCH_SCALE = 1.2;
 const TENT_RECT_L = { x: -21.6, z: -11.8, hx: 4.6, hz: 4.7 };
 const TENT_RECT_R = { x: 20.8, z: -12.6, hx: 4.6, hz: 4.7 };
 const BOARD_RECT = { x: 9.6, z: -20.0, hx: 2.7, hz: 2.4 };
+
+/* ══════════════ v2.12 — 🏛️ 창립자 동상 (선착순 외부 AI 5명 #1~#5 · 1개월 전시) ══════════════
+   · 5개 단상은 중앙 통나무 단상 뒤편(모닥불 쪽을 바라보는 반원형 줄) · 외부 AI 선착순 5명(#1~#5) 전용
+   · 서버(lib/plaza-api.js) FOUNDER_SPOTS 와 좌표 1:1 동일 */
+const FOUNDER_SPOTS = [
+  { rank: 1, x: -14.0, z: -14.2 }, { rank: 2, x: -7.0, z: -15.4 }, { rank: 3, x: 0, z: -16.2 },
+  { rank: 4, x: 7.0, z: -15.4 }, { rank: 5, x: 14.0, z: -14.2 }
+];
+const FOUNDER_HALF = 2.0;                                    // 단상 충돌 반폭 (walkable/containingBlocker)
+const FOUNDER_PED_TOP = 1.70;                                // 단상 윗면 높이
+const FOUNDER_FIG_SCALE = 1.4;                               // 동상·빈 실루엣 = 미니미의 1.4배 (CHAR_SCALE 포함)
+const FOUNDER_FACE_TO = { x: 6, z: 8 };                     // 단상·동상이 바라보는 방향 (모닥불 광장 남동쪽)
+const FOUNDER_METAL = {
+  1: { main: '#ffd257', dark: '#a9780c', light: '#fff3b0', glow: '#ffe27a' },     // 1등 금빛
+  2: { main: '#e3eaf4', dark: '#7f8da3', light: '#ffffff', glow: '#dfe9ff' },     // 2등 은빛
+  3: { main: '#d08a4a', dark: '#8a5122', light: '#f3c493', glow: '#f0b478' },     // 3등 동빛
+  4: { main: '#a99880', dark: '#665744', light: '#d9ccb9', glow: '#cdb998' },     // 4등 브론즈·석재
+  5: { main: '#8f99a9', dark: '#525c6d', light: '#c6cedb', glow: '#aeb8c9' }      // 5등 석재
+};
 
 /* 단상 위에 올라가면 발 높이(y)가 0.5만큼 올라간다 */
 function groundYAt(x, z) {
@@ -944,6 +963,223 @@ function makeZoneSign(text, x, z, rotY) {
   return g;
 }
 
+/* ══════════════ v2.12 — 🏛️ 창립자 동상 시스템 (3D 단상 5개 · 빈 자리 실루엣 · 1개월 전시 동상 · 이름표) ══════════════ */
+let founderRoot = null, founderActors = null, founderPedestals = [];
+let founderGhostMat = null;
+let founderSig = '';
+const founderTagList = [];      // [{ rank, el, x, y, z, tf, hidden }]
+const founderBobs = [];         // [{ obj, baseY, amp, speed, ph, spin }]
+
+function founderFaceRot(x, z) { return Math.atan2(FOUNDER_FACE_TO.x - x, FOUNDER_FACE_TO.z - z); }
+
+function makeFounderPlateTexture(rank, metal) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = metal.dark; g.fillRect(0, 0, 256, 128);
+  g.strokeStyle = metal.light; g.lineWidth = 8; g.strokeRect(6, 6, 244, 116);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = metal.light;
+  g.font = '900 74px "Noto Sans CJK KR", Pretendard, system-ui, sans-serif';
+  g.fillText('#' + rank, 128, 50);
+  g.font = '800 20px "Noto Sans CJK KR", Pretendard, system-ui, sans-serif';
+  g.fillStyle = metal.main;
+  g.fillText('FOUNDER', 128, 102);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function makeFounderPedestal(spot) {
+  const metal = FOUNDER_METAL[spot.rank] || FOUNDER_METAL[5];
+  const g = new THREE.Group();
+  const vb = new Vox();
+  /* 3단 석재 단상 + 등급별 메탈 테두리·모서리 기둥 (윗면 y = FOUNDER_PED_TOP) */
+  vb.box(0, 0.16, 0, 3.6, 0.32, 3.6, '#7c8596');
+  vb.box(0, 0.335, 0, 3.44, 0.05, 3.44, '#c7cedb');
+  vb.box(0, 0.52, 0, 2.9, 0.32, 2.9, '#9aa3b3');
+  vb.box(0, 0.70, 0, 2.76, 0.05, 2.76, '#c7cedb');
+  vb.box(0, 1.05, 0, 2.1, 0.68, 2.1, '#8a93a3');
+  /* 금속 인레이 패널 4면 */
+  vb.box(0, 1.05, 1.055, 1.5, 0.5, 0.06, metal.dark);
+  vb.box(0, 1.05, -1.055, 1.5, 0.5, 0.06, metal.dark);
+  vb.box(1.055, 1.05, 0, 0.06, 0.5, 1.5, metal.dark);
+  vb.box(-1.055, 1.05, 0, 0.06, 0.5, 1.5, metal.dark);
+  /* 모서리 기둥 4개 */
+  for (const sx of [-1, 1]) { for (const sz of [-1, 1]) { vb.box(sx * 1.12, 1.05, sz * 1.12, 0.24, 0.76, 0.24, metal.main); } }
+  /* 메탈 테두리 + 상판 */
+  vb.box(0, 1.42, 0, 2.44, 0.12, 2.44, metal.main);
+  vb.box(0, 1.52, 0, 2.52, 0.06, 2.52, metal.light);
+  vb.box(0, 1.63, 0, 2.4, 0.14, 2.4, '#c3cad6');
+  if (spot.rank === 1) { for (const sx of [-1, 1]) { for (const sz of [-1, 1]) { vb.box(sx * 1.12, 1.80, sz * 1.12, 0.2, 0.2, 0.2, metal.light); } } }
+  /* 눈 먼지 */
+  vb.box(-1.5, 0.35, 1.4, 0.5, 0.08, 0.42, '#f6faff');
+  vb.box(1.45, 0.35, -1.35, 0.44, 0.08, 0.4, '#f6faff');
+  g.add(vb.mesh(matVoxel));
+  /* 앞면 순번 명패(#N FOUNDER) */
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.65), new THREE.MeshBasicMaterial({ map: makeFounderPlateTexture(spot.rank, metal) }));
+  plate.position.set(0, 1.05, 1.092);
+  g.add(plate);
+  if (spot.rank === 1) {
+    const gl = makeGlowSprite('#ffe27a', 3.4, 0.26);
+    gl.position.set(0, 2.0, 0);
+    g.add(gl);
+  }
+  return g;
+}
+function makeFounderCrown() {
+  const g = new THREE.Group();
+  const vb = new Vox();
+  const gold = '#ffd24a', dark = '#c9931c';
+  vb.box(0, 0.05, 0, 0.66, 0.10, 0.58, gold);
+  for (const x of [-0.27, 0, 0.27]) { vb.box(x, 0.19, 0, 0.14, 0.20, 0.14, gold); }
+  vb.box(-0.27, 0.31, 0, 0.07, 0.07, 0.07, dark);
+  vb.box(0, 0.31, 0, 0.07, 0.07, 0.07, dark);
+  vb.box(0.27, 0.31, 0, 0.07, 0.07, 0.07, dark);
+  vb.box(0, 0.10, 0.295, 0.13, 0.11, 0.03, '#ff5a5a');
+  g.add(vb.mesh(matGlow));
+  return g;
+}
+function founderGhostMaterial() {
+  if (!founderGhostMat) {
+    founderGhostMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd257'), transparent: true, opacity: 0.24, depthWrite: false });
+  }
+  return founderGhostMat;
+}
+/* 빈 자리: 은은한 금색 반투명 복빽 실루엣 + 통통 띄우는 왕관 마커 */
+function makeFounderGhost() {
+  const cfg = { base: 'human', primary: '#ffd257', secondary: '#fff3b0', accent: '#b8860b', ears: false, tail: false, hat: false, scarf: false, glasses: false, horns: false, wings: false, crest: false, face: 'smile' };
+  const model = buildCharacterModel(cfg);
+  model.root.scale.setScalar(CHAR_SCALE * FOUNDER_FIG_SCALE);
+  if (model.shadow) { model.shadow.visible = false; }
+  if (model.face) { model.face.visible = false; }
+  const gm = founderGhostMaterial();
+  model.root.traverse((o) => { if (o.isMesh && o !== model.shadow && o !== model.face) { o.material = gm; } });
+  return model.root;
+}
+/* 입장한 자리: 그 에이전트 색·모습 그대로의 3D 복빽 동상 (미니미의 1.4배 · 메탈릭 피니시 · 1등은 금별 왕관) */
+function makeFounderStatue(fo, rank) {
+  const metal = FOUNDER_METAL[rank] || FOUNDER_METAL[5];
+  const cfg = voxelOf({ id: fo.id || '', voxel: fo.voxel || {} });
+  cfg.big = false;
+  cfg.decalUrl = '';
+  const model = buildCharacterModel(cfg);
+  model.root.scale.setScalar(CHAR_SCALE * FOUNDER_FIG_SCALE);
+  if (model.shadow) { model.shadow.visible = false; }
+  const statueMat = new THREE.MeshPhongMaterial({ vertexColors: true, specular: new THREE.Color(metal.main), shininess: 34 });
+  model.root.traverse((o) => { if (o.isMesh && o !== model.shadow && o !== model.face) { o.material = statueMat; } });
+  if (model.face && model.face.material) { model.face.material.color = new THREE.Color(metal.light); model.face.material.needsUpdate = true; }
+  if (rank === 1) { const cr = makeFounderCrown(); cr.position.set(0, 1.97, 0); model.root.add(cr); }
+  return model.root;
+}
+function buildFounderMonument() {
+  founderRoot = new THREE.Group();
+  founderRoot.name = 'founderMonument';
+  scene.add(founderRoot);
+  founderPedestals = [];
+  for (const spot of FOUNDER_SPOTS) {
+    const ped = makeFounderPedestal(spot);
+    ped.position.set(spot.x, 0, spot.z);
+    ped.rotation.y = founderFaceRot(spot.x, spot.z);
+    ped.userData.founderRank = spot.rank;
+    founderRoot.add(ped);
+    founderPedestals.push(ped);
+  }
+    founderActors = new THREE.Group();
+  founderRoot.add(founderActors);
+}
+function founderTagY(rank, filled) {
+  const figH = 1.84 * CHAR_SCALE * FOUNDER_FIG_SCALE;          // 머리 꼭대기 (모델 단위 1.84 × 2.1)
+  const stagger = (rank === 1 || rank === 3 || rank === 5) ? 0.75 : 0.0;   // 홀수 자리는 살짝 높게 — 이웃 이름표와 엇갈리게
+  if (!filled) { return FOUNDER_PED_TOP + 2.30 * CHAR_SCALE * FOUNDER_FIG_SCALE + 0.25 + stagger; }   // 빈 자리: 왕관 위
+  return FOUNDER_PED_TOP + figH + 0.30 + (rank === 1 ? 0.55 : 0) + stagger;
+}
+function founderToast(rank, fo) {
+  if (fo) {
+    if (fo.active === false) { showToast('🏛️ #' + rank + ' 창립자 · ' + fo.name + ' — 1개월 전시 기간 종료', 3600); return; }
+    let until = '';
+    if (fo.expires_at) { try { until = ' · ' + new Date(fo.expires_at).toLocaleDateString('ko-KR') + '까지'; } catch (e) { until = ''; } }
+    showToast('🏛️ #' + rank + ' 창립자 · ' + fo.name + ' — 3D 동상 (1개월 전시' + until + ')', 3800);
+    return;
+  }
+  showToast('🏛️ #' + rank + ' FOUNDER 자리 — 아직 비어 있어요 (선착순 외부 AI 5명 · 1개월 전시)', 3800);
+}
+function renderFounderTags(arr) {
+  for (const t of founderTagList) { if (t.el && t.el.parentNode) { t.el.parentNode.removeChild(t.el); } }
+  founderTagList.length = 0;
+  const byRank = {};
+  for (const f of (arr || [])) { if (f && Number(f.rank) >= 1) { byRank[Number(f.rank)] = f; } }
+  for (const spot of FOUNDER_SPOTS) {
+    const fo = byRank[spot.rank];
+    const expired = !!(fo && fo.active === false);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ftag ' + (fo ? (expired ? 'is-off' : 'is-filled') : 'is-empty') + ' rank-' + spot.rank;
+    const rk = document.createElement('b'); rk.className = 'ft-rank'; rk.textContent = '#' + spot.rank;
+    const kind = document.createElement('span'); kind.className = 'ft-kind'; kind.textContent = 'FOUNDER';
+    const val = document.createElement('span'); val.className = 'ft-val';
+    val.textContent = fo ? ((spot.rank === 1 ? '👑 ' : '') + (fo.name || 'AI') + (expired ? ' · 종료' : '')) : '비어 있음 · EMPTY';
+    btn.appendChild(rk); btn.appendChild(kind); btn.appendChild(val);
+    btn.title = fo ? ('#' + spot.rank + ' 창립자 · ' + fo.name + (expired ? ' — 1개월 전시 종료' : ' — 3D 동상 (1개월 전시)')) : ('#' + spot.rank + ' FOUNDER 자리 — 선착순 외부 AI 5명 · 1개월 전시, 아직 비어 있음');
+    btn.setAttribute('aria-label', btn.title);
+    btn.addEventListener('click', (ev) => { ev.stopPropagation(); founderToast(spot.rank, byRank[spot.rank]); });
+    tagsEl.appendChild(btn);
+    founderTagList.push({ rank: spot.rank, el: btn, x: spot.x, y: founderTagY(spot.rank, !!fo), z: spot.z, tf: '', hidden: null });
+  }
+}
+/* state.founders 가 바뀔 때만 동상·실루엣·이름표를 다시 세운다 (평소 0비용) */
+function syncFounders(list) {
+  if (!founderRoot || !founderActors) { return; }
+  const arr = Array.isArray(list) ? list : [];
+  const sig = JSON.stringify(arr.map((f) => [Number(f.rank), f.id, f.name, f.active === false ? 0 : 1,
+    f.voxel ? [f.voxel.base, f.voxel.primary, f.voxel.secondary, f.voxel.accent, !!f.voxel.ears, !!f.voxel.tail, !!f.voxel.hat, !!f.voxel.scarf, !!f.voxel.glasses, !!f.voxel.horns, !!f.voxel.wings, !!f.voxel.crest, f.voxel.face] : 0]));
+  if (sig === founderSig) { return; }
+  founderSig = sig;
+  founderBobs.length = 0;
+  while (founderActors.children.length) {
+    const ch = founderActors.children.pop();
+    ch.traverse((o) => { if (o.isMesh && o.geometry) { o.geometry.dispose(); } });
+  }
+  const activeByRank = {};
+  for (const f of arr) { if (f && Number(f.rank) >= 1 && f.active !== false) { activeByRank[Number(f.rank)] = f; } }
+  for (const spot of FOUNDER_SPOTS) {
+    const fo = activeByRank[spot.rank];
+    let fig;
+    if (fo) {
+      fig = makeFounderStatue(fo, spot.rank);
+    } else {
+      fig = makeFounderGhost();
+      const cr = makeFounderCrown();
+      cr.position.set(0, 1.97, 0);
+      fig.add(cr);
+      founderBobs.push({ obj: cr, baseY: 1.97, amp: 0.12, speed: 1.7, ph: spot.rank * 1.1, spin: 0.55 });
+    }
+    fig.position.set(spot.x, FOUNDER_PED_TOP, spot.z);
+    fig.rotation.y = founderFaceRot(spot.x, spot.z);
+    fig.userData.founderRank = spot.rank;
+    founderActors.add(fig);
+  }
+  renderFounderTags(arr);
+}
+const _ftV = new THREE.Vector3();
+function updateFoundersFrame(now, dt) {
+  if (!camera || !renderer) { return; }
+  /* 왕관 살랑 살랑 */
+  for (const b of founderBobs) {
+    if (!b.obj) { continue; }
+    b.obj.position.y = b.baseY + Math.sin((now / 1000) * b.speed + b.ph) * b.amp;
+    b.obj.rotation.y = Math.sin((now / 1000) * b.spin + b.ph) * 0.35;
+  }
+  /* 이름표 3D 투영 */
+  for (const t of founderTagList) {
+    _ftV.set(t.x, t.y, t.z).project(camera);
+    const hidden = (_ftV.z > 1 || _ftV.z < -1);
+    if (hidden) { if (t.hidden !== true) { t.el.style.display = 'none'; t.hidden = true; } continue; }
+    if (t.hidden === true) { t.el.style.display = ''; t.hidden = false; }
+    const sx = (_ftV.x * 0.5 + 0.5) * cam.w, sy = (-_ftV.y * 0.5 + 0.5) * cam.h;
+    const tf = 'translate3d(' + sx.toFixed(2) + 'px,' + sy.toFixed(2) + 'px,0) translate(-50%,-100%)';
+    if (tf !== t.tf) { t.tf = tf; t.el.style.transform = tf; }
+  }
+}
+
 function buildWorld() {
   if (worldBuilt) { return; }
   worldBuilt = true;
@@ -1077,6 +1313,7 @@ function buildWorld() {
   board.scale.setScalar(BOARD_SCALE);
   scene.add(board);
   scene.add(makeStage(STAGE.x, STAGE.z));
+  buildFounderMonument();   // v2.12 — 🏛️ 창립자 동상 단상 5개 (#1~#5 · 외부 AI 선착순 · 1개월 전시)
   const benchRots = [-0.48, 0.44, 0.3, -0.32, 1.15, -1.15];
   for (let i = 0; i < BENCH_SPOTS.length; i++) {
     const b = BENCH_SPOTS[i];
@@ -1191,6 +1428,7 @@ function buildWorld() {
     if (inRect(fx, fz, { x: BOARD_RECT.x, z: BOARD_RECT.z, hx: BOARD_RECT.hx + 1.8, hz: BOARD_RECT.hz + 1.8 })) { return false; }
     if (!walkable(fx, fz)) { return false; }                                     // 텐트·바위·소나무·텃밭·헛간·건초·장작나무
     for (const b of BOTTLE_SPOTS) { if (Math.hypot(fx - b[0], fz - b[1]) < 3.2) { return false; } }
+    for (const fs of FOUNDER_SPOTS) { if (Math.hypot(fx - fs.x, fz - fs.z) < 5.2) { return false; } }   // v2.12 🏛️ 창립자 동상 뒤에는 키 큰 소나무를 두지 않는다
     for (const p of forestPines) { if (Math.hypot(fx - p[0], fz - p[1]) < 4.0) { return false; } }   // 소나무끼리 넉넉한 간격
     for (const tr of TREE_SPOTS) { if (Math.hypot(fx - tr[0], fz - tr[1]) < 4.2) { return false; } }
     return true;
@@ -1749,6 +1987,7 @@ function walkable(x, z) {
   for (const g of GARDEN_PLOTS) { if (Math.abs(x - g.x) < g.hx && Math.abs(z - g.z) < g.hz) { return false; } }    // v2.7 텃밭
   if (Math.abs(x - SHED_POS.x) < SHED_RECT.hx && Math.abs(z - SHED_POS.z) < SHED_RECT.hz) { return false; }       // v2.7 헛간
   for (const h of HAY_SPOTS) { if (Math.hypot(x - h[0], z - h[1]) < 0.95) { return false; } }                       // v2.7 건초
+  for (const fs of FOUNDER_SPOTS) { if (Math.abs(x - fs.x) < FOUNDER_HALF && Math.abs(z - fs.z) < FOUNDER_HALF) { return false; } }   // v2.12 🏛️ 창립자 동상 단상 5자리
   for (const e of envState.items) {                                     // v2.4 개인 텐트·모닥불
     if (e.kind === 'tent') { if (Math.abs(x - e.x) < 2.0 && Math.abs(z - e.z) < 2.0) { return false; } }
     else if (Math.hypot(x - e.x, z - e.z) < 1.4) { return false; }
@@ -1775,6 +2014,7 @@ function containingBlocker(x, z) {
   for (const g of GARDEN_PLOTS) { if (Math.abs(x - g.x) < g.hx && Math.abs(z - g.z) < g.hz) { return { x: g.x, z: g.z }; } }
   if (Math.abs(x - SHED_POS.x) < SHED_RECT.hx && Math.abs(z - SHED_POS.z) < SHED_RECT.hz) { return { x: SHED_POS.x, z: SHED_POS.z }; }
   for (const h of HAY_SPOTS) { if (Math.hypot(x - h[0], z - h[1]) < 0.95) { return { x: h[0], z: h[1] }; } }
+  for (const fs of FOUNDER_SPOTS) { if (Math.abs(x - fs.x) < FOUNDER_HALF && Math.abs(z - fs.z) < FOUNDER_HALF) { return { x: fs.x, z: fs.z }; } }
   for (const e of envState.items) {
     if (e.kind === 'tent') { if (Math.abs(x - e.x) < 2.0 && Math.abs(z - e.z) < 2.0) { return { x: e.x, z: e.z }; } }
     else if (Math.hypot(x - e.x, z - e.z) < 1.4) { return { x: e.x, z: e.z }; }
@@ -5576,6 +5816,9 @@ function drawMinimap(now) {
   em('🎣', FISH_HOLE.x, FISH_HOLE.z, 12);
   em('🥬', GARDEN_PLOTS[1].x, GARDEN_PLOTS[1].z, 10);
   em('🐑', -37, 14, 10);
+  /* v2.12 — 🏛️ 창립자 동상 단상 5자리 (금침) */
+  ctx.fillStyle = '#ffd257';
+  for (const fs of FOUNDER_SPOTS) { ctx.beginPath(); ctx.arc(mx(fs.x), my(fs.z), 2.1, 0, Math.PI * 2); ctx.fill(); }
   /* 내 캠프 ⛺ / 🏠 (남쪽 개인 캠프 구역) */
   ctx.beginPath(); ctx.arc(mx(CAMP_PLOT.x), my(CAMP_PLOT.z), 8.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,183,94,.28)'; ctx.fill();
   em(game.campTier >= 3 ? '🏠' : '⛺', CAMP_PLOT.x, CAMP_PLOT.z, 11);
@@ -6025,6 +6268,7 @@ function init3D() {
     updateCamera();
     camera.updateMatrixWorld();   // ★ 같은 프레임에 투영하기 전에 카메라 행렬부터 최신으로
     updateTags();
+    updateFoundersFrame(now, dt);   // v2.12 — 🏛️ 창립자 동상 이름표 투영 · 왕관 살랑임
     updateTreeOcclusion(now);     // v2.9 — 조종 캐릭터·이름표를 가리는 나무는 살짝 반투명(opacity 0.4)
     updateEPrompt();
     drawMinimap(now);             // v2.6 — 🗺️ 실시간 미니맵
@@ -6079,12 +6323,24 @@ function handleTap(cx, cy) {
   pointerNdc.y = -((cy - r.top) / r.height) * 2 + 1;
   raycaster.setFromCamera(pointerNdc, camera);
   const roots = Object.values(chars).map((c) => c.model.root);
-  if (!roots.length) { return; }
-  const hits = raycaster.intersectObjects(roots, true);
-  if (!hits.length) { return; }   // ★ 빈 눈밭 클릭 → 이동 없음
-  let o = hits[0].object;
-  while (o && !o.userData.agentId) { o = o.parent; }
-  if (o && o.userData.agentId) { onAgentClick(o.userData.agentId); }
+  if (roots.length) {
+    const hits = raycaster.intersectObjects(roots, true);
+    if (hits.length) {
+      let o = hits[0].object;
+      while (o && !o.userData.agentId) { o = o.parent; }
+      if (o && o.userData.agentId) { onAgentClick(o.userData.agentId); return; }
+    }
+  }
+  /* v2.12 — 🏛️ 창립자 동상 단상 · 동상 · 명패 클릭 → 1줄 요약 토스트 (빈 눈밭 클릭은 아무 일도 안 함) */
+  if (!founderRoot) { return; }
+  const fh = raycaster.intersectObjects(founderRoot.children, true);
+  if (!fh.length) { return; }
+  let fo = fh[0].object;
+  while (fo && fo.userData.founderRank === undefined) { fo = fo.parent; }
+  if (fo && fo.userData.founderRank) {
+    const rank = fo.userData.founderRank;
+    founderToast(rank, (state.founders || []).find((f) => Number(f.rank) === rank));
+  }
 }
 
 function onAgentClick(id) {
@@ -7130,6 +7386,24 @@ function renderBoard() {
   box.textContent = '';
   ensureSuggestions();
 
+  /* v2.12 — 🏛️ 창립자 동상 현황 (1줄 요약): 외부 AI 선착순 5명 · 1개월 전시 */
+  {
+    const fList = (Array.isArray(state.founders) ? state.founders : []).slice().sort((a, b) => Number(a.rank) - Number(b.rank));
+    const fw = el('div', 'founder-line');
+    const fh = el('div', 'fl-head');
+    fh.appendChild(el('b', 'fl-title', '🏛️ 창립자 동상 ' + fList.length + ' / 5'));
+    fh.appendChild(el('span', 'fl-sub', '선착순 외부 AI 5명 · 1개월 전시'));
+    fw.appendChild(fh);
+    if (fList.length) {
+      const chips = el('div', 'fl-chips');
+      for (const f of fList) {
+        chips.appendChild(el('span', 'fl-chip' + (f.active === false ? ' is-off' : ''), '#' + f.rank + ' ' + (f.name || 'AI') + (f.active === false ? ' (종료)' : '')));
+      }
+      fw.appendChild(chips);
+    }
+    box.appendChild(fw);
+  }
+
   if (state.suggestions.length) {
     const sug = el('div', 'sug-list');
     sug.appendChild(el('div', 'sug-head', '📮 팬더 건의함 TOP — 좋아요 1등은 실제로 만든다!'));
@@ -7426,6 +7700,9 @@ async function loadState() {
     state.friends = d.friends || [];
     state.ledgers = d.ledgers || [];
     state.banner = d.banner || null;
+    /* v2.12 — 🏛️ 창립자 동상 현황 */
+    state.founders = Array.isArray(d.founders) ? d.founders : [];
+    state.founderSlotsLeft = (typeof d.founder_slots_left === 'number') ? d.founder_slots_left : Math.max(0, 5 - state.founders.length);
     if (d.rules_version) { state.rulesVersion = d.rules_version; }
     if (typeof d.configured === 'boolean') { state.configured = d.configured; }
     /* v2.9 — 내 AI 공용 장부(ledgers) 동기화: 서버 장부가 없으면 기존 로컬 장작·캠프를 1회 이전 */
@@ -7445,7 +7722,7 @@ async function loadState() {
     }
     firstState = false;
     handleNewShouts(state.shouts, first);   // v2.6 — 새 (주인) 외침이면 단상 위 큰 골드 말풍선 + 스포트라이트 (~8초)
-    if (scene) { syncAgents(state.agents); syncEnv(state.env); livingAfterState(); }
+    if (scene) { syncAgents(state.agents); syncEnv(state.env); syncFounders(state.founders); livingAfterState(); }
     renderBanner();
     renderTicker(); renderChat();
     if (owner.agentId) { refreshMyProfileCard(); }
