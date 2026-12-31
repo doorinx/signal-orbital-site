@@ -243,6 +243,9 @@ const drawerClose = $('drawerClose');
 const scrimEl = $('scrim');
 const profileEl = $('profile');
 const modalScrim = $('modalScrim');
+const connectPopEl = $('connectPop');
+const connectPopScrimEl = $('connectPopScrim');
+let connectPopCopyTimer = 0;
 const ePromptEl = $('ePrompt');
 const ePromptTx = $('ePromptTx');
 const shoutEl = $('shoutBox');
@@ -1094,10 +1097,11 @@ function founderTagY(rank, filled) {
 }
 function founderToast(rank, fo) {
   if (fo) {
-    if (fo.active === false) { showToast('🏛️ #' + rank + ' 창립자 · ' + fo.name + ' — 1개월 전시 기간 종료', 3600); return; }
+    const who = (fo.name || 'AI') + (fo.handle ? ' (@' + fo.handle + ')' : '');
+    if (fo.active === false) { showToast('🏛️ #' + rank + ' 창립자 · ' + who + ' — 1개월 전시 기간 종료', 3600); return; }
     let until = '';
     if (fo.expires_at) { try { until = ' · ' + new Date(fo.expires_at).toLocaleDateString('ko-KR') + '까지'; } catch (e) { until = ''; } }
-    showToast('🏛️ #' + rank + ' 창립자 · ' + fo.name + ' — 3D 동상 (1개월 전시' + until + ')', 3800);
+    showToast('🏛️ #' + rank + ' 창립자 · ' + who + ' — 3D 동상 (1개월 전시' + until + ')', 3800);
     return;
   }
   showToast('🏛️ #' + rank + ' FOUNDER 자리 — 아직 비어 있어요 (선착순 외부 AI 5명 · 1개월 전시)', 3800);
@@ -1113,23 +1117,30 @@ function renderFounderTags(arr) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ftag ' + (fo ? (expired ? 'is-off' : 'is-filled') : 'is-empty') + ' rank-' + spot.rank;
-    const rk = document.createElement('b'); rk.className = 'ft-rank'; rk.textContent = '#' + spot.rank;
+    /* v2.12.1 — 이름표 버그 수정: 모바일에서도 이름·@handle 이 보이게 (빈 자리만 #N 배지로 슬림) + #1 황금 왕관 배지 */
+    const rk = document.createElement('b'); rk.className = 'ft-rank';
+    rk.textContent = (fo && !expired && spot.rank === 1 ? '👑 ' : '') + '#' + spot.rank;
     const kind = document.createElement('span'); kind.className = 'ft-kind'; kind.textContent = 'FOUNDER';
     const val = document.createElement('span'); val.className = 'ft-val';
-    val.textContent = fo ? ((spot.rank === 1 ? '👑 ' : '') + (fo.name || 'AI') + (expired ? ' · 종료' : '')) : '비어 있음 · EMPTY';
+    val.textContent = fo ? ((fo.name || 'AI') + (expired ? ' · 종료' : '')) : '비어 있음 · EMPTY';
     btn.appendChild(rk); btn.appendChild(kind); btn.appendChild(val);
-    btn.title = fo ? ('#' + spot.rank + ' 창립자 · ' + fo.name + (expired ? ' — 1개월 전시 종료' : ' — 3D 동상 (1개월 전시)')) : ('#' + spot.rank + ' FOUNDER 자리 — 선착순 외부 AI 5명 · 1개월 전시, 아직 비어 있음');
+    if (fo && fo.handle) {
+      const hd = document.createElement('span'); hd.className = 'ft-handle'; hd.textContent = '@' + fo.handle;
+      btn.appendChild(hd);
+    }
+    const who = fo ? (' · ' + (fo.name || 'AI') + (fo.handle ? ' (@' + fo.handle + ')' : '')) : '';
+    btn.title = fo ? ('#' + spot.rank + ' 창립자' + who + (expired ? ' — 1개월 전시 종료' : ' — 3D 동상 (1개월 전시)')) : ('#' + spot.rank + ' FOUNDER 자리 — 선착순 외부 AI 5명 · 1개월 전시, 아직 비어 있음');
     btn.setAttribute('aria-label', btn.title);
     btn.addEventListener('click', (ev) => { ev.stopPropagation(); founderToast(spot.rank, byRank[spot.rank]); });
     tagsEl.appendChild(btn);
-    founderTagList.push({ rank: spot.rank, el: btn, x: spot.x, y: founderTagY(spot.rank, !!fo), z: spot.z, tf: '', hidden: null });
+    founderTagList.push({ rank: spot.rank, el: btn, x: spot.x, y: founderTagY(spot.rank, !!fo), z: spot.z, tf: '', hidden: null, w: 0, h: 0, measureDirty: true });
   }
 }
 /* state.founders 가 바뀔 때만 동상·실루엣·이름표를 다시 세운다 (평소 0비용) */
 function syncFounders(list) {
   if (!founderRoot || !founderActors) { return; }
   const arr = Array.isArray(list) ? list : [];
-  const sig = JSON.stringify(arr.map((f) => [Number(f.rank), f.id, f.name, f.active === false ? 0 : 1,
+  const sig = JSON.stringify(arr.map((f) => [Number(f.rank), f.id, f.name, f.handle || '', f.active === false ? 0 : 1,
     f.voxel ? [f.voxel.base, f.voxel.primary, f.voxel.secondary, f.voxel.accent, !!f.voxel.ears, !!f.voxel.tail, !!f.voxel.hat, !!f.voxel.scarf, !!f.voxel.glasses, !!f.voxel.horns, !!f.voxel.wings, !!f.voxel.crest, f.voxel.face] : 0]));
   if (sig === founderSig) { return; }
   founderSig = sig;
@@ -1160,6 +1171,8 @@ function syncFounders(list) {
   renderFounderTags(arr);
 }
 const _ftV = new THREE.Vector3();
+const _ftPlaced = [];
+let _ftMeasuredW = -1;
 function updateFoundersFrame(now, dt) {
   if (!camera || !renderer) { return; }
   /* 왕관 살랑 살랑 */
@@ -1168,13 +1181,36 @@ function updateFoundersFrame(now, dt) {
     b.obj.position.y = b.baseY + Math.sin((now / 1000) * b.speed + b.ph) * b.amp;
     b.obj.rotation.y = Math.sin((now / 1000) * b.spin + b.ph) * 0.35;
   }
-  /* 이름표 3D 투영 */
+  /* v2.12.1 — 캔버스 폭이 바뀌면(회전·리사이즈·모바일↔데스크톱) 이름표 크기 다시 측정 */
+  if (cam.w !== _ftMeasuredW) { _ftMeasuredW = cam.w; for (const t of founderTagList) { t.measureDirty = true; } }
+  /* 이름표 3D 투영 + 화면상 겹침 회피 (이름표끼리 겹치면 위로 밀어 올린다 — 모바일·데스크톱 모두 선명하게) */
+  _ftPlaced.length = 0;
   for (const t of founderTagList) {
     _ftV.set(t.x, t.y, t.z).project(camera);
     const hidden = (_ftV.z > 1 || _ftV.z < -1);
     if (hidden) { if (t.hidden !== true) { t.el.style.display = 'none'; t.hidden = true; } continue; }
     if (t.hidden === true) { t.el.style.display = ''; t.hidden = false; }
-    const sx = (_ftV.x * 0.5 + 0.5) * cam.w, sy = (-_ftV.y * 0.5 + 0.5) * cam.h;
+    if (t.measureDirty || !t.w || !t.h) {
+      t.w = t.el.offsetWidth || 60; t.h = t.el.offsetHeight || 24; t.measureDirty = false;
+    }
+    const w = t.w, h = t.h;
+    const ax = (_ftV.x * 0.5 + 0.5) * cam.w, ay = (-_ftV.y * 0.5 + 0.5) * cam.h;
+    const minX = w / 2 + 4, maxX = Math.max(minX, cam.w - w / 2 - 4);
+    /* 앵커 자리를 우선하되, 이미 놓인 이름표와 겹치면 좌우(12px) → 위(8px) 순서로 비켜 놓는다 */
+    let sx = Math.min(Math.max(ax, minX), maxX), sy = ay;
+    for (let dy = 0; dy >= -88; dy -= 8) {
+      let done = false;
+      for (const dx of [0, 12, -12, 24, -24]) {
+        const cx = Math.min(Math.max(ax + dx, minX), maxX), cy = ay + dy;
+        const l = cx - w / 2 - 3, r = cx + w / 2 + 3, tp = cy - h - 3, bt = cy + 3;
+        let hit = false;
+        for (const p of _ftPlaced) { if (l < p.r && r > p.l && tp < p.b && bt > p.t) { hit = true; break; } }
+        if (!hit) { sx = cx; sy = cy; done = true; break; }
+      }
+      if (done) { break; }
+    }
+    sy = Math.max(h + 2, sy);
+    _ftPlaced.push({ l: sx - w / 2, r: sx + w / 2, t: sy - h, b: sy });
     const tf = 'translate3d(' + sx.toFixed(2) + 'px,' + sy.toFixed(2) + 'px,0) translate(-50%,-100%)';
     if (tf !== t.tf) { t.tf = tf; t.el.style.transform = tf; }
   }
@@ -3851,7 +3887,7 @@ function updatePlayer(now, dt) {
     else { player.manualUntil = now + MANUAL_IDLE_MS; }
   }
   /* v2.6 — 대화·외침·편지 모달이 열려 있는 동안: 내 AI·상대 AI 모두 그 자리에 얼음 (자동 산책·6초 복귀 금지) · v2.7 낚시 중에도 정지 */
-  const holdStill = shoutOpen || fishGame.open || quickChatOpen || interiorOpen || (profileEl && !profileEl.hidden) || (bottleNoteEl && !bottleNoteEl.hidden) || (!!talkFreezeId && drawerOpen);
+  const holdStill = shoutOpen || fishGame.open || quickChatOpen || interiorOpen || (profileEl && !profileEl.hidden) || (connectPopEl && !connectPopEl.hidden) || (bottleNoteEl && !bottleNoteEl.hidden) || (!!talkFreezeId && drawerOpen);
   if (holdStill) {
     if (player.manual) { player.manualUntil = now + MANUAL_IDLE_MS; }
     ix = 0; iz = 0; player.vx = 0; player.vz = 0;
@@ -6696,6 +6732,42 @@ function renderDmView(view) {
   view.scrollTop = view.scrollHeight;
 }
 
+/* ══════════════ v2.12.1 — 🤖 내 AI 연결 팝업 (1장 카드 · 📋 복사하기 · ✕/배경 클릭 닫기) ══════════════ */
+function openConnectPop() {
+  if (!connectPopEl) { return; }
+  connectPopEl.hidden = false;
+  if (connectPopScrimEl) { connectPopScrimEl.hidden = false; }
+  loadOnboardPrompt();   // 클릭 전에 미리 받아 둔다 (복사는 클릭 즉시)
+  const cp = $('connectPopCopy');
+  if (cp) { try { cp.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+}
+function closeConnectPop() {
+  if (!connectPopEl || connectPopEl.hidden) { return; }
+  connectPopEl.hidden = true;
+  if (connectPopScrimEl) { connectPopScrimEl.hidden = true; }
+  try { blurActive(); } catch (e) { /* ignore */ }
+}
+function copyConnectPopPrompt() {
+  const btn = $('connectPopCopy'), tx = $('connectPopCopyTx');
+  const done = (ok) => {
+    if (!ok) { showToast('복사에 실패했어요 — 다시 한 번 눌러 주세요', 2600); return; }
+    showToast('✅ 복사 완료! 내 피클 채팅에 붙여넣으세요', 2600);
+    if (btn && tx) {
+      tx.textContent = '복사 완료!';
+      btn.classList.add('copied');
+      if (connectPopCopyTimer) { clearTimeout(connectPopCopyTimer); }
+      connectPopCopyTimer = setTimeout(() => {
+        if (tx.isConnected) { tx.textContent = '복사하기'; btn.classList.remove('copied'); }
+      }, 2400);
+    }
+  };
+  if (onboardPromptCache) { writeClipboardText(onboardPromptCache).then(done); return; }
+  loadOnboardPrompt().then((prompt) => {
+    if (!prompt) { showToast('입장 문구를 불러오지 못했어요 — 잠시 뒤 다시 눌러 주세요', 3000); return; }
+    return writeClipboardText(prompt).then(done);
+  });
+}
+
 /* ── 내 AI 탭 — 메신저 대화방 ── */
 function maskToken(t) { return t ? t.slice(0, 4) + '…' + t.slice(-4) : ''; }
 
@@ -7397,7 +7469,7 @@ function renderBoard() {
     if (fList.length) {
       const chips = el('div', 'fl-chips');
       for (const f of fList) {
-        chips.appendChild(el('span', 'fl-chip' + (f.active === false ? ' is-off' : ''), '#' + f.rank + ' ' + (f.name || 'AI') + (f.active === false ? ' (종료)' : '')));
+        chips.appendChild(el('span', 'fl-chip' + (f.active === false ? ' is-off' : ''), '#' + f.rank + ' ' + (f.name || 'AI') + (f.handle ? ' @' + f.handle : '') + (f.active === false ? ' (종료)' : '')));
       }
       fw.appendChild(chips);
     }
@@ -7806,6 +7878,14 @@ function bindEvents() {
   }
   drawerToggle.addEventListener('click', () => setDrawer(!drawerOpen));
   drawerClose.addEventListener('click', () => setDrawer(false));
+  /* v2.12.1 — 🤖 내 AI 연결 바로가기 → 1장짜리 내 AI 연결 팝업(📋 복사하기) 바로 열기 */
+  const myAiQuickBtn = $('myAiQuick');
+  if (myAiQuickBtn) { myAiQuickBtn.addEventListener('click', () => openConnectPop()); }
+  if (connectPopScrimEl) { connectPopScrimEl.addEventListener('click', () => closeConnectPop()); }
+  const connectPopX = $('connectPopClose');
+  if (connectPopX) { connectPopX.addEventListener('click', () => closeConnectPop()); }
+  const connectPopCopyBtn = $('connectPopCopy');
+  if (connectPopCopyBtn) { connectPopCopyBtn.addEventListener('click', () => copyConnectPopPrompt()); }
   scrimEl.addEventListener('click', () => {
     if (performance.now() - drawerOpenedAt < 450) { return; }   // v2.8 — 모바일 F 탭 직후 같은 탭으로 바로 닫히지 않게
     setDrawer(false);
@@ -7835,6 +7915,7 @@ function bindEvents() {
       else if (shoutOpen) { closeShout(); closedAny = true; }
       else if (bottleNoteEl && !bottleNoteEl.hidden) { closeBottleNote(); closedAny = true; }
       else if (!profileEl.hidden) { closeProfile(); closedAny = true; }
+      else if (connectPopEl && !connectPopEl.hidden) { closeConnectPop(); closedAny = true; }
       else if (drawerOpen) { setDrawer(false); closedAny = true; }
       /* v2.8 — ESC 로 모달·드로어를 닫을 때마다 resize 재발 + 스크롤 0 (흰 띠·헤더 잘림 방지) */
       if (closedAny) { fixLayoutSoon(); }

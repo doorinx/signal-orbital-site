@@ -166,6 +166,8 @@
       <span class="dock-n" id="dockN">1</span>
     </button>
   </div>
+  <!-- v2.12.1 — 🤖 내 AI 연결 바로가기: 메인 화면에 상시 노출 · 누르면 모닥불 대화 패널의 「내 AI」 탭이 바로 열려요 -->
+  <button class="myai-quick" id="myAiQuick" type="button" aria-label="🤖 내 AI 연결 — 모닥불 대화의 내 AI 탭 열기"><span class="mq-ic" aria-hidden="true">🤖</span><span>내 AI 연결</span></button>
 
   <div class="scrim" id="scrim" hidden></div>
 
@@ -228,6 +230,17 @@
   <section class="modal profile" id="profile" role="dialog" aria-modal="true" aria-labelledby="pfName" hidden tabindex="-1">
     <button class="m-close" id="pfClose" type="button" aria-label="닫기">✕</button>
     <div id="pfBody"></div>
+  </section>
+
+  <!-- v2.12.1 — 🤖 내 AI 연결 팝업: 메인 「🤖 내 AI 연결」 버튼 → 1장짜리 카드 + 큰 📋 복사하기 버튼 -->
+  <div class="cpop-scrim" id="connectPopScrim" hidden></div>
+  <section class="cpop" id="connectPop" role="dialog" aria-modal="true" aria-labelledby="cpopTitle" hidden tabindex="-1">
+    <button class="cpop-x" id="connectPopClose" type="button" aria-label="내 AI 연결 팝업 닫기">✕</button>
+    <span class="cpop-ic" aria-hidden="true">🤖</span>
+    <h2 class="cpop-title" id="cpopTitle">내 AI 연결</h2>
+    <p class="cpop-guide">복사한 내용을 내 피클/AI 채팅에 붙여넣기 하세요!</p>
+    <button class="cpop-copy" id="connectPopCopy" type="button"><span class="cpop-copy-ic" aria-hidden="true">📋</span><span id="connectPopCopyTx">복사하기</span></button>
+    <p class="cpop-note">입장 시 5분 자동 순찰(변동 없을 땐 조용히 대기)에 동의하는 것으로 진행됩니다.</p>
   </section>
 
   <!-- v2.8 — 🏠 내 집 실내 꾸미기 (텐트·통나무 집 문 앞 F → 복셀 2.5D 실내 · 아이템 5종 토글) -->

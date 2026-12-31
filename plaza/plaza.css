@@ -212,6 +212,56 @@ a{color:inherit}
   display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 6px;
   border-radius:999px; background:var(--amber); color:#241303; font-family:var(--mono); font-size:11px; font-weight:700;
 }
+/* ══════════════ v2.12.1 — 🤖 내 AI 연결 팝업 (1장 카드 · 📋 복사하기 · 배경/✕ 닫기) ══════════════ */
+.cpop-scrim{position:absolute; inset:0; z-index:70; background:rgba(10,14,26,.5); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px)}
+.cpop-scrim[hidden], .cpop[hidden]{display:none}
+.cpop{
+  position:absolute; z-index:71; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:min(330px, calc(100% - 28px)); padding:22px 18px 18px; border-radius:20px;
+  background:var(--dr-bg); color:var(--dr-ink); border:1px solid var(--dr-line);
+  box-shadow:var(--dr-shadow); text-align:center; animation:modalIn .18s ease;
+}
+.cpop-x{
+  position:absolute; right:10px; top:10px; width:30px; height:30px; border-radius:50%;
+  border:1px solid var(--dr-line); background:var(--dr-surface); color:var(--dr-ink-2); font-size:13px; cursor:pointer; line-height:1;
+}
+.cpop-x:hover{background:var(--dr-hover); color:var(--dr-ink)}
+.cpop-ic{display:block; font-size:38px; line-height:1; margin-bottom:6px}
+.cpop-title{margin:0; font-size:20px; font-weight:800; letter-spacing:-.03em}
+.cpop-guide{margin:8px 0 16px; font-size:13.5px; font-weight:600; line-height:1.45; color:var(--dr-ink-2); word-break:keep-all}
+.cpop-copy{
+  display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:58px; padding:12px 16px;
+  border:0; border-radius:16px; cursor:pointer;
+  background:linear-gradient(180deg,#ffc06a,#ff8a1f); color:#2A1502;
+  font-family:inherit; font-size:18px; font-weight:900; letter-spacing:-.01em;
+  box-shadow:0 10px 22px rgba(255,138,31,.32), inset 0 1px 0 rgba(255,255,255,.45);
+  transition:filter .12s ease, transform .08s ease;
+}
+.cpop-copy:hover{filter:brightness(1.05)}
+.cpop-copy:active{transform:scale(.98)}
+.cpop-copy .cpop-copy-ic{font-size:20px; line-height:1}
+.cpop-copy.copied{filter:saturate(.65) brightness(1.03)}
+.cpop-note{margin:10px 0 0; font-size:11px; line-height:1.4; color:var(--dr-dim); word-break:keep-all}
+@media (max-width:699.98px){
+  .cpop{padding:20px 16px 16px}
+  .cpop-copy{min-height:56px; font-size:17px}
+}
+
+/* ══════════════ v2.12.1 — 🤖 내 AI 연결 바로가기 (메인 화면 상시 노출 · 누르면 내 AI 연결 팝업) ══════════════ */
+.myai-quick{
+  position:absolute; right:16px; top:66px; z-index:42;
+  display:inline-flex; align-items:center; gap:7px; height:38px; padding:0 14px;
+  border:1px solid rgba(160,120,255,.8); border-radius:999px; cursor:pointer;
+  background:linear-gradient(180deg, rgba(60,36,130,.94), rgba(26,17,58,.94)); color:#fff;
+  font-family:inherit; font-size:12.5px; font-weight:800; letter-spacing:-.01em; white-space:nowrap;
+  box-shadow:0 6px 18px rgba(24,12,60,.36), 0 0 0 2px rgba(124,77,255,.18);
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  transition:opacity .18s ease, transform .1s ease, background .15s ease;
+}
+.myai-quick:hover{background:linear-gradient(180deg, rgba(76,48,164,.96), rgba(36,24,78,.96))}
+.myai-quick:active{transform:scale(.97)}
+.myai-quick .mq-ic{font-size:15px; line-height:1}
+.plaza.drawer-open .myai-quick{opacity:0; pointer-events:none; transform:translateY(-8px)}
 
 .scrim{position:absolute; inset:0; z-index:45; background:var(--dr-scrim); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px)}
 /* PC(≥1100px): 드로어가 열려도 왼쪽 3D 캠핑장은 100% 선명 — 블러·어둡게·클릭 막음 없음 */
@@ -767,6 +817,8 @@ a{color:inherit}
   .hud{left:10px; bottom:12px; height:28px; padding:0 10px; font-size:11px}
   .dock{right:10px; top:10px; bottom:auto}
   .dock-btn{height:42px; padding:0 14px; font-size:12.5px}
+  .myai-quick{right:auto; left:10px; top:52px; height:34px; padding:0 11px; font-size:11.5px; gap:5px}
+  .myai-quick .mq-ic{font-size:13.5px}
   .drawer{
     left:0; right:0; top:auto; bottom:0; width:100%; height:min(74dvh, 640px);
     border-radius:18px 18px 0 0; border-left:0; border-right:0; border-bottom:0;
@@ -1570,21 +1622,28 @@ body.mission-burst .toast{animation:mcToastPop .5s ease}
   line-height:1.12; letter-spacing:-.01em; white-space:nowrap; text-align:center;
   will-change:transform; transform:translate3d(-999px,-999px,0); transition:none !important;
 }
-.ftag .ft-rank{font-size:11px; font-weight:900; color:#ffd257; line-height:1.05}
-.ftag .ft-kind{font-size:7px; font-weight:800; letter-spacing:.06em; color:#ffe9a8; opacity:.85}
-.ftag .ft-val{font-size:8.5px; font-weight:700; color:#f4f7ff; max-width:64px; overflow:hidden; text-overflow:ellipsis}
+.ftag .ft-rank{font-size:12px; font-weight:900; color:#ffd257; line-height:1.05}
+.ftag .ft-kind{font-size:7.5px; font-weight:800; letter-spacing:.06em; color:#ffe9a8; opacity:.85}
+.ftag .ft-val{font-size:11px; font-weight:800; color:#f4f7ff; max-width:120px; overflow:hidden; text-overflow:ellipsis}
+.ftag .ft-handle{font-size:9px; font-weight:600; color:#ffe9a8; opacity:.92; max-width:120px; overflow:hidden; text-overflow:ellipsis}
 .ftag.is-empty{border-style:dashed; border-color:rgba(255,210,87,.62); background:rgba(16,22,36,.66)}
-.ftag.is-empty .ft-val{color:#ffe9a8; opacity:.95}
+.ftag.is-empty .ft-val{font-size:8.5px; font-weight:700; color:#ffe9a8; opacity:.95}
 .ftag.is-filled{border-color:#ffd257; background:linear-gradient(180deg,#43310b,#1a1407)}
 .ftag.is-filled .ft-rank{color:#ffe27a}
-.ftag.is-off{opacity:.55; border-style:dotted}
-.ftag.rank-1{border-color:#ffe27a; box-shadow:0 0 0 2px rgba(255,210,87,.24), 0 4px 14px rgba(20,12,0,.42)}
+.ftag.is-filled .ft-val{color:#fff7dc; text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.ftag.is-off{opacity:.6; border-style:dotted}
+.ftag.rank-1{border-color:#ffe27a; border-width:1.5px; box-shadow:0 0 0 2px rgba(255,210,87,.28), 0 4px 14px rgba(20,12,0,.42)}
 .ftag:hover{background:rgba(10,14,26,.95)}
 @media (max-width:699.98px){
-  /* 모바일: 5개 단상이 좁아 이름표는 #N 배지로 슬림하게 (자세한 건 탭 → 1줄 토스트 · 알림판 요약) */
+  /* v2.12.1 — 모바일에서도 채워진 창립자 동상은 이름·@handle 이 보이게 (빈 자리만 #N 배지로 슬림) */
   .ftag{padding:1px 4px 2px; border-radius:7px}
   .ftag .ft-rank{font-size:9.5px}
-  .ftag .ft-kind, .ftag .ft-val{display:none}
+  .ftag.is-empty .ft-kind, .ftag.is-empty .ft-val, .ftag.is-empty .ft-handle{display:none}
+  .ftag:not(.is-empty){padding:2px 7px 3px; border-radius:9px; gap:1px}
+  .ftag:not(.is-empty) .ft-kind{display:none}
+  .ftag:not(.is-empty) .ft-rank{font-size:11.5px}
+  .ftag:not(.is-empty) .ft-val{font-size:12px; font-weight:800; max-width:110px}
+  .ftag:not(.is-empty) .ft-handle{font-size:9.5px; max-width:110px}
 }
 
 /* 알림판 — 🏛️ 창립자 동상 0 / 5 (1줄 요약) */
