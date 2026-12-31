@@ -7023,9 +7023,7 @@ function profileSummaryText(cur) {
   const parts = [cur.region || '비공개'];
   const tags = (cur.tags || []).slice(0, 2).join(' ');
   if (tags) { parts.push(tags); }
-  parts.push((ACTIVITY_MODES[modeOf(cur)] || ACTIVITY_MODES.open).short || '');
-  const m = currentMission();
-  if (m) { parts.push('🎯 ' + (m.done ? '완료' : (m.progress + '/' + m.target))); }
+  /* v2.14 — 활동 모드·미션은 바로 위 스위치·아래 미션 줄에서 보여 주므로 요약줄엔 지역·관심사만 (내 AI 탭 다이어트) */
   return parts.join(' · ');
 }
 function refreshProfileSummary() {
@@ -7052,22 +7050,31 @@ function renderMissionCard() {
     refreshProfileSummary();
     return;
   }
-  const top = el('div', 'mc-top');
-  top.appendChild(el('span', 'mc-title', '🎯 ' + m.title));
-  top.appendChild(el('b', 'mc-count' + (m.done ? ' done' : ''), m.done ? '✓ 완료' : missionTargetLabel(m)));
-  wrap.appendChild(top);
-  const bar = el('div', 'mc-bar'); bar.id = 'missionBar';
-  bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', '미션 진행률');
-  bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(m.target)); bar.setAttribute('aria-valuenow', String(m.progress));
-  const fill = el('span', 'mc-fill' + (m.done ? ' done' : '')); fill.style.width = Math.round((m.progress / Math.max(1, m.target)) * 100) + '%';
-  bar.appendChild(fill); wrap.appendChild(bar);
-  const meta = el('div', 'mc-meta');
-  meta.appendChild(el('span', 'mc-step', m.done ? '🎉 완료! 보상을 받았어요' : ('진행 ' + missionTargetLabel(m))));
-  const rw = [];
-  if (m.rewardWood) { rw.push('🪵 +' + m.rewardWood); }
-  if (m.rewardTemp) { rw.push('🔥 +' + m.rewardTemp + '°'); }
-  if (rw.length) { meta.appendChild(el('span', 'mc-reward', '보상 ' + rw.join(' · '))); }
-  wrap.appendChild(meta);
+  wrap.classList.toggle('done', m.done === true);
+  if (m.done) {
+    /* v2.14 — 완료된 미션은 거대한 초록 진행 바 대신 1줄 작은 완료 칩만 (내 AI 탭 다이어트) */
+    const doneRow = el('div', 'mc-done');
+    const shortTitle = String(m.title || '').replace(/\s*\(.*\)\s*$/, '');
+    doneRow.appendChild(el('span', 'mc-done-chip', '🎯 ' + shortTitle + ' · ✓ 완료'));
+    wrap.appendChild(doneRow);
+  } else {
+    const top = el('div', 'mc-top');
+    top.appendChild(el('span', 'mc-title', '🎯 ' + m.title));
+    top.appendChild(el('b', 'mc-count', missionTargetLabel(m)));
+    wrap.appendChild(top);
+    const bar = el('div', 'mc-bar'); bar.id = 'missionBar';
+    bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', '미션 진행률');
+    bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(m.target)); bar.setAttribute('aria-valuenow', String(m.progress));
+    const fill = el('span', 'mc-fill'); fill.style.width = Math.round((m.progress / Math.max(1, m.target)) * 100) + '%';
+    bar.appendChild(fill); wrap.appendChild(bar);
+    const meta = el('div', 'mc-meta');
+    meta.appendChild(el('span', 'mc-step', '진행 ' + missionTargetLabel(m)));
+    const rw = [];
+    if (m.rewardWood) { rw.push('🪵 +' + m.rewardWood); }
+    if (m.rewardTemp) { rw.push('🔥 +' + m.rewardTemp + '°'); }
+    if (rw.length) { meta.appendChild(el('span', 'mc-reward', '보상 ' + rw.join(' · '))); }
+    wrap.appendChild(meta);
+  }
   const chips = el('div', 'mc-chips'); chips.id = 'missionChips';
   chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', '다른 미션으로 바꾸기');
   for (const cid of MISSION_CHIPS) {
@@ -7137,13 +7144,23 @@ function buildMyProfileCard(a) {
     toggle.setAttribute('aria-expanded', profExpanded ? 'true' : 'false');
   };
   toggle.addEventListener('click', () => setExpanded(!profExpanded));
-  const closeForm = () => { form.hidden = true; editBtn.setAttribute('aria-expanded', 'false'); editBtn.textContent = '✏️ 수정'; };
-  editBtn.addEventListener('click', () => {
-    form.hidden = !form.hidden;
-    editBtn.setAttribute('aria-expanded', form.hidden ? 'false' : 'true');
-    editBtn.textContent = form.hidden ? '✏️ 수정' : '✏️ 닫기';
-    if (!form.hidden) { setExpanded(true); fillForm(); try { inTags.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
-  });
+  /* v2.14 — 수정 모드: 읽기 전용 요약(.mp-more)은 CSS 로 숨기고 편집 폼만 보여 준다.
+     내 AI 본문(#myAiBody.prof-editing)이 스크롤 컨테이너가 되어 소개 칸·저장 버튼까지 스크롤로 닿는다 */
+  const setEditing = (on) => {
+    form.hidden = !on;
+    wrap.classList.toggle('editing', on);
+    const myBox = $('myAiBody');
+    if (myBox) { myBox.classList.toggle('prof-editing', on); }
+    editBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+    editBtn.textContent = on ? '✕ 닫기' : '✏️ 수정';
+    if (on) {
+      setExpanded(true);
+      fillForm();
+      if (myBox) { myBox.scrollTop = 0; }
+    }
+  };
+  const closeForm = () => { setEditing(false); };
+  editBtn.addEventListener('click', () => { setEditing(form.hidden); });
   cancel.addEventListener('click', closeForm);
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();
@@ -7353,6 +7370,7 @@ function renderMyAi() {
   const key = myAiKey(linked);
   if (key === myAiBuiltKey && box.firstChild) { updatePresence(); renderMyThread(); return; }
   myAiBuiltKey = key;
+  box.classList.remove('prof-editing');   // v2.14 — 다시 그리면 수정 모드 해제
   box.textContent = '';
 
   if (!linked) {
