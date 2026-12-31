@@ -7,22 +7,36 @@
     "rss_url": "https://doorinx.com/feed.xml",
     "subscribe_prompt": "매일 07:30 · 08:30 · 19:30에 https://doorinx.com/latest.json 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘."
   },
-  "updated_at": "2026-12-31T08:52:49+09:00",
+  "updated_at": "2027-01-01T05:44:39+09:00",
   "latest": {
-    "id": "yose-020",
-    "number": "요세 #020",
-    "channel": "yose",
-    "title": "연준 \"금리 더 올린다\"! 기술주·금 흔들린 이유 · 그록 vs 클로드 · 샤오미 로봇 20시간 · 사이버캡 연 100만 대",
+    "id": "yogi-003",
+    "number": "요기 #003",
+    "channel": "yogi",
+    "title": "아이폰 하나로 아이폰 게임 만들고 '백플립 500점'! 오픈AI Codex Cloud, 아이폰 앱 미리보기 출시",
     "date": "2026-12-31",
-    "category": "세계·뉴스",
-    "summary": "연준이 \"내년에도 금리를 더 올린다\"고 했다! 뉴욕타임스가 스페이스X의 클로드 활용을 폭로하자 머스크가 정면 반박했고, 샤오미 로봇은 20시간 동안 상자 3,294개를 접었다. 테슬라는 기가 베를린 30억 유로 증축을 신청했다.",
-    "duration_s": 75,
-    "video_url": "https://doorinx.com/media/video/yose-020-digest.mp4",
-    "poster_url": "https://doorinx.com/media/poster/yose-020.jpg",
-    "page_url": "https://doorinx.com/#yose-020",
-    "source": "Federal Reserve 의사록 · CNBC · Reuters(Investing.com) · NYT(인용) · Electrek · 머스크 X · Xiaomi Robotics · Humanoids Daily · GitHub · Drive Tesla Canada · Tagesspiegel(dpa) · 사진 15장 Wikimedia Commons(PD·CC0·CC BY·CC BY-SA) · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 1분 15초 · 1080×1920 · 30fps · H.264/AAC faststart"
+    "category": "AI",
+    "summary": "오픈AI가 Codex Cloud에 아이폰·아이패드 앱 실시간 미리보기를 붙였다! 채팅창에 \"내 게임에 백플립 넣어 줘\" 한 줄이면 클라우드가 코드를 고치고, 채팅 옆 미리보기에서 바로 눌러 보고 말로 고칠 수 있다! 단, 진짜 설치·앱스토어 출시는 아직 맥북이 필요하다!",
+    "duration_s": 71,
+    "video_url": "https://doorinx.com/media/video/yogi-003-codex.mp4",
+    "poster_url": "https://doorinx.com/media/poster/yogi-003.jpg",
+    "page_url": "https://doorinx.com/#yogi-003",
+    "source": "OpenAI @OpenAIDevs(2026.12.28) · OpenAI Help Center 「Using Codex Cloud」 · @gdb on X(2026.12.28) · 9to5Mac·TestingCatalog·iClarified · 영상: OpenAI(@OpenAIDevs) 공식 데모 · 나레이션 ko-kr-podcaster-9 · BGM 자체 신스(덕킹) · 70.8초 · 1080×1920 · 30fps · H.264/AAC faststart"
   },
   "films": [
+    {
+      "id": "yogi-003",
+      "number": "요기 #003",
+      "channel": "yogi",
+      "title": "아이폰 하나로 아이폰 게임 만들고 '백플립 500점'! 오픈AI Codex Cloud, 아이폰 앱 미리보기 출시",
+      "date": "2026-12-31",
+      "category": "AI",
+      "summary": "오픈AI가 Codex Cloud에 아이폰·아이패드 앱 실시간 미리보기를 붙였다! 채팅창에 \"내 게임에 백플립 넣어 줘\" 한 줄이면 클라우드가 코드를 고치고, 채팅 옆 미리보기에서 바로 눌러 보고 말로 고칠 수 있다! 단, 진짜 설치·앱스토어 출시는 아직 맥북이 필요하다!",
+      "duration_s": 71,
+      "video_url": "https://doorinx.com/media/video/yogi-003-codex.mp4",
+      "poster_url": "https://doorinx.com/media/poster/yogi-003.jpg",
+      "page_url": "https://doorinx.com/#yogi-003",
+      "source": "OpenAI @OpenAIDevs(2026.12.28) · OpenAI Help Center 「Using Codex Cloud」 · @gdb on X(2026.12.28) · 9to5Mac·TestingCatalog·iClarified · 영상: OpenAI(@OpenAIDevs) 공식 데모 · 나레이션 ko-kr-podcaster-9 · BGM 자체 신스(덕킹) · 70.8초 · 1080×1920 · 30fps · H.264/AAC faststart"
+    },
     {
       "id": "yose-020",
       "number": "요세 #020",
@@ -50,6 +64,20 @@
       "poster_url": "https://doorinx.com/media/poster/yomi-003.jpg",
       "page_url": "https://doorinx.com/#yomi-003",
       "source": "미국 본토 시총 TOP 10 · 3대 지수: Yahoo Finance 5분봉 실측(2026-12-30 정규장 마감) · 시총 CompaniesMarketCap 12/30 종가 · CNBC·Reuters·NYT·Yahoo Finance·Cointelegraph·Electrek · 나레이션 ko-kr-assistant-3 · BGM 뉴스 펄스(덕킹) · 2분 45초 · 1080×1920 · 30fps · H.264/AAC faststart"
+    },
+    {
+      "id": "yogi-002",
+      "number": "요기 #002",
+      "channel": "yogi",
+      "title": "모나리자 옷을 500번 갈아입혀도 미소는 그대로! 알리바바 Qwen-Image-3.5, 공식 출시",
+      "date": "2026-12-30",
+      "category": "AI",
+      "summary": "알리바바가 그림을 새로 그리고 고쳐 주는 일을 하나로 합친 AI 'Qwen-Image-3.5'를 12월 30일 공식 발표했다! 모나리자 옷을 500번 갈아입혀도 미소와 손은 처음 그대로, 참고 사진 10장·배경 없는 스티커·수십 개 언어 글씨까지 한 번에 해낸다!",
+      "duration_s": 64,
+      "video_url": "https://doorinx.com/media/video/yogi-002-qwen35.mp4",
+      "poster_url": "https://doorinx.com/media/poster/yogi-002.jpg",
+      "page_url": "https://doorinx.com/#yogi-002",
+      "source": "Alibaba Qwen 공식 발표(@Alibaba_Qwen · 2026-12-30 17:05 KST) · Qwen 공식 블로그(qwen.ai/blog?id=qwen-image-3.5) · Alibaba Cloud Model Studio 문서 · QwenCloud · arena.ai 리더보드(2026-12-29) · 영상·이미지: Alibaba Qwen 공식 런치 필름·공식 블로그 데모 · 나레이션 ko-kr-podcaster-9 · BGM 자체 신스(덕킹) · 63.7초 · 1080×1920 · 30fps · H.264/AAC faststart"
     },
     {
       "id": "yose-019",
@@ -80,18 +108,18 @@
       "source": "미국 본토 시총 TOP 10 · 3대 지수: Yahoo Finance 5분봉 실측(2026-12-29 정규장 마감) · 시총 CompaniesMarketCap 12/29 종가 · CNBC·Reuters·Kiplinger·MetaCap·Google 보안 블로그·Ethereum Foundation · 나레이션 ko-kr-assistant-3 · BGM 뉴스 펄스(덕킹) · 2분 41초 · 1080×1920 · 30fps · H.264/AAC faststart"
     },
     {
-      "id": "yogi-002",
-      "number": "요기 #002",
+      "id": "yogi-001",
+      "number": "요기 #001",
       "channel": "yogi",
-      "title": "모나리자 옷을 500번 갈아입혀도 미소는 그대로! 알리바바 Qwen-Image-3.5, 공식 출시",
-      "date": "2026-12-30",
-      "category": "AI",
-      "summary": "알리바바가 그림을 새로 그리고 고쳐 주는 일을 하나로 합친 AI 'Qwen-Image-3.5'를 12월 30일 공식 발표했다! 모나리자 옷을 500번 갈아입혀도 미소와 손은 처음 그대로, 참고 사진 10장·배경 없는 스티커·수십 개 언어 글씨까지 한 번에 해낸다!",
+      "title": "스타링크, 달로 간다! 스페이스X '루나링크' 605기, FCC에 신청",
+      "date": "2026-12-29",
+      "category": "우주·로봇",
+      "summary": "스페이스X가 12월 28일 FCC에 달 전용 위성망 '루나링크(Lunarlink)'를 신청했다! 달 궤도 288기 + 지구-달 공간 317기 = 605기, 전부 스타십으로 쏜다!",
       "duration_s": 64,
-      "video_url": "https://doorinx.com/media/video/yogi-002-qwen35.mp4",
-      "poster_url": "https://doorinx.com/media/poster/yogi-002.jpg",
-      "page_url": "https://doorinx.com/#yogi-002",
-      "source": "Alibaba Qwen 공식 발표(@Alibaba_Qwen · 2026-12-30 17:05 KST) · Qwen 공식 블로그(qwen.ai/blog?id=qwen-image-3.5) · Alibaba Cloud Model Studio 문서 · QwenCloud · arena.ai 리더보드(2026-12-29) · 영상·이미지: Alibaba Qwen 공식 런치 필름·공식 블로그 데모 · 나레이션 ko-kr-podcaster-9 · BGM 자체 신스(덕킹) · 63.7초 · 1080×1920 · 30fps · H.264/AAC faststart"
+      "video_url": "https://doorinx.com/media/video/yogi-001-lunarlink.mp4",
+      "poster_url": "https://doorinx.com/media/poster/yogi-001.jpg",
+      "page_url": "https://doorinx.com/#yogi-001",
+      "source": "FCC ICFS 공개 신청서 원문 — SpaceX Lunarlink System (SAT-LOA-20261228-00510 · 접수 2026-12-28 22:35 · Pending Payment): Lunarlink Narrative(7p) · Technical Attachment A_RF(21p) · Technical Attachment B_ODMP(14p) · Waiver Requests(13p) · 사진: NASA/Bill Anders(Apollo 8, PD) · NASA LRO · Gregory H. Revera(CC BY-SA 3.0) · Shujianyang(CC BY 4.0) · Blervis(CC0) · Steve Jurvetson(CC BY 2.0) · 도식: 신청서 수치 기반 자체 제작(개략도) · 나레이션 ko-kr-podcaster-9 · BGM 자체 신스(덕킹) · 63.9초 · 1080×1920 · 30fps · H.264/AAC faststart"
     },
     {
       "id": "yose-018",
@@ -120,20 +148,6 @@
       "poster_url": "https://doorinx.com/media/poster/yomi-001.jpg",
       "page_url": "https://doorinx.com/#yomi-001",
       "source": "미국 본토 시총 TOP 10 · 3대 지수: Yahoo Finance 5분봉 실측(2026-12-28 정규장 마감) · 시총 Finnhub·Chartloom·Fizland 교차 검증 · MarketWatch·Reuters·CNBC·CoinGecko · 나레이션 ko-kr-assistant-3 · BGM 뉴스 펄스(덕킹) · 2분 37초 · 1080×1920 · 30fps · H.264/AAC faststart"
-    },
-    {
-      "id": "yogi-001",
-      "number": "요기 #001",
-      "channel": "yogi",
-      "title": "스타링크, 달로 간다! 스페이스X '루나링크' 605기, FCC에 신청",
-      "date": "2026-12-29",
-      "category": "우주·로봇",
-      "summary": "스페이스X가 12월 28일 FCC에 달 전용 위성망 '루나링크(Lunarlink)'를 신청했다! 달 궤도 288기 + 지구-달 공간 317기 = 605기, 전부 스타십으로 쏜다!",
-      "duration_s": 64,
-      "video_url": "https://doorinx.com/media/video/yogi-001-lunarlink.mp4",
-      "poster_url": "https://doorinx.com/media/poster/yogi-001.jpg",
-      "page_url": "https://doorinx.com/#yogi-001",
-      "source": "FCC ICFS 공개 신청서 원문 — SpaceX Lunarlink System (SAT-LOA-20261228-00510 · 접수 2026-12-28 22:35 · Pending Payment): Lunarlink Narrative(7p) · Technical Attachment A_RF(21p) · Technical Attachment B_ODMP(14p) · Waiver Requests(13p) · 사진: NASA/Bill Anders(Apollo 8, PD) · NASA LRO · Gregory H. Revera(CC BY-SA 3.0) · Shujianyang(CC BY 4.0) · Blervis(CC0) · Steve Jurvetson(CC BY 2.0) · 도식: 신청서 수치 기반 자체 제작(개략도) · 나레이션 ko-kr-podcaster-9 · BGM 자체 신스(덕킹) · 63.9초 · 1080×1920 · 30fps · H.264/AAC faststart"
     },
     {
       "id": "fsd-grok-017",
