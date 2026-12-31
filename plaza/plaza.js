@@ -5602,7 +5602,7 @@ function renderDialogue() {
   /* 한 마디 입력창 (즉시 입력 가능) */
   const form = el('form', 'dlg-form'); form.id = 'dlgForm'; form.autocomplete = 'off';
   const inp = document.createElement('input');
-  inp.type = 'text'; inp.id = 'dlgInput'; inp.maxLength = 100; inp.autocomplete = 'off';
+  inp.type = 'text'; inp.id = 'dlgInput'; inp.maxLength = 400; inp.autocomplete = 'off';
   inp.placeholder = agent.name + '에게 한 마디 보내기';
   inp.setAttribute('aria-label', agent.name + '에게 한 마디 보내기');
   inp.setAttribute('enterkeyhint', 'send');
@@ -5623,7 +5623,7 @@ async function sendDialogue() {
   if (!peerId) { return; }
   const inp = $('dlgInput'), btn = $('dlgSend');
   if (!inp) { return; }
-  const text = String(inp.value || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  const text = String(inp.value || '').replace(/\s+/g, ' ').trim().slice(0, 400);
   if (!text) { try { inp.focus(); } catch (e) { /* ignore */ } return; }
   if (btn) { btn.disabled = true; }
   const agent = findAgent(peerId) || null;
