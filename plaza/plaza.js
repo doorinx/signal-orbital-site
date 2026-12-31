@@ -42,6 +42,7 @@ const LS_CAMPFIRE = 'plaza_v25_campfire';  // v2.5 — 모닥불에 넣은 장�
 const LS_CAMP = 'plaza_v26_camp';          // 내 캠프 단계 (0 빈 돗자리 · 1 작은 텐트 · 2 큰 텐트 · 3 통나무 집) + 이름
 const LS_BOTTLE = 'plaza_v26_bottle';      // 하루 1번 유리병 편지 { date, taken }
 const LS_MM = 'plaza_v26_minimap';         // 미니맵 접힘 상태 ('min' | 'open')
+const LS_LABELS = 'plaza_v2121_labels';    // v2.12.1 — 🏷 이름표 ON/OFF ('1' | '0', 기본 ON)
 /* ── v2.7 ── */
 const LS_FISH = 'plaza_v27_fish';          // 🎣 오늘 낚은 물고기 수 { date, count, total }
 const LS_PROFILE = 'plaza_v27_profile';    // 🪪 내 AI 프로필 ✏️ 수정 덮어쓰기 { [id]: { region, tags, style, bio, gender } } (데모·오프라인 대비)
@@ -1119,16 +1120,14 @@ function renderFounderTags(arr) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ftag ' + (fo ? (expired ? 'is-off' : 'is-filled') : 'is-empty') + ' rank-' + spot.rank;
-    /* v2.12.1 — 이름표 버그 수정: 모바일에서도 이름·@handle 이 보이게 (빈 자리만 #N 배지로 슬림) + #1 황금 왕관 배지 */
+    /* v2.12.1 — 간판 다이어트: 3D 화면에는 초슬림 1줄 배지(#1 피클)만 · 이름·@handle·FOUNDER 등 긴 정보는 클릭 토스트·알림판 카드·title 에서 */
     const rk = document.createElement('b'); rk.className = 'ft-rank';
     rk.textContent = (fo && !expired && spot.rank === 1 ? '👑 ' : '') + '#' + spot.rank;
-    const kind = document.createElement('span'); kind.className = 'ft-kind'; kind.textContent = 'FOUNDER';
-    const val = document.createElement('span'); val.className = 'ft-val';
-    val.textContent = fo ? ((fo.name || 'AI') + (expired ? ' · 종료' : '')) : '비어 있음 · EMPTY';
-    btn.appendChild(rk); btn.appendChild(kind); btn.appendChild(val);
-    if (fo && fo.handle) {
-      const hd = document.createElement('span'); hd.className = 'ft-handle'; hd.textContent = '@' + fo.handle;
-      btn.appendChild(hd);
+    btn.appendChild(rk);
+    if (fo) {
+      const val = document.createElement('span'); val.className = 'ft-val';
+      val.textContent = (fo.name || 'AI') + (expired ? ' · 종료' : '');
+      btn.appendChild(val);
     }
     const who = fo ? (' · ' + (fo.name || 'AI') + (fo.handle ? ' (@' + fo.handle + ')' : '')) : '';
     btn.title = fo ? ('#' + spot.rank + ' 창립자' + who + (expired ? ' — 1개월 전시 종료' : ' — 3D 동상 (1개월 전시)')) : ('#' + spot.rank + ' FOUNDER 자리 — 선착순 외부 AI 5명 · 1개월 전시, 아직 비어 있음');
@@ -1190,7 +1189,7 @@ function updateFoundersFrame(now, dt) {
   for (const t of founderTagList) {
     _ftV.set(t.x, t.y, t.z).project(camera);
     const hidden = (_ftV.z > 1 || _ftV.z < -1);
-    if (hidden) { if (t.hidden !== true) { t.el.style.display = 'none'; t.hidden = true; } continue; }
+    if (hidden) { if (t.hidden !== true) { t.el.style.display = 'none'; t.hidden = true; } t.sx = -9999; t.sy = -9999; continue; }
     if (t.hidden === true) { t.el.style.display = ''; t.hidden = false; }
     if (t.measureDirty || !t.w || !t.h) {
       t.w = t.el.offsetWidth || 60; t.h = t.el.offsetHeight || 24; t.measureDirty = false;
@@ -1213,6 +1212,7 @@ function updateFoundersFrame(now, dt) {
     }
     sy = Math.max(h + 2, sy);
     _ftPlaced.push({ l: sx - w / 2, r: sx + w / 2, t: sy - h, b: sy });
+    t.sx = sx; t.sy = sy;
     const tf = 'translate3d(' + sx.toFixed(2) + 'px,' + sy.toFixed(2) + 'px,0) translate(-50%,-100%)';
     if (tf !== t.tf) { t.tf = tf; t.el.style.transform = tf; }
   }
@@ -2824,11 +2824,13 @@ function updateTags() {
     const hidden = (v.z > 1 || v.z < -1);
     if (hidden) {
       if (c.tagHidden !== true) { c.tag.style.display = 'none'; c.tagHidden = true; }
+      c.lastSx = -9999; c.lastSy = -9999;
       continue;
     }
     if (c.tagHidden === true) { c.tag.style.display = ''; c.tagHidden = false; }
     const sx = (v.x * 0.5 + 0.5) * w;
     const sy = (-v.y * 0.5 + 0.5) * h;
+    c.lastSx = sx; c.lastSy = sy;
     const tf = 'translate3d(' + sx.toFixed(2) + 'px,' + sy.toFixed(2) + 'px,0) translate(-50%,-100%)';
     if (tf !== c.lastTf) { c.lastTf = tf; c.tag.style.transform = tf; }
   }
@@ -2858,16 +2860,21 @@ function updateTags() {
     v.set(CAMP_PLOT.x, ty, CAMP_PLOT.z).project(camera);
     if (v.z > 1 || v.z < -1) {
       if (campTagEl.style.display !== 'none') { campTagEl.style.display = 'none'; }
+      campTagEl._sx = -9999; campTagEl._sy = -9999;
     } else {
       if (campTagEl.style.display === 'none') { campTagEl.style.display = ''; }
       if (campTagEl.hidden) { campTagEl.hidden = false; }
       const sx3 = (v.x * 0.5 + 0.5) * w, sy3 = (-v.y * 0.5 + 0.5) * h;
+      campTagEl._sx = sx3; campTagEl._sy = sy3;
       const tf3 = 'translate3d(' + sx3.toFixed(2) + 'px,' + sy3.toFixed(2) + 'px,0) translate(-50%,-100%)';
       if (tf3 !== campTagEl._tf) { campTagEl._tf = tf3; campTagEl.style.transform = tf3; }
-      const wantTx = tier >= 1 ? ('🏠 ' + campNameNow() + '의 캠프') : '⛺ 내 캠프 자리';
+      /* v2.12.1 간판 다이어트 — 3D 화면엔 초슬림 1줄("⛺ 시나몬 · Lv.1"), 긴 정보는 클릭 토스트·title 에서 */
+      const wantTx = tier >= 1 ? ((tier >= 3 ? '🏠 ' : '⛺ ') + campNameNow()) : '⛺ 내 캠프 자리';
+      const wantSub = tier >= 1 ? ('Lv.' + tier) : 'F';
       if (campTagTx !== wantTx && campTagNameEl) { campTagTx = wantTx; campTagNameEl.textContent = wantTx; }
-      const wantSub = tier >= 1 ? ('Lv.' + tier + ' ' + LEDGER_CAMP_NAMES[tier]) : 'F 로 치기';
       if (campTagSubTx !== wantSub && campTagSubEl) { campTagSubTx = wantSub; campTagSubEl.textContent = wantSub; }
+      const wantTitle = tier >= 1 ? (campNameNow() + '의 캠프 · Lv.' + tier + ' ' + LEDGER_CAMP_NAMES[tier]) : '내 캠프 자리 — F 로 텐트 치기';
+      if (campTagEl.title !== wantTitle) { campTagEl.title = wantTitle; }
     }
   }
   /* v2.12.1 — 🏕️ 이웃 AI 캠프 이름표 투영 (남쪽 캠프 구역 옆 자리 · "⛺ 피클의 캠프 / Lv.2 큰 텐트") */
@@ -2877,11 +2884,13 @@ function updateTags() {
     v.set(nc.x, ty, nc.z).project(camera);
     if (v.z > 1 || v.z < -1) {
       if (tEl.style.display !== 'none') { tEl.style.display = 'none'; }
+      nc.sx = -9999; nc.sy = -9999;
       continue;
     }
     if (tEl.style.display === 'none') { tEl.style.display = ''; }
     if (tEl.hidden) { tEl.hidden = false; }
     const sxN = (v.x * 0.5 + 0.5) * w, syN = (-v.y * 0.5 + 0.5) * h;
+    nc.sx = sxN; nc.sy = syN;
     const tfN = 'translate3d(' + sxN.toFixed(2) + 'px,' + syN.toFixed(2) + 'px,0) translate(-50%,-100%)';
     if (tfN !== nc.tf) { nc.tf = tfN; tEl.style.transform = tfN; }
   }
@@ -4980,12 +4989,16 @@ function syncNeighborCamps() {
     ncampState.root.add(grp);
     const tag = document.createElement('div');
     tag.className = 'camp-tag ncamp-tag'; tag.hidden = true;
-    const b = document.createElement('b');
-    b.textContent = (l.tier >= 3 ? '🏠 ' : '⛺ ') + nm + '의 캠프';
-    const sub = document.createElement('em'); sub.className = 'ct-sub';
     const ag = neighborCampAgent(l.id);
-    sub.textContent = 'Lv.' + l.tier + ' ' + LEDGER_CAMP_NAMES[l.tier] + (ag && ag.handle ? ' · @' + ag.handle : '');
+    const b = document.createElement('b');
+    b.textContent = (l.tier >= 3 ? '🏠 ' : '⛺ ') + nm;      // v2.12.1 간판 다이어트 — 초슬림 1줄("⛺ 피클 · Lv.2")
+    const sub = document.createElement('em'); sub.className = 'ct-sub';
+    sub.textContent = 'Lv.' + l.tier;
     tag.appendChild(b); tag.appendChild(sub);
+    const fullTx = nm + '의 캠프 · Lv.' + l.tier + ' ' + LEDGER_CAMP_NAMES[l.tier] + (ag && ag.handle ? ' (@' + ag.handle + ')' : '');
+    tag.title = fullTx;
+    tag.setAttribute('role', 'button'); tag.setAttribute('aria-label', fullTx);
+    tag.addEventListener('click', (ev) => { ev.stopPropagation(); showToast('🏕️ ' + fullTx, 3200); });
     if (stageEl) { stageEl.appendChild(tag); }
     ncampState.items.push({ id: l.id, tier: l.tier, x: plot.x, z: plot.z, tag, tf: '', name: nm, tex: sink.nameTex || null });
     for (const s of (sink.smoke || [])) { ncampState.smoke.push(s); }
@@ -5916,6 +5929,27 @@ function initMinimap() {
   if (mmState.toggle) {
     mmState.toggle.addEventListener('click', () => { mmState.collapsed = !mmState.collapsed; applyMinimapCollapsed(true); if (!mmState.collapsed) { mmState.last = 0; } });
   }
+  /* v2.12.1 — 🏷 이름표 ON/OFF 토글 (미니맵 안 아래 버튼) */
+  try { labelsOn = localStorage.getItem(LS_LABELS) !== '0'; } catch (e) { labelsOn = true; }
+  applyLabelsVisibility(false);
+  const lbBtn = $('mmLabelToggle');
+  if (lbBtn) {
+    lbBtn.addEventListener('click', () => {
+      labelsOn = !labelsOn;
+      applyLabelsVisibility(true);
+      showToast(labelsOn ? '🏷 이름표 켬 — 동상·텐트·캐릭터 이름표 보임' : '🏷 이름표 숨김 — 캠핑장 풍경만', 1800);
+    });
+  }
+}
+let labelsOn = true;
+function applyLabelsVisibility(save) {
+  if (plazaEl) { plazaEl.classList.toggle('labels-hidden', !labelsOn); }
+  const lb = $('mmLabelToggle');
+  if (lb) {
+    lb.setAttribute('aria-pressed', labelsOn ? 'true' : 'false');
+    lb.textContent = labelsOn ? '🏷 이름표 ON' : '🏷 이름표 OFF';
+  }
+  if (save) { try { localStorage.setItem(LS_LABELS, labelsOn ? '1' : '0'); } catch (e) { /* ignore */ } }
 }
 function applyMinimapCollapsed(save) {
   const c = !!mmState.collapsed;
@@ -6432,12 +6466,42 @@ function init3D() {
     camera.updateMatrixWorld();   // ★ 같은 프레임에 투영하기 전에 카메라 행렬부터 최신으로
     updateTags();
     updateFoundersFrame(now, dt);   // v2.12 — 🏛️ 창립자 동상 이름표 투영 · 왕관 살랑임
+    updateLabelFade(now);         // v2.12.1 — 내 캐릭터가 지나가면 동상·텐트·다른 AI 이름표 자동 반투명
     updateTreeOcclusion(now);     // v2.9 — 조종 캐릭터·이름표를 가리는 나무는 살짝 반투명(opacity 0.4)
     updateEPrompt();
     drawMinimap(now);             // v2.6 — 🗺️ 실시간 미니맵
     renderer.render(scene, camera);
   });
   return true;
+}
+
+/* v2.12.1 — 🏷 이름표 자동 반투명: 내 캐릭터가 동상·텐트·다른 AI 이름표 자리로 지나가면
+   (화면에서 내 캐릭터 위치와 겹치면) 나무처럼 opacity 0.2 로 살짝 가리고, 지나가면 다시 선명하게. 90ms 간격 */
+let _labelFadeAt = -9999;
+const _fadeV = new THREE.Vector3();
+function updateLabelFade(now) {
+  if (now - _labelFadeAt < 90) { return; }
+  _labelFadeAt = now;
+  if (!camera || !cam.w) { return; }
+  const c = pilotChar();
+  if (!c) { return; }                                   // 구경 모드 — 내 캐릭터가 없으면 가리지 않는다
+  _fadeV.set(c.x, c.model.root.position.y + 1.5, c.z).project(camera);
+  const inView = _fadeV.z > -1 && _fadeV.z < 1;
+  const psx = (_fadeV.x * 0.5 + 0.5) * cam.w, psy = (-_fadeV.y * 0.5 + 0.5) * cam.h;
+  const hit = (sx, sy, hw, hh) => inView && sx > -900 && Math.abs(sx - psx) < hw && Math.abs(sy - psy) < hh;
+  const mark = (el, on) => {
+    if (!el) { return; }
+    if (on) { if (!el.classList.contains('is-faded')) { el.classList.add('is-faded'); } }
+    else if (el.classList.contains('is-faded')) { el.classList.remove('is-faded'); }
+  };
+  for (const t of founderTagList) { mark(t.el, hit(t.sx, t.sy, 58, 92)); }
+  for (const nc of ncampState.items) { mark(nc.tag, hit(nc.sx, nc.sy, 64, 72)); }
+  if (campTagEl) { mark(campTagEl, hit(campTagEl._sx, campTagEl._sy, 64, 72)); }
+  for (const id of Object.keys(chars)) {
+    const ch = chars[id];
+    if (!ch || ch.id === c.id) { continue; }            // 내 캐릭터 자기 이름표는 그대로
+    mark(ch.tag, hit(ch.lastSx, ch.lastSy, 46, 46));
+  }
 }
 
 /* v2.9 — 🌲 나무 가림 투명화: 조종 중인 내 캐릭터(이름표 포함)를 화면에서 가리는 나무는 opacity 0.4 로
@@ -8015,6 +8079,15 @@ function bindEvents() {
   if (connectPopX) { connectPopX.addEventListener('click', () => closeConnectPop()); }
   const connectPopCopyBtn = $('connectPopCopy');
   if (connectPopCopyBtn) { connectPopCopyBtn.addEventListener('click', () => copyConnectPopPrompt()); }
+  /* v2.12.1 — 내 캠프 배지 클릭 → 캠프 이름·단계 토스트 (간판 다이어트로 감춘 자세한 내용은 여기서) */
+  if (campTagEl) {
+    campTagEl.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const t = clamp(game.campTier, 0, CAMP_MAX_TIER);
+      if (t >= 1) { showToast('🏕️ ' + campNameNow() + '의 캠프 · Lv.' + t + ' ' + LEDGER_CAMP_NAMES[t], 3000); }
+      else { showToast('⛺ 내 캠프 자리 — F 를 눌러 첫 텐트를 쳐 보세요', 3000); }
+    });
+  }
   scrimEl.addEventListener('click', () => {
     if (performance.now() - drawerOpenedAt < 450) { return; }   // v2.8 — 모바일 F 탭 직후 같은 탭으로 바로 닫히지 않게
     setDrawer(false);

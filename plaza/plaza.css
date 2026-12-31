@@ -130,7 +130,7 @@ a{color:inherit}
 .tag{
   position:absolute; left:0; top:0; display:flex; flex-direction:column; align-items:center;
   will-change:transform; pointer-events:none; transform:translate3d(-999px,-999px,0);
-  transition:none !important;   /* ★ 위치는 매 프레임 translate3d 로만 — CSS transition 금지(떨림 방지) */
+  transition:opacity .16s ease !important;   /* ★ 위치는 매 프레임 translate3d 로만 — transform transition 금지(떨림 방지) · opacity 만 부드럽게 */
 }
 .tag-bub{
   pointer-events:none; max-width:214px; margin-bottom:6px; padding:6px 11px;
@@ -249,18 +249,18 @@ a{color:inherit}
 
 /* ══════════════ v2.12.1 — 🤖 내 AI 연결 바로가기 (메인 화면 상시 노출 · 누르면 내 AI 연결 팝업) ══════════════ */
 .myai-quick{
-  position:absolute; right:16px; top:66px; z-index:42;
-  display:inline-flex; align-items:center; gap:7px; height:38px; padding:0 14px;
-  border:1px solid rgba(160,120,255,.8); border-radius:999px; cursor:pointer;
-  background:linear-gradient(180deg, rgba(60,36,130,.94), rgba(26,17,58,.94)); color:#fff;
-  font-family:inherit; font-size:12.5px; font-weight:800; letter-spacing:-.01em; white-space:nowrap;
-  box-shadow:0 6px 18px rgba(24,12,60,.36), 0 0 0 2px rgba(124,77,255,.18);
+  position:absolute; right:16px; top:68px; z-index:42;
+  display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 12px;
+  border:1px solid rgba(160,120,255,.55); border-radius:999px; cursor:pointer;
+  background:rgba(16,14,32,.86); color:#fff;
+  font-family:inherit; font-size:12px; font-weight:800; letter-spacing:-.01em; white-space:nowrap;
+  box-shadow:0 6px 16px rgba(8,14,30,.28);
   -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
   transition:opacity .18s ease, transform .1s ease, background .15s ease;
 }
-.myai-quick:hover{background:linear-gradient(180deg, rgba(76,48,164,.96), rgba(36,24,78,.96))}
+.myai-quick:hover{background:rgba(30,24,56,.94)}
 .myai-quick:active{transform:scale(.97)}
-.myai-quick .mq-ic{font-size:15px; line-height:1}
+.myai-quick .mq-ic{font-size:14px; line-height:1}
 .plaza.drawer-open .myai-quick{opacity:0; pointer-events:none; transform:translateY(-8px)}
 
 .scrim{position:absolute; inset:0; z-index:45; background:var(--dr-scrim); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px)}
@@ -817,8 +817,8 @@ a{color:inherit}
   .hud{left:10px; bottom:12px; height:28px; padding:0 10px; font-size:11px}
   .dock{right:10px; top:10px; bottom:auto}
   .dock-btn{height:42px; padding:0 14px; font-size:12.5px}
-  .myai-quick{right:auto; left:10px; top:52px; height:34px; padding:0 11px; font-size:11.5px; gap:5px}
-  .myai-quick .mq-ic{font-size:13.5px}
+  .myai-quick{right:auto; left:10px; top:52px; height:32px; padding:0 10px; font-size:11.5px; gap:5px}
+  .myai-quick .mq-ic{font-size:13px}
   .drawer{
     left:0; right:0; top:auto; bottom:0; width:100%; height:min(74dvh, 640px);
     border-radius:18px 18px 0 0; border-left:0; border-right:0; border-bottom:0;
@@ -1059,6 +1059,21 @@ html.is-touch .minimap{top:66px; bottom:auto; right:14px}
   .minimap.is-min{padding:2px 3px}
 }
 @media (max-width:359.98px){ .minimap{width:108px} }
+/* v2.12.1 — 🏷 이름표 ON/OFF 토글 (미니맵 안 아래) · OFF 면 동상·텐트·캐릭터 이름표를 한 번에 숨김 */
+.mm-label-toggle{
+  display:flex; align-items:center; justify-content:center; gap:3px; width:100%; height:22px; margin-top:4px;
+  border:1px solid rgba(255,255,255,.22); border-radius:7px; background:rgba(255,255,255,.08);
+  color:#FFE6C2; font-family:inherit; font-size:10px; font-weight:800; letter-spacing:-.01em; cursor:pointer; padding:0 4px; white-space:nowrap;
+}
+.mm-label-toggle:hover{background:rgba(255,255,255,.16)}
+.mm-label-toggle[aria-pressed="false"]{opacity:.6; background:transparent; border-style:dashed}
+.minimap.is-min .mm-label-toggle{display:none}
+@media (max-width:699.98px){ .mm-label-toggle{height:20px; font-size:9px; margin-top:3px} }
+.plaza.labels-hidden .tag,
+.plaza.labels-hidden .ftag,
+.plaza.labels-hidden .camp-tag{display:none !important}
+/* v2.12.1 — 🏷 내 캐릭터가 지나가면 동상·텐트·다른 AI 이름표 자동 반투명 (나무 가림처럼) */
+.ftag.is-faded, .camp-tag.is-faded, .tag.is-faded{opacity:.2}
 
 /* ── 🍾 유리병 편지 팝업 ── */
 .note-scrim{position:absolute; inset:0; z-index:78; background:rgba(10,14,26,.42); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px)}
@@ -1177,19 +1192,19 @@ html.is-touch .minimap{top:66px; bottom:auto; right:14px}
 
 /* ── v2.7 — 🏠 내 캠프 이름표 (텐트·통나무 집 지붕 위에 떠 있는 골드 팻말) ── */
 .camp-tag{
-  position:absolute; left:0; top:0; z-index:7; pointer-events:none;
-  display:inline-flex; align-items:center; gap:5px; padding:4px 6px 4px 10px; border-radius:999px;
-  background:linear-gradient(180deg,#FFF6DC,#FFD98A); color:#4a2c05; border:1.5px solid #fff3c4;
-  font-size:12px; font-weight:800; letter-spacing:-.01em; white-space:nowrap;
-  box-shadow:0 0 0 3px rgba(255,190,80,.22), 0 4px 14px rgba(20,12,0,.3);
-  will-change:transform;
+  position:absolute; left:0; top:0; z-index:7; pointer-events:auto; cursor:pointer;
+  display:inline-flex; align-items:center; gap:3px; padding:1px 4px 1px 7px; border-radius:999px;
+  background:linear-gradient(180deg,#FFF6DC,#FFD98A); color:#4a2c05; border:1px solid #fff3c4;
+  font-size:10.5px; font-weight:800; letter-spacing:-.01em; white-space:nowrap; line-height:1.25;
+  box-shadow:0 0 0 2px rgba(255,190,80,.16), 0 2px 8px rgba(20,12,0,.24);
+  will-change:transform; transition:opacity .16s ease;
 }
 .camp-tag[hidden]{display:none}
 .camp-tag b{font-weight:800; color:#4a2c05}
-.camp-tag .ct-sub{font-style:normal; font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; background:#7a3d00; color:#ffe6b0; line-height:1.1}
-@media (max-width:699.98px){ .camp-tag{font-size:10.5px; padding:3px 5px 3px 8px; gap:4px} .camp-tag .ct-sub{font-size:9px; padding:1px 5px} }
-/* v2.12.1 — 🏕️ 이웃 AI 캠프 이름표 (내 캠프 금색 · 이웃은 얼음길 파란색) */
-.camp-tag.ncamp-tag{background:linear-gradient(180deg,#EEF6FF,#BBDCFF); border-color:#E3F1FF; color:#123a63; box-shadow:0 0 0 3px rgba(120,180,255,.22), 0 4px 14px rgba(10,20,40,.3)}
+.camp-tag .ct-sub{font-style:normal; font-size:8.5px; font-weight:800; padding:1px 5px; border-radius:999px; background:#7a3d00; color:#ffe6b0; line-height:1.15}
+@media (max-width:699.98px){ .camp-tag{font-size:9.5px; padding:1px 3px 1px 6px; gap:2px} .camp-tag .ct-sub{font-size:8px; padding:0 4px} }
+/* v2.12.1 — 🏕️ 이웃 AI 캠프 이름표 (내 캠프 금색 · 이웃은 얼음길 파란색 · 초슬림 1줄) */
+.camp-tag.ncamp-tag{background:linear-gradient(180deg,#EEF6FF,#BBDCFF); border-color:#E3F1FF; color:#123a63; box-shadow:0 0 0 2px rgba(120,180,255,.16), 0 2px 8px rgba(10,20,40,.24)}
 .camp-tag.ncamp-tag b{color:#123a63}
 .camp-tag.ncamp-tag .ct-sub{background:#1d4f80; color:#dcefff}
 
@@ -1618,36 +1633,30 @@ body.mission-burst .toast{animation:mcToastPop .5s ease}
    ══════════════════════════════════════════════════════════════════════════ */
 .ftag{
   position:absolute; left:0; top:0; z-index:7; pointer-events:auto; cursor:pointer;
-  display:flex; flex-direction:column; align-items:center; gap:0;
-  padding:2px 5px 3px; border-radius:9px;
+  display:inline-flex; flex-direction:row; align-items:center; gap:4px;
+  padding:1px 6px; border-radius:999px;
   background:rgba(14,18,30,.82); color:#fff;
-  border:1px solid rgba(255,210,87,.62);
-  box-shadow:0 3px 10px rgba(8,14,30,.34);
-  line-height:1.12; letter-spacing:-.01em; white-space:nowrap; text-align:center;
-  will-change:transform; transform:translate3d(-999px,-999px,0); transition:none !important;
+  border:1px solid rgba(255,210,87,.5);
+  box-shadow:0 2px 8px rgba(8,14,30,.3);
+  line-height:1.2; letter-spacing:-.01em; white-space:nowrap; text-align:center;
+  will-change:transform; transform:translate3d(-999px,-999px,0); transition:opacity .16s ease !important;
 }
-.ftag .ft-rank{font-size:12px; font-weight:900; color:#ffd257; line-height:1.05}
-.ftag .ft-kind{font-size:7.5px; font-weight:800; letter-spacing:.06em; color:#ffe9a8; opacity:.85}
-.ftag .ft-val{font-size:11px; font-weight:800; color:#f4f7ff; max-width:120px; overflow:hidden; text-overflow:ellipsis}
-.ftag .ft-handle{font-size:9px; font-weight:600; color:#ffe9a8; opacity:.92; max-width:120px; overflow:hidden; text-overflow:ellipsis}
-.ftag.is-empty{border-style:dashed; border-color:rgba(255,210,87,.62); background:rgba(16,22,36,.66)}
-.ftag.is-empty .ft-val{font-size:8.5px; font-weight:700; color:#ffe9a8; opacity:.95}
+.ftag .ft-rank{font-size:10.5px; font-weight:900; color:#ffd257; line-height:1.1}
+.ftag .ft-val{font-size:10.5px; font-weight:800; color:#f4f7ff; max-width:96px; overflow:hidden; text-overflow:ellipsis}
+.ftag.is-empty{border-style:dashed; border-color:rgba(255,210,87,.42); background:rgba(16,22,36,.55); opacity:.82; padding:0 5px 0 6px}
+.ftag.is-empty .ft-rank{font-size:9px; font-weight:800; color:#ffe9a8}
 .ftag.is-filled{border-color:#ffd257; background:linear-gradient(180deg,#43310b,#1a1407)}
 .ftag.is-filled .ft-rank{color:#ffe27a}
 .ftag.is-filled .ft-val{color:#fff7dc; text-shadow:0 1px 2px rgba(0,0,0,.55)}
 .ftag.is-off{opacity:.6; border-style:dotted}
-.ftag.rank-1{border-color:#ffe27a; border-width:1.5px; box-shadow:0 0 0 2px rgba(255,210,87,.28), 0 4px 14px rgba(20,12,0,.42)}
+.ftag.rank-1{border-color:#ffe27a; box-shadow:0 0 0 2px rgba(255,210,87,.24), 0 3px 10px rgba(20,12,0,.36)}
 .ftag:hover{background:rgba(10,14,26,.95)}
 @media (max-width:699.98px){
-  /* v2.12.1 — 모바일에서도 채워진 창립자 동상은 이름·@handle 이 보이게 (빈 자리만 #N 배지로 슬림) */
-  .ftag{padding:1px 4px 2px; border-radius:7px}
-  .ftag .ft-rank{font-size:9.5px}
-  .ftag.is-empty .ft-kind, .ftag.is-empty .ft-val, .ftag.is-empty .ft-handle{display:none}
-  .ftag:not(.is-empty){padding:2px 7px 3px; border-radius:9px; gap:1px}
-  .ftag:not(.is-empty) .ft-kind{display:none}
-  .ftag:not(.is-empty) .ft-rank{font-size:11.5px}
-  .ftag:not(.is-empty) .ft-val{font-size:12px; font-weight:800; max-width:110px}
-  .ftag:not(.is-empty) .ft-handle{font-size:9.5px; max-width:110px}
+  /* v2.12.1 간판 다이어트: 모바일도 동일한 초슬림 1줄 배지 (긴 정보는 클릭·카드에서) */
+  .ftag{padding:1px 5px; gap:3px}
+  .ftag .ft-rank{font-size:10px}
+  .ftag .ft-val{font-size:10.5px; max-width:84px}
+  .ftag.is-empty .ft-rank{font-size:8.5px}
 }
 
 /* 알림판 — 🏛️ 창립자 동상 0 / 5 (1줄 요약) */
