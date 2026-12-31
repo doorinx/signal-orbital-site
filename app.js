@@ -659,27 +659,66 @@
     viewer.scrollTop = 0;   // 폴드(700~1099px)에서는 왼쪽 칸(.viewer) 자체가 세로 스크롤 통 — 카드를 열면 맨 위(영상)부터
   }
 
+  /* ══════════════ 의사 전체화면(pseudo-fullscreen) ══════════════
+     브라우저 Fullscreen API(requestFullscreen · webkitEnterFullscreen 등)를 부르면 안드로이드·크롬이
+     OS 안내 토스트("전체 화면을 종료하려면 위에서 드래그하고…")를 강제로 띄워 영상 하단 자막을 가린다.
+     그래서 실제 전체화면에 들어가지 않고 영상 칸(wrap — PC .vwrap · 모바일 .mf-player)에 .is-pseudo-fs 를
+     붙여 CSS(position:fixed)로 화면을 꽉 채운다. video 엘리먼트·재생 상태(재생/일시정지·음소거·시점)는 건드리지 않는다. */
+  var pseudoFsWrap = null;
+  function pseudoFsActive() { return !!pseudoFsWrap; }
   function syncFs() {
-    var on = !!document.fullscreenElement;
+    var on = !!pseudoFsWrap;
     Array.prototype.forEach.call(document.querySelectorAll('[data-fs]'), function (b) {
       b.setAttribute('aria-label', on ? '전체화면 끄기' : '전체화면으로 보기');
       var l = b.querySelector('[data-fs-label]');
       if (l) { l.textContent = on ? '전체화면 끄기' : '전체화면'; }
     });
   }
-  function toggleFullscreen(v) {
-    if (!v) { return; }
-    if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) {} return; }
-    var wrap = v.parentElement || v;
-    var fn = wrap.requestFullscreen || wrap.webkitRequestFullscreen || v.webkitEnterFullscreen;
-    if (!fn) { return; }
-    try {
-      var r = (fn === v.webkitEnterFullscreen) ? v.webkitEnterFullscreen() : fn.call(wrap);
-      if (r && r.catch) { r.catch(function () {}); }
-    } catch (e) {}
+  function exitPseudoFs() {
+    if (!pseudoFsWrap) { return false; }
+    var wrap = pseudoFsWrap;
+    pseudoFsWrap = null;
+    wrap.classList.remove('is-pseudo-fs');
+    var host = wrap.parentElement;   // 모바일 .mf-media-sticky — 함께 올렸던 z-index 원복
+    if (host) { host.classList.remove('is-pseudo-fs-host'); }
+    var close = wrap.querySelector('.pseudo-fs-close');
+    if (close && close.parentNode) { close.parentNode.removeChild(close); }
+    document.documentElement.classList.remove('has-pseudo-fs');
+    document.documentElement.style.overflow = '';
+    document.body.style.overflow = '';
+    syncFs();
+    return true;
   }
-  document.addEventListener('fullscreenchange', syncFs);
-  document.addEventListener('webkitfullscreenchange', syncFs);
+  function enterPseudoFs(wrap) {
+    if (!wrap) { return; }
+    if (pseudoFsWrap) { exitPseudoFs(); }
+    pseudoFsWrap = wrap;
+    wrap.classList.add('is-pseudo-fs');
+    if (wrap.parentElement) { wrap.parentElement.classList.add('is-pseudo-fs-host'); }
+    if (!wrap.querySelector('.pseudo-fs-close')) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pseudo-fs-close';
+      btn.setAttribute('aria-label', '전체화면 닫기');
+      btn.textContent = '✕';
+      wrap.appendChild(btn);
+    }
+    document.documentElement.classList.add('has-pseudo-fs');
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    syncFs();
+  }
+  function togglePseudoFs(v) {
+    if (!v) { return; }
+    var wrap = v.parentElement || v;
+    if (pseudoFsWrap === wrap) { exitPseudoFs(); return; }
+    enterPseudoFs(wrap);
+  }
+  /* 우상단 ✕ 닫기 버튼 (문서 위임 — PC 뷰어·모바일 피드 공통) */
+  document.addEventListener('click', function (ev) {
+    var c = ev.target.closest ? ev.target.closest('.pseudo-fs-close') : null;
+    if (c) { ev.preventDefault(); exitPseudoFs(); }
+  });
 
   function markOpen(panel, id) {
     Array.prototype.forEach.call(panel.querySelectorAll('.lc[data-lc]'), function (el) {
@@ -693,6 +732,7 @@
     opts = opts || {};
     var c = CARD_BY[id];
     if (!c) { return; }
+    exitPseudoFs();   // 다른 카드로 전환하면 의사 전체화면은 자동 해제
     var prev = activeVideo();
     pauseByCode(prev);
     state.open2026 = id;
@@ -718,6 +758,7 @@
     opts = opts || {};
     var t = T1_BY[sid];
     if (!t) { return; }
+    exitPseudoFs();
     state.openT1 = sid;
     vpT1.innerHTML = vwT1HTML(t);
     markOpen(lpT1, sid);
@@ -811,6 +852,7 @@
   var TAB_KEYS = ['t2026', 't1'];
   function switchTab(key) {
     if (TAB_KEYS.indexOf(key) < 0) { key = 't2026'; }
+    exitPseudoFs();
     state.tab = key;
     tabBtns.forEach(function (b) {
       var on = b.getAttribute('data-tab') === key;
@@ -855,6 +897,7 @@
   function setChannel(key, opts) {
     opts = opts || {};
     if (!CHAN_BY[key]) { key = 'yose'; }
+    exitPseudoFs();   // 피드를 다시 그리기 전에 의사 전체화면 해제(DOM이 통째로 바뀐다)
     state.channel = key;
     state.filter = 'all'; state.filterM = 'all';
     ssSet('witw_ch', key);
@@ -1000,6 +1043,7 @@
   }
   function closeSub() {
     if (!subModal || subModal.hasAttribute('hidden')) { return; }
+    exitPseudoFs();
     subModal.setAttribute('hidden', '');
     if (subScrim) { subScrim.setAttribute('hidden', ''); }
     if (subOpener && subOpener.focus) { try { subOpener.focus(); } catch (e) {} }
@@ -1255,6 +1299,7 @@
     /* 뷰어 영상 칸 — 세로 휠 · 터치 스와이프로 다음/이전 이야기 (설명 칸 스크롤은 건드리지 않는다) */
     viewer.addEventListener('wheel', function (ev) {
       if (ev.ctrlKey) { return; }
+      if (pseudoFsActive()) { ev.preventDefault(); return; }   // 의사 전체화면 중에는 이야기 넘김 금지
       if (!storyMediaOf(ev.target)) { return; }
       ev.preventDefault();
       var dy = ev.deltaY;
@@ -1265,6 +1310,7 @@
     var swipeStart = null;
     viewer.addEventListener('touchstart', function (ev) {
       swipeStart = null;
+      if (pseudoFsActive()) { return; }
       if (!storyMediaOf(ev.target)) { return; }
       if (!ev.touches || ev.touches.length !== 1) { return; }
       var t = ev.touches[0];
@@ -1273,7 +1319,7 @@
     viewer.addEventListener('touchend', function (ev) {
       var st = swipeStart;
       swipeStart = null;
-      if (!st) { return; }
+      if (!st || pseudoFsActive()) { return; }
       var t = ev.changedTouches && ev.changedTouches[0];
       if (!t) { return; }
       var dx = t.clientX - st.x, dy = t.clientY - st.y;
@@ -1289,7 +1335,7 @@
       var nx1 = ev.target.closest ? ev.target.closest('[data-next1]') : null;
       if (nx1) { ev.preventDefault(); setOpenT1(nx1.getAttribute('data-next1'), { scrollPanel: true }); return; }
       var fsb = ev.target.closest ? ev.target.closest('[data-fs]') : null;
-      if (fsb) { toggleFullscreen(activeVideo()); return; }
+      if (fsb) { togglePseudoFs(activeVideo()); return; }
     });
 
     /* 테마 토글 — 누르면 data-theme을 바꾸고 signal_theme에 저장 */
@@ -1338,7 +1384,7 @@
       var fsb = ev.target.closest ? ev.target.closest('[data-fs]') : null;
       if (fsb) {
         var mfFs = fsb.closest('.mf');
-        toggleFullscreen((mfFs && mfFs.querySelector('video')) || bestMobileVideo);
+        togglePseudoFs((mfFs && mfFs.querySelector('video')) || bestMobileVideo);
         return;
       }
       var head = ev.target.closest ? ev.target.closest('.mc-btn') : null;
@@ -1372,6 +1418,7 @@
     if (subScrim) { subScrim.addEventListener('click', closeSub); }
     if ($('subCopy')) { $('subCopy').addEventListener('click', copySubText); }
     document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && pseudoFsActive()) { exitPseudoFs(); return; }
       if (ev.key === 'Escape' && subModal && !subModal.hasAttribute('hidden')) { closeSub(); return; }
       if (ev.key === 'Escape' && drawerOpen()) { setDrawer(false); if (listToggle) { try { listToggle.focus(); } catch (e) {} } return; }
       if (ev.key === 'Tab' && subModal && !subModal.hasAttribute('hidden')) {

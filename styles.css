@@ -384,9 +384,7 @@ a{color:inherit}
 .eyebrow .sep{opacity:.5}
 
 .vwrap{position:relative}
-.vwrap:fullscreen{display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;background:#000;border-radius:0}
-.vwrap:fullscreen video{width:100%;height:100%;object-fit:contain}
-.vwrap:fullscreen .snd-hint{top:18px;left:18px}
+/* 전체화면은 브라우저 Fullscreen API 대신 CSS 의사 전체화면(.is-pseudo-fs) — 파일 끝 '의사 전체화면' 절 참고 */
 
 /* ── 직각 버튼 (소리 토글 · 전체화면) — PC 뷰어 아래 · 모바일 영상 아래 공통 ── */
 .abtn{
@@ -765,9 +763,7 @@ a{color:inherit}
   .mf-player video{display:block;width:100%;height:auto;background:#000;object-fit:contain}
   .mf[data-aspect="v"] .mf-player video{aspect-ratio:9/16;max-height:44dvh;max-height:var(--mf-media-max, 44svh)}
   .mf[data-aspect="sq"] .mf-player video{aspect-ratio:1/1;max-height:44dvh;max-height:var(--mf-media-max, 44svh)}
-  /* 모바일 전체화면 — 영상이 화면을 꽉 채운다 */
-  .mf-player:fullscreen{width:100vw;height:100vh;align-items:center;background:#000}
-  .mf .mf-player:fullscreen video{width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:contain}
+  /* 모바일 의사 전체화면(.is-pseudo-fs) 규칙은 파일 끝 '의사 전체화면' 절에 공통으로 둔다 */
   .mf-body{padding:15px 18px 0}
   .mf-k{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;margin:0 0 10px;font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.06em;color:var(--ink-3)}
   .mf-k .sep{color:var(--line-strong)}
@@ -903,6 +899,37 @@ a{color:inherit}
 @keyframes a-drift{from{transform:translateX(0)}to{transform:translateX(-52px)}}
 @keyframes a-grow{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
 @keyframes a-swim{from{transform:rotate(-4deg) translateY(-2px)}to{transform:rotate(4deg) translateY(2px)}}
+
+/* ══════════════ 의사 전체화면(pseudo-fullscreen) ══════════════
+   requestFullscreen()을 부르면 안드로이드·크롬이 OS 안내 토스트("전체 화면을 종료하려면…")를 띄워
+   영상 하단 자막을 가린다. 그래서 영상 칸(.vwrap · .mf-player)에 .is-pseudo-fs 를 붙여
+   position:fixed 로 화면을 꽉 채운다 — PC 뷰어와 모바일 피드 공통. */
+.vwrap.is-pseudo-fs,.mf-player.is-pseudo-fs{
+  position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:9999;
+  background:#000;display:flex;align-items:center;justify-content:center;
+  border-radius:0;margin:0;box-sizing:border-box;overflow:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.vwrap.is-pseudo-fs video,.mf-player.is-pseudo-fs video{
+  width:100% !important;height:100% !important;max-height:none !important;max-width:none !important;
+  aspect-ratio:auto !important;object-fit:contain !important;
+}
+.vwrap.is-pseudo-fs .snd-hint,.mf-player.is-pseudo-fs .snd-hint{top:calc(18px + env(safe-area-inset-top));left:calc(18px + env(safe-area-inset-left))}
+/* 모바일 .mf-media-sticky는 z-index:20 스태킹 컨텍스트 — 의사 전체화면 동안 함께 맨 위로 올린다 */
+.mf-media-sticky.is-pseudo-fs-host{z-index:9999}
+/* 닫기(종료) 버튼 — 우상단, safe-area 안쪽 · 터치 영역 44×44 */
+.pseudo-fs-close{
+  position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));
+  width:44px;height:44px;min-width:44px;min-height:44px;padding:0;z-index:3;
+  display:inline-flex;align-items:center;justify-content:center;
+  border-radius:50%;border:1px solid rgba(255,255,255,.24);background:rgba(0,0,0,.52);color:#fff;
+  font-family:var(--sans);font-size:17px;line-height:1;cursor:pointer;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  -webkit-tap-highlight-color:transparent;transition:background .15s ease,transform .12s ease;
+}
+.pseudo-fs-close:hover{background:rgba(0,0,0,.74)}
+.pseudo-fs-close:active{transform:scale(.94)}
+.pseudo-fs-close:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
