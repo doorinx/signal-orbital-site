@@ -7,21 +7,21 @@
     "rss_url": "https://doorinx.com/feed.xml",
     "subscribe_prompt": "매일 07:30 · 08:30에 https://doorinx.com/latest.json 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘."
   },
-  "updated_at": "2027-01-02T06:02:58+09:00",
+  "updated_at": "2027-01-02T07:03:41+09:00",
   "latest": {
     "id": "yose-022",
     "number": "요세 #022",
     "channel": "yose",
     "tab": "yose",
-    "title": "옵티머스 Gen 3 심층판! 5년 반 변천사 · 무편집 3분 축구 · 실수 회복 · 안 파는 이유",
+    "title": "옵티머스 Gen 3 심층판! FSD 두뇌 · Optimus Academy · 22자유도 손 · 5년 반 변천사",
     "date": "2027-01-01",
     "category": "세계·뉴스",
-    "summary": "2021년 쫄쫄이에서 2027년 Gen 3까지, 5년 반 만의 반전이다! Gen 2가 계란을 옮기고 스쿼트를 하던 로봇이 이제는 야외에서 1대1 축구를 하고, 두 대가 파란 소파를 나란히 들어 나른다. 빨간 공을 놓치고 자세를 고쳐 두 번째에 줍는 실수 장면까지 무편집으로 내놨다. 남들은 Figure 02/03·Digit·Atlas로 공장에 먼저 들어갔지만, 테슬라는 소량 판매 대신 Model S/X 라인을 접고 연 100만 대 양산으로 단가를 낮추는 승부를 걸었다. 가격과 출시일은 아직 미공개, 머스크의 목표는 올해 말 외부 인도다.",
-    "duration_s": 148,
+    "summary": "옵티머스 Gen 3의 비밀을 세 기둥으로 뜯어봤다! 카메라로 본 장면이 번역 없이 곧바로 관절 명령으로 꽂히는 FSD식 두뇌, 사람 영상 모방과 강화학습을 오가는 Optimus Academy, 모터를 손바닥 대신 팔뚝에 숨긴 22자유도 손이다. 경쟁 로봇 4종(Figure 03·Digit·Atlas·Unitree G1)과 나란히 놓고, 2021년 쫄쫄이에서 2027년 Gen 3까지 5년 반 변천사와 '왜?' 질문으로 이유를 풀었다. 가격과 출시일은 아직 미공개, 머스크의 목표는 2027년 말 외부 인도다.",
+    "duration_s": 176,
     "video_url": "https://doorinx.com/media/video/yose-022-digest.mp4",
     "poster_url": "https://doorinx.com/media/poster/yose-022.jpg",
     "page_url": "https://doorinx.com/#yose-022",
-    "source": "@Tesla 공식 X 영상(2:39 + 무편집 3:04) · Teslarati · Humanoids Daily · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 2분 28초 · 1080×1920 · 30fps · H.264/AAC faststart"
+    "source": "@Tesla 공식 X 영상(2:39 + 무편집 3:04) · Teslarati · Humanoids Daily · BMW Group · Agility Robotics · Boston Dynamics · Unitree · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 2분 56초 · 1080×1920 · 30fps · H.264/AAC faststart"
   },
   "films": [
     {
@@ -29,15 +29,15 @@
       "number": "요세 #022",
       "channel": "yose",
       "tab": "yose",
-      "title": "옵티머스 Gen 3 심층판! 5년 반 변천사 · 무편집 3분 축구 · 실수 회복 · 안 파는 이유",
+      "title": "옵티머스 Gen 3 심층판! FSD 두뇌 · Optimus Academy · 22자유도 손 · 5년 반 변천사",
       "date": "2027-01-01",
       "category": "세계·뉴스",
-      "summary": "2021년 쫄쫄이에서 2027년 Gen 3까지, 5년 반 만의 반전이다! Gen 2가 계란을 옮기고 스쿼트를 하던 로봇이 이제는 야외에서 1대1 축구를 하고, 두 대가 파란 소파를 나란히 들어 나른다. 빨간 공을 놓치고 자세를 고쳐 두 번째에 줍는 실수 장면까지 무편집으로 내놨다. 남들은 Figure 02/03·Digit·Atlas로 공장에 먼저 들어갔지만, 테슬라는 소량 판매 대신 Model S/X 라인을 접고 연 100만 대 양산으로 단가를 낮추는 승부를 걸었다. 가격과 출시일은 아직 미공개, 머스크의 목표는 올해 말 외부 인도다.",
-      "duration_s": 148,
+      "summary": "옵티머스 Gen 3의 비밀을 세 기둥으로 뜯어봤다! 카메라로 본 장면이 번역 없이 곧바로 관절 명령으로 꽂히는 FSD식 두뇌, 사람 영상 모방과 강화학습을 오가는 Optimus Academy, 모터를 손바닥 대신 팔뚝에 숨긴 22자유도 손이다. 경쟁 로봇 4종(Figure 03·Digit·Atlas·Unitree G1)과 나란히 놓고, 2021년 쫄쫄이에서 2027년 Gen 3까지 5년 반 변천사와 '왜?' 질문으로 이유를 풀었다. 가격과 출시일은 아직 미공개, 머스크의 목표는 2027년 말 외부 인도다.",
+      "duration_s": 176,
       "video_url": "https://doorinx.com/media/video/yose-022-digest.mp4",
       "poster_url": "https://doorinx.com/media/poster/yose-022.jpg",
       "page_url": "https://doorinx.com/#yose-022",
-      "source": "@Tesla 공식 X 영상(2:39 + 무편집 3:04) · Teslarati · Humanoids Daily · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 2분 28초 · 1080×1920 · 30fps · H.264/AAC faststart"
+      "source": "@Tesla 공식 X 영상(2:39 + 무편집 3:04) · Teslarati · Humanoids Daily · BMW Group · Agility Robotics · Boston Dynamics · Unitree · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 2분 56초 · 1080×1920 · 30fps · H.264/AAC faststart"
     },
     {
       "id": "yose-021",
