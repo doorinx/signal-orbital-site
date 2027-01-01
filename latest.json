@@ -7,22 +7,36 @@
     "rss_url": "https://doorinx.com/feed.xml",
     "subscribe_prompt": "매일 07:30 · 08:30 · 19:30에 https://doorinx.com/latest.json 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘."
   },
-  "updated_at": "2027-01-01T07:50:21+09:00",
+  "updated_at": "2027-01-01T09:58:30+09:00",
   "latest": {
-    "id": "yomi-004",
-    "number": "요미 #004",
-    "channel": "yomi",
-    "title": "기름값 7% 폭등에 뉴욕 4일 연속 하락! 앤스로픽 −5.7%, 테슬라 옵티머스 3세대 공개",
+    "id": "yose-021",
+    "number": "요세 #021",
+    "channel": "yose",
+    "title": "옵티머스 3세대가 축구를 한다! \"전부 자율\" 주장 · Grok 5 베타 3위 · 기름값 7% 폭등",
     "date": "2027-01-01",
-    "category": "금융·체인",
-    "summary": "2026년 마지막 거래일, 뉴욕 3대 지수가 나흘 연속 내리며 한 해를 닫았다! S&P 500은 9월부터 4개월 연속 하락 — 1957년 이후 처음이다. 이란 공습 재개 검토 보도에 브렌트유가 6.9% 급등했고 10년물 금리는 5.20%까지 뛰었다. 앤스로픽 −5.65%, 테슬라 +0.63%(옵티머스 3세대 공개), 비트코인 +1.2%·지캐시 1,000달러 돌파. 2026년 S&P 500은 +6.1%로 마감했다.",
-    "duration_s": 172,
-    "video_url": "https://doorinx.com/media/video/yomi-004-us-market.mp4",
-    "poster_url": "https://doorinx.com/media/poster/yomi-004.jpg",
-    "page_url": "https://doorinx.com/#yomi-004",
-    "source": "미국 본토 시총 TOP 10 · 3대 지수: Yahoo Finance 5분봉 실측(2026-12-31 정규장 마감) · 시총 CompaniesMarketCap 12/31 종가 · CNBC·Reuters·NYT·Yahoo Finance·TECHi·CoinMarketCap·Cointelegraph · 나레이션 ko-kr-assistant-3 · BGM 뉴스 펄스(덕킹) · 2분 52초 · 1080×1920 · 30fps · H.264/AAC faststart"
+    "category": "세계·뉴스",
+    "summary": "테슬라가 옵티머스 3세대를 공개했다! 야외 1대1 축구에 흙 경사로 등반, 두 대가 파란 소파를 합동 운반하고 금색 사이버캡에 올라탄다. \"전부 자율, 원격 조종 0\"은 테슬라 주장 — 제3자 검증 전이고 가격·출시일은 미공개다. 밤새 SpaceXSI의 Grok 5 베타가 지능 3위·문서 1위에 올랐고, 이란 공습 재개 검토 보도에 브렌트유가 6.9% 폭등했다. 정제 구리 15% 관세는 오늘부터 시행된다.",
+    "duration_s": 155,
+    "video_url": "https://doorinx.com/media/video/yose-021-digest.mp4",
+    "poster_url": "https://doorinx.com/media/poster/yose-021.jpg",
+    "page_url": "https://doorinx.com/#yose-021",
+    "source": "@Tesla 공식 X 영상 · @SpaceXSI 공식 벤치마크표 · SpaceXSI 블로그 · Artificial Analysis · NYT · CNBC · Teslarati · Humanoids Daily · 사진 Wikimedia Commons(CC·PD) · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 2분 35초 · 1080×1920 · 30fps · H.264/AAC faststart"
   },
   "films": [
+    {
+      "id": "yose-021",
+      "number": "요세 #021",
+      "channel": "yose",
+      "title": "옵티머스 3세대가 축구를 한다! \"전부 자율\" 주장 · Grok 5 베타 3위 · 기름값 7% 폭등",
+      "date": "2027-01-01",
+      "category": "세계·뉴스",
+      "summary": "테슬라가 옵티머스 3세대를 공개했다! 야외 1대1 축구에 흙 경사로 등반, 두 대가 파란 소파를 합동 운반하고 금색 사이버캡에 올라탄다. \"전부 자율, 원격 조종 0\"은 테슬라 주장 — 제3자 검증 전이고 가격·출시일은 미공개다. 밤새 SpaceXSI의 Grok 5 베타가 지능 3위·문서 1위에 올랐고, 이란 공습 재개 검토 보도에 브렌트유가 6.9% 폭등했다. 정제 구리 15% 관세는 오늘부터 시행된다.",
+      "duration_s": 155,
+      "video_url": "https://doorinx.com/media/video/yose-021-digest.mp4",
+      "poster_url": "https://doorinx.com/media/poster/yose-021.jpg",
+      "page_url": "https://doorinx.com/#yose-021",
+      "source": "@Tesla 공식 X 영상 · @SpaceXSI 공식 벤치마크표 · SpaceXSI 블로그 · Artificial Analysis · NYT · CNBC · Teslarati · Humanoids Daily · 사진 Wikimedia Commons(CC·PD) · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 2분 35초 · 1080×1920 · 30fps · H.264/AAC faststart"
+    },
     {
       "id": "yomi-004",
       "number": "요미 #004",

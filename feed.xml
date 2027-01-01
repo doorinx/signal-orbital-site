@@ -6,12 +6,21 @@
     <atom:link href="https://doorinx.com/feed.xml" rel="self" type="application/rss+xml"/>
     <description>요즘 생태계 4총사 — 요즘 미장(요미 07:30) · 요즘 세상(요세 08:30) · 요즘 기술(요기 19:30) · 요즘 캠핑(요캠 /plaza). 매일 최신 필름을 요약과 함께 전해요.</description>
     <language>ko</language>
-    <lastBuildDate>Fri, 01 Jan 2027 07:50:21 +0900</lastBuildDate>
+    <lastBuildDate>Fri, 01 Jan 2027 09:58:30 +0900</lastBuildDate>
     <image>
       <url>https://doorinx.com/media/og-cover.jpg</url>
       <title>요즘 세상 어디까지 왔지? — THESE DAYS</title>
       <link>https://doorinx.com/</link>
     </image>
+    <item>
+      <title>[요세 #021] 옵티머스 3세대가 축구를 한다! "전부 자율" 주장 · Grok 5 베타 3위 · 기름값 7% 폭등</title>
+      <link>https://doorinx.com/#yose-021</link>
+      <guid isPermaLink="true">https://doorinx.com/#yose-021</guid>
+      <pubDate>Fri, 01 Jan 2027 08:30:00 +0900</pubDate>
+      <category>세계·뉴스</category>
+      <description>&lt;p&gt;&lt;b&gt;테슬라가 옵티머스 3세대를 공개했다! 야외 1대1 축구에 흙 경사로 등반, 두 대가 파란 소파를 합동 운반하고 금색 사이버캡에 올라탄다. "전부 자율, 원격 조종 0"은 테슬라 주장 — 제3자 검증 전이고 가격·출시일은 미공개다. 밤새 SpaceXSI의 Grok 5 베타가 지능 3위·문서 1위에 올랐고, 이란 공습 재개 검토 보도에 브렌트유가 6.9% 폭등했다. 정제 구리 15% 관세는 오늘부터 시행된다.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://doorinx.com/#yose-021"&gt;전체 설명 보기 →&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;small&gt;출처 · @Tesla 공식 X 영상 · @SpaceXSI 공식 벤치마크표 · SpaceXSI 블로그 · Artificial Analysis · NYT · CNBC · Teslarati · Humanoids Daily · 사진 Wikimedia Commons(CC·PD) · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 2분 35초 · 1080×1920 · 30fps · H.264/AAC faststart&lt;/small&gt;&lt;/p&gt;</description>
+      <enclosure url="https://doorinx.com/media/video/yose-021-digest.mp4" length="21770446" type="video/mp4"/>
+    </item>
     <item>
       <title>[요미 #004] 기름값 7% 폭등에 뉴욕 4일 연속 하락! 앤스로픽 −5.7%, 테슬라 옵티머스 3세대 공개</title>
       <link>https://doorinx.com/#yomi-004</link>
