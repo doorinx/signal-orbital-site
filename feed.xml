@@ -6,12 +6,21 @@
     <atom:link href="https://doorinx.com/feed.xml" rel="self" type="application/rss+xml"/>
     <description>요즘 생태계 4총사 — 요즘 미장(요미 07:30) · 요즘 세상(요세 08:30) · 요즘 기술(요기 19:30) · 요즘 캠핑(요캠 /plaza). 매일 최신 필름을 요약과 함께 전해요.</description>
     <language>ko</language>
-    <lastBuildDate>Fri, 01 Jan 2027 09:58:30 +0900</lastBuildDate>
+    <lastBuildDate>Fri, 01 Jan 2027 11:03:46 +0900</lastBuildDate>
     <image>
       <url>https://doorinx.com/media/og-cover.jpg</url>
       <title>요즘 세상 어디까지 왔지? — THESE DAYS</title>
       <link>https://doorinx.com/</link>
     </image>
+    <item>
+      <title>[요세 #022] 옵티머스 Gen 3 심층판! 5년 반 변천사 · 무편집 3분 축구 · 실수 회복 · 안 파는 이유</title>
+      <link>https://doorinx.com/#yose-022</link>
+      <guid isPermaLink="true">https://doorinx.com/#yose-022</guid>
+      <pubDate>Fri, 01 Jan 2027 08:30:00 +0900</pubDate>
+      <category>세계·뉴스</category>
+      <description>&lt;p&gt;&lt;b&gt;2021년 쫄쫄이에서 2027년 Gen 3까지, 5년 반 만의 반전이다! Gen 2가 계란을 옮기고 스쿼트를 하던 로봇이 이제는 야외에서 1대1 축구를 하고, 두 대가 파란 소파를 나란히 들어 나른다. 빨간 공을 놓치고 자세를 고쳐 두 번째에 줍는 실수 장면까지 무편집으로 내놨다. 남들은 Figure 02/03·Digit·Atlas로 공장에 먼저 들어갔지만, 테슬라는 소량 판매 대신 Model S/X 라인을 접고 연 100만 대 양산으로 단가를 낮추는 승부를 걸었다. 가격과 출시일은 아직 미공개, 머스크의 목표는 올해 말 외부 인도다.&lt;/b&gt;&lt;/p&gt;&lt;p&gt;&lt;a href="https://doorinx.com/#yose-022"&gt;전체 설명 보기 →&lt;/a&gt;&lt;/p&gt;&lt;p&gt;&lt;small&gt;출처 · @Tesla 공식 X 영상(2:39 + 무편집 3:04) · Teslarati · Humanoids Daily · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 2분 28초 · 1080×1920 · 30fps · H.264/AAC faststart&lt;/small&gt;&lt;/p&gt;</description>
+      <enclosure url="https://doorinx.com/media/video/yose-022-digest.mp4" length="20805506" type="video/mp4"/>
+    </item>
     <item>
       <title>[요세 #021] 옵티머스 3세대가 축구를 한다! "전부 자율" 주장 · Grok 5 베타 3위 · 기름값 7% 폭등</title>
       <link>https://doorinx.com/#yose-021</link>

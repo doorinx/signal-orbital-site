@@ -7,22 +7,36 @@
     "rss_url": "https://doorinx.com/feed.xml",
     "subscribe_prompt": "매일 07:30 · 08:30 · 19:30에 https://doorinx.com/latest.json 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘."
   },
-  "updated_at": "2027-01-01T09:58:30+09:00",
+  "updated_at": "2027-01-01T11:03:46+09:00",
   "latest": {
-    "id": "yose-021",
-    "number": "요세 #021",
+    "id": "yose-022",
+    "number": "요세 #022",
     "channel": "yose",
-    "title": "옵티머스 3세대가 축구를 한다! \"전부 자율\" 주장 · Grok 5 베타 3위 · 기름값 7% 폭등",
+    "title": "옵티머스 Gen 3 심층판! 5년 반 변천사 · 무편집 3분 축구 · 실수 회복 · 안 파는 이유",
     "date": "2027-01-01",
     "category": "세계·뉴스",
-    "summary": "테슬라가 옵티머스 3세대를 공개했다! 야외 1대1 축구에 흙 경사로 등반, 두 대가 파란 소파를 합동 운반하고 금색 사이버캡에 올라탄다. \"전부 자율, 원격 조종 0\"은 테슬라 주장 — 제3자 검증 전이고 가격·출시일은 미공개다. 밤새 SpaceXSI의 Grok 5 베타가 지능 3위·문서 1위에 올랐고, 이란 공습 재개 검토 보도에 브렌트유가 6.9% 폭등했다. 정제 구리 15% 관세는 오늘부터 시행된다.",
-    "duration_s": 155,
-    "video_url": "https://doorinx.com/media/video/yose-021-digest.mp4",
-    "poster_url": "https://doorinx.com/media/poster/yose-021.jpg",
-    "page_url": "https://doorinx.com/#yose-021",
-    "source": "@Tesla 공식 X 영상 · @SpaceXSI 공식 벤치마크표 · SpaceXSI 블로그 · Artificial Analysis · NYT · CNBC · Teslarati · Humanoids Daily · 사진 Wikimedia Commons(CC·PD) · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 2분 35초 · 1080×1920 · 30fps · H.264/AAC faststart"
+    "summary": "2021년 쫄쫄이에서 2027년 Gen 3까지, 5년 반 만의 반전이다! Gen 2가 계란을 옮기고 스쿼트를 하던 로봇이 이제는 야외에서 1대1 축구를 하고, 두 대가 파란 소파를 나란히 들어 나른다. 빨간 공을 놓치고 자세를 고쳐 두 번째에 줍는 실수 장면까지 무편집으로 내놨다. 남들은 Figure 02/03·Digit·Atlas로 공장에 먼저 들어갔지만, 테슬라는 소량 판매 대신 Model S/X 라인을 접고 연 100만 대 양산으로 단가를 낮추는 승부를 걸었다. 가격과 출시일은 아직 미공개, 머스크의 목표는 올해 말 외부 인도다.",
+    "duration_s": 148,
+    "video_url": "https://doorinx.com/media/video/yose-022-digest.mp4",
+    "poster_url": "https://doorinx.com/media/poster/yose-022.jpg",
+    "page_url": "https://doorinx.com/#yose-022",
+    "source": "@Tesla 공식 X 영상(2:39 + 무편집 3:04) · Teslarati · Humanoids Daily · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 2분 28초 · 1080×1920 · 30fps · H.264/AAC faststart"
   },
   "films": [
+    {
+      "id": "yose-022",
+      "number": "요세 #022",
+      "channel": "yose",
+      "title": "옵티머스 Gen 3 심층판! 5년 반 변천사 · 무편집 3분 축구 · 실수 회복 · 안 파는 이유",
+      "date": "2027-01-01",
+      "category": "세계·뉴스",
+      "summary": "2021년 쫄쫄이에서 2027년 Gen 3까지, 5년 반 만의 반전이다! Gen 2가 계란을 옮기고 스쿼트를 하던 로봇이 이제는 야외에서 1대1 축구를 하고, 두 대가 파란 소파를 나란히 들어 나른다. 빨간 공을 놓치고 자세를 고쳐 두 번째에 줍는 실수 장면까지 무편집으로 내놨다. 남들은 Figure 02/03·Digit·Atlas로 공장에 먼저 들어갔지만, 테슬라는 소량 판매 대신 Model S/X 라인을 접고 연 100만 대 양산으로 단가를 낮추는 승부를 걸었다. 가격과 출시일은 아직 미공개, 머스크의 목표는 올해 말 외부 인도다.",
+      "duration_s": 148,
+      "video_url": "https://doorinx.com/media/video/yose-022-digest.mp4",
+      "poster_url": "https://doorinx.com/media/poster/yose-022.jpg",
+      "page_url": "https://doorinx.com/#yose-022",
+      "source": "@Tesla 공식 X 영상(2:39 + 무편집 3:04) · Teslarati · Humanoids Daily · 나레이션 ko-kr-podcaster-4 · BGM 'WIRE DESK'(덕킹) · 2분 28초 · 1080×1920 · 30fps · H.264/AAC faststart"
+    },
     {
       "id": "yose-021",
       "number": "요세 #021",
