@@ -95,7 +95,7 @@ html,body{margin:0;height:100%}
 html{background:#dfe7f4}
 html[data-theme="dark"]{background:#0A0A0A}
 body{
-  height:100dvh; overflow:hidden; display:flex; flex-direction:column;
+  height:100dvh; height:var(--app-h, 100dvh); overflow:hidden; display:flex; flex-direction:column;
   font-family:var(--sans); font-weight:500; color:var(--dr-ink);
   -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; text-rendering:optimizeLegibility;
   -webkit-tap-highlight-color:transparent;
@@ -832,7 +832,7 @@ a{color:inherit}
   .panel.panel-myai{padding:0}
   .modal{width:calc(100% - 20px); max-height:84dvh}
   .pf-av{width:62px; height:62px}
-  .toast{bottom:18px; white-space:normal; font-size:13px}
+  .toast{bottom:calc(34px + env(safe-area-inset-bottom, 0px)); white-space:normal; font-size:13px}
   .plaza.drawer-open .toast{bottom:calc(min(74dvh, 640px) + 12px)}
   .tag-pill{font-size:12px; padding:3px 8px 3px 6px; gap:4px}
   .tag-pill .tag-name{max-width:118px}
@@ -991,11 +991,14 @@ html.is-touch .hud{display:none}
   .tchip-name{max-width:92px}
   .eprompt{font-size:11px; padding:4px 8px 4px 5px}
   .eprompt b{min-width:18px; height:18px; font-size:10.5px}
+  /* v2.14 — 폴더블 접힘 등 좁은 화면: 시스템 제스처 바(내비게이션 바)가 조이스틱·F·점프를 가리지 않게 하단 여백을 올린다 */
+  .joy{bottom:calc(40px + env(safe-area-inset-bottom, 0px))}
+  .act-btns{bottom:calc(44px + env(safe-area-inset-bottom, 0px))}
 }
 @media (max-width:359.98px){
   .plaza-subrow .sr-label{font-size:10.5px}
-  .joy{left:12px; bottom:14px; width:106px; height:106px}
-  .act-btns{right:12px; bottom:16px}
+  .joy{left:12px; bottom:calc(38px + env(safe-area-inset-bottom, 0px)); width:106px; height:106px}
+  .act-btns{right:12px; bottom:calc(42px + env(safe-area-inset-bottom, 0px))}
 }
 
 /* 내 AI 설정 화면 — 안내 링크 (기술 문서는 /plaza/guide 로) */
@@ -1650,8 +1653,8 @@ body.mission-burst .toast{animation:mcToastPop .5s ease}
   .act-btns{bottom:calc(22px + env(safe-area-inset-bottom))}
 }
 @media (display-mode: standalone) and (max-width:699.98px){
-  .joy{bottom:calc(14px + env(safe-area-inset-bottom))}
-  .act-btns{bottom:calc(16px + env(safe-area-inset-bottom))}
+  .joy{bottom:calc(40px + env(safe-area-inset-bottom))}
+  .act-btns{bottom:calc(44px + env(safe-area-inset-bottom))}
 }
 
 /* ══════════════════════════════════════════════════════════════════════════

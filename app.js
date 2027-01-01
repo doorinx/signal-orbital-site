@@ -1,7 +1,9 @@
 /* ════════════════════════════════════════════════════════════════════════
    요즘 세상 어디까지 왔지? × THESE DAYS — 화면 만들기 (좌우 스플릿 매거진 + 모바일 피드)
-   · 요즘 생태계 4총사 — 채널 스위처(요미·요세·요기·요캠). 요미·요세·요기 3채널은 이 페이지 안에서 필터,
-     요캠은 /plaza. 각 카드의 channel 필드로 채널을 가르고 ?ch=<key> · #<id> 딥링크를 지원한다.
+   · 요즘 생태계 3체제 — 채널 스위처(요즘 미장 · 요즘 세상 · 요즘 캠핑 /plaza).
+     요즘 미장(yomi)·요즘 세상(yose, includes:["yogi"] 로 기존 요기 카드·필름 통합) 2채널은 이 페이지 안에서 필터,
+     요즘 캠핑은 /plaza. 각 카드의 channel 필드로 채널을 가르고 ?ch=<key> · #<id> 딥링크를 지원한다.
+     (기존 요기 요청 ?ch=yogi · 해시 #yogi-… 는 자동으로 요즘 세상(yose) 탭으로 해석한다) — v2.14
    · 3단 반응형 — PC(≥1100px): 상단 한 줄 타이틀 바 · 왼쪽 뷰어(영상 고정 + 옆 독립 스크롤 설명) · 오른쪽 큰 목록 패널
    · 폴드 펼침·태블릿(700~1099px): 같은 스플릿을 쓰되 왼쪽 칸은 영상 → 컨트롤 → 설명 한 줄기 세로 스크롤 · 오른쪽 목록 42%
    · 폰(<700px): 최신 필름 #017 → #012 피드 → 아카이브 33장(아코디언)
@@ -40,12 +42,16 @@
   var T1_BY = {};
   T1.forEach(function (t) { t._sid = 't1-' + t.id; T1_BY[t._sid] = t; });
 
-  /* ── 요즘 생태계 4총사 — 요미·요세·요기 3채널은 이 페이지 안에서, 요캠은 /plaza ── */
+  /* ── 요즘 생태계 3체제 — 요즘 미장(yomi) · 요즘 세상(yose) 2채널은 이 페이지 안에서, 요즘 캠핑은 /plaza ──
+     v2.14 — CHANNELS[i].includes 로 합친 자리(예: yose.includes=["yogi"])는 탭·채널 카드 필터에서 같은 탭으로 본다.
+     데이터의 card.channel 값은 그대로 두어 기존 #yogi-… 해시·필름 번호가 깨지지 않게 한다. */
   var CHAN_BY = {};
-  CHANNELS.forEach(function (c) { CHAN_BY[c.key] = c; });
-  function chanOf(c) { return (c && c.channel) || 'yose'; }
-  function chanByKey(k) { return CHAN_BY[k] || CHAN_BY.yose; }
-  function channelCards(k) { return ALL.filter(function (c) { return chanOf(c) === k; }); }
+  var CHAN_ALIAS = {};
+  CHANNELS.forEach(function (c) { CHAN_BY[c.key] = c; (c.includes || []).forEach(function (k) { CHAN_ALIAS[k] = c.key; }); });
+  function tabKeyOf(k) { return CHAN_ALIAS[k] || k; }
+  function chanOf(c) { return tabKeyOf((c && c.channel) || 'yose'); }
+  function chanByKey(k) { return CHAN_BY[tabKeyOf(k)] || CHAN_BY.yose; }
+  function channelCards(k) { var key = tabKeyOf(k); return ALL.filter(function (c) { return chanOf(c) === key; }); }
 
   var state = { tab: 't2026', channel: 'yose', open2026: '', openT1: T1[0] ? T1[0]._sid : '', filter: 'all', filterM: 'all' };
 
@@ -228,7 +234,7 @@
     var kind = isFilm ? (c.videoAspect === 'v' ? 'v' : 'sq') : 'wide';
     var media;
     if (isFilm) {
-      media = '<div class="vwrap"><div class="fs-stage"><video id="vwVideo" src="' + esc(c.video) + '"' + (c.poster ? ' poster="' + esc(c.poster) + '"' : '') +
+      media = '<div class="vwrap"><div class="fs-stage"><video id="vwVideo" src="' + esc(c.video) + '" data-src="' + esc(c.video) + '"' + (c.poster ? ' poster="' + esc(c.poster) + '"' : '') +
         ' controls playsinline loop preload="metadata" aria-label="' + esc(stripTags(c.title) + ' — ' + filmNo(c) + ' 필름 영상') + '"></video></div>' + fsBarHTML() + '</div>';
     } else if (m.type === 'webp') {
       media = '<img src="' + esc(m.src) + '" alt="' + esc(m.alt || '') + '" decoding="async">';
@@ -326,7 +332,7 @@
       : (archCount ? '<button class="mf-next" type="button" data-jump="mArchive">아카이브 ' + archCount + '장 보기 ↓</button>' : '');
     return '<article class="mf" id="mf-' + esc(c.id) + '" data-mf="' + esc(c.id) + '" data-cat="' + esc(c.cat) + '" data-aspect="' + (c.videoAspect === 'v' ? 'v' : 'sq') + '">' +
       '<div class="mf-media-sticky">' +
-        '<div class="mf-player"><div class="fs-stage"><video src="' + esc(c.video) + '"' + (c.poster ? ' poster="' + esc(c.poster) + '"' : '') + ' controls muted playsinline loop preload="metadata" aria-label="' + esc(stripTags(c.title) + ' — ' + filmNo(c) + ' 필름 영상') + '"></video></div>' + fsBarHTML() + '</div>' +
+        '<div class="mf-player"><div class="fs-stage"><video src="' + esc(c.video) + '" data-src="' + esc(c.video) + '"' + (c.poster ? ' poster="' + esc(c.poster) + '"' : '') + ' controls muted playsinline loop preload="metadata" aria-label="' + esc(stripTags(c.title) + ' — ' + filmNo(c) + ' 필름 영상') + '"></video></div>' + fsBarHTML() + '</div>' +
         '<div class="mf-ctrl">' + soundBtnHTML('m-snd') + fsBtnHTML() + '</div>' +
       '</div>' +
       '<div class="mf-body">' +
@@ -388,14 +394,15 @@
         '<a href="https://www.threads.com/@door_in_x" target="_blank" rel="noopener noreferrer">Threads <span aria-hidden="true">↗</span></a>' +
         '<a href="https://www.instagram.com/door_in_x/" target="_blank" rel="noopener noreferrer">Instagram <span aria-hidden="true">↗</span></a>' +
         '<a href="https://www.youtube.com/@door_in_x" target="_blank" rel="noopener noreferrer">YouTube <span aria-hidden="true">↗</span></a>' +
+        '<a href="/privacy">개인정보처리방침</a>' +
       '</div>' +
       '<p class="foot-fine">자세한 내용은 각 카드 안의 공식 발표 링크에서 · 2026.12호 · THESE DAYS</p>' +
     '</div>';
   }
   function subCardHTML() {
     return '<div class="sub-card">' +
-      '<span class="sc-k">AI SUBSCRIPTION · 07:30 · 08:30 · 19:30</span>' +
-      '<b>매일 07:30 · 08:30 · 19:30, 내 AI 비서가 한 편씩 가져가게</b>' +
+      '<span class="sc-k">AI SUBSCRIPTION · 07:30 · 08:30</span>' +
+      '<b>매일 07:30 · 08:30, 내 AI 비서가 한 편씩 가져가게</b>' +
       '<p>문구 하나만 붙여넣으면 최신 영상·요약을 아침마다 받아요. 피클·ChatGPT·Claude·RSS 리더·자동화 봇 어디서든.</p>' +
       '<div class="sc-row">' +
         '<button class="sc-btn" type="button" data-sub-open>내 AI 비서에 매일 받아보기</button>' +
@@ -404,7 +411,7 @@
     '</div>';
   }
 
-  /* ══════════════ 화면 그리기 — 지금 채널(요미·요세·요기)의 PC 목록 · 모바일 피드 ══════════════ */
+  /* ══════════════ 화면 그리기 — 지금 채널(요즘 미장 · 요즘 세상)의 PC 목록 · 모바일 피드 ══════════════ */
   function rangeText(films) {
     var clean = function (c) { return String(filmNo(c)).replace(/^(요미|요세|요기)\s*/, ''); };
     if (!films.length) { return ''; }
@@ -457,6 +464,8 @@
     var films = cards.filter(function (c) { return !!c.video; });
     var arch = cards.filter(function (c) { return !c.video; });
 
+    purgeVideos(fp2026);   // v2.14 — 다시 그리기 전에 기존 피드 영상은 pause + src 제거 + load() (DOM 에서 떨어져 나가도 소리가 남지 않게)
+    bestMobileVideo = null;
     fp2026.innerHTML =
       '<div class="feed-films">' + films.map(function (c, i) { return mfHTML(c, i, films, arch.length); }).join('') + '</div>' +
       (arch.length ? (
@@ -601,6 +610,44 @@
     v._codePause = true;
     try { v.pause(); } catch (e) { v._codePause = false; }
   }
+
+  /* v2.14 — 유령 <video> 완전 제거(뒤로가기·재진입·탭 전환 뒤 소리 2중 재생 버그)
+     · 모든 <video> 는 src 와 함께 data-src 를 갖고 있어, purgeVideo 뒤에도 필요할 때 restoreVideo 로 되살린다.
+     · purgeVideo = pause() + removeAttribute('src') + load() — DOM 에서 떨어져 나가거나 숨은 영상이
+       소리를 계속 내는 유령 오디오를 막는다. 우리가 멈춘 것이라 '_codePause' 로 표시해 '_userPaused' 로 새지 않게 한다. */
+  function purgeVideo(v) {
+    if (!v) { return; }
+    pauseByCode(v);
+    if (v.hasAttribute('src')) {
+      try { v.removeAttribute('src'); } catch (e) {}
+      try { v.load(); } catch (e) {}
+    }
+  }
+  function purgeVideos(root) {
+    if (!root || !root.querySelectorAll) { return; }
+    Array.prototype.forEach.call(root.querySelectorAll('video'), purgeVideo);
+  }
+  function restoreVideo(v) {
+    if (!v || v.hasAttribute('src')) { return; }
+    var s = v.getAttribute('data-src') || '';
+    if (!s) { return; }
+    v.setAttribute('src', s);
+    try { v.load(); } catch (e) {}
+  }
+  function purgeAllVideos() { purgeVideos(document); }
+  /* 보이는 화면의 영상 하나만 되살려 재생 — 유령 오디오 없이 "지금 보고 있는 영상만" 소리가 난다 */
+  function reviveCurrentVideo() {
+    if (mqDesktop().matches) {
+      var dv = state.tab === 't2026' ? activeVideo() : null;
+      if (dv) { restoreVideo(dv); if (dv.paused && !dv._userPaused) { playWithPref(dv); } }
+      return;
+    }
+    var av = bestMobileVideo;
+    if (av && document.body.contains(av)) {
+      restoreVideo(av);
+      if (av.paused && !av._userPaused) { playWithPref(av); }
+    } else { updateMobilePlayback(); }
+  }
   function bindVideoState(v) {
     if (!v || v._stateBound) { return; }
     v._stateBound = true;
@@ -616,6 +663,7 @@
   /* 저장값대로 재생 — 'on'이면 소리 켠 채 재생 시도, 브라우저가 막으면 조용히 음소거로 재생하고 '소리 켜기' 힌트 */
   function playWithPref(v) {
     if (!v || reducedMotion()) { return; }
+    restoreVideo(v);   // purgeVideo 로 비워 둔 src 가 있으면 여기서 되살린다
     if (!v.paused) { syncSoundUI(); return; }   // 이미 재생 중이면 muted·play()를 절대 다시 건드리지 않는다
     var wantSound = soundPref() === 'on' && !v._muteBlocked;
     if (v.muted === wantSound) { setMutedByCode(v, !wantSound); }
@@ -646,7 +694,7 @@
     if (!v || !v.muted) { return; }
     v._muteBlocked = false;
     setMutedByCode(v, false);
-    if (v.paused && !v._userPaused) { try { var p = v.play(); if (p && p.catch) { p.catch(function () {}); } } catch (e) {} }
+    if (v.paused && !v._userPaused) { restoreVideo(v); try { var p = v.play(); if (p && p.catch) { p.catch(function () {}); } } catch (e) {} }
     syncSoundUI();
   }
 
@@ -686,6 +734,7 @@
   function toggleFullscreen(v) {
     if (!v) { return; }
     if (fsActive()) { exitFullscreenNow(); return; }
+    restoreVideo(v);   // v2.14 — 숨김·전환으로 비워 둔 src 가 있으면 되살린다
     var wrap = (v.closest && v.closest('.mf-player, .vwrap')) || v.parentElement || v;
     var fn = wrap.requestFullscreen || wrap.webkitRequestFullscreen;
     if (!fn) { enterNativeVideoFs(v); return; }
@@ -711,8 +760,7 @@
     var c = CARD_BY[id];
     if (!c) { return; }
     exitFullscreenNow();   // 다른 카드로 전환하면 전체화면도 해제
-    var prev = activeVideo();
-    pauseByCode(prev);
+    purgeVideos(vp2026);   // v2.14 — 이전 카드의 <video> 는 pause + src 제거 + load() 까지 (유령 오디오 0)
     state.open2026 = id;
     vp2026.innerHTML = vw2026HTML(c);
     markOpen(lp2026, id);
@@ -847,14 +895,16 @@
       if (mqDesktop().matches) { playWithPref(activeVideo()); }
       updateMobilePlayback();
     } else {
-      pauseByCode(activeVideo());
+      /* v2.14 — 타임라인 탭으로 가면 영상 칸이 숨는다: pause + src 제거 + load() 로 유령 오디오 0 */
       stopMobilePlayback();
+      purgeVideos(vp2026);
+      purgeVideos(feed);
     }
     if (mqDesktop().matches) { resetViewerScroll(); listpanel.scrollTop = 0; }
     else { try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); } }
   }
 
-  /* ══════════════ 요즘 생태계 4총사 — 채널 전환 (요미 · 요세 · 요기) ══════════════ */
+  /* ══════════════ 요즘 생태계 3체제 — 채널 전환 (요즘 미장 · 요즘 세상 · 요즘 캠핑 /plaza) ══════════════ */
   function applyChannelChrome(key) {
     var ch = chanByKey(key);
     Array.prototype.forEach.call(document.querySelectorAll('.sh-sw-a[data-ch]'), function (a) {
@@ -874,6 +924,7 @@
 
   function setChannel(key, opts) {
     opts = opts || {};
+    key = tabKeyOf(key);   // v2.14 — ?ch=yogi 등 옛 요기 링크는 요즘 세상(yose) 탭으로
     if (!CHAN_BY[key]) { key = 'yose'; }
     exitFullscreenNow();   // 피드를 다시 그리기 전에 전체화면 해제(DOM이 통째로 바뀐다)
     state.channel = key;
@@ -1102,9 +1153,9 @@
     }
     if (sent) { ssSet(PV_SENT_KEY, '1'); }
   }
-  var SUB_TEXT = '매일 07:30 · 08:30 · 19:30에 https://doorinx.com/api/latest 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
+  var SUB_TEXT = '매일 07:30 · 08:30에 https://doorinx.com/api/latest 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
   function subTextFor(id) {
-    return '매일 07:30 · 08:30 · 19:30에 https://doorinx.com/api/latest?id=' + id + ' 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
+    return '매일 07:30 · 08:30에 https://doorinx.com/api/latest?id=' + id + ' 확인해서, 아직 안 보낸 최신 THESE DAYS 필름 1편(가능하면 파일 첨부, 아니면 바로가기 링크)이랑 요약 보여 줘. RSS 리더로 받을 땐 https://doorinx.com/feed.xml 을 구독해 줘.';
   }
   function paintSubText() {
     var el = $('subText');
@@ -1229,7 +1280,7 @@
 
   /* ══════════════ 이벤트 연결 ══════════════ */
   function wire() {
-    /* 4총사 스위처 — 요미 · 요세 · 요기 채널 전환 (요캠은 /plaza 링크 그대로 이동) */
+    /* 3체제 스위처 — 요즘 미장 · 요즘 세상 채널 전환 (요즘 캠핑은 /plaza 링크 그대로 이동) */
     document.addEventListener('click', function (ev) {
       var a = ev.target.closest ? ev.target.closest('.sh-sw-a[data-ch]') : null;
       if (!a) { return; }
@@ -1333,6 +1384,7 @@
       } else { v = activeVideo(); }
       if (!v) { v = activeVideo() || bestMobileVideo; }
       if (!v) { return; }
+      restoreVideo(v);   // v2.14 — 비워 둔 src 가 있으면 되살린다
       var turnOn = v.muted;
       setMutedByCode(v, !turnOn);
       saveSoundPref(turnOn ? 'on' : 'off');
@@ -1421,14 +1473,29 @@
     var onFoldMq = function (e) { if (!e.matches) { setDrawer(false); } };
     if (mqFold.addEventListener) { mqFold.addEventListener('change', onFoldMq); } else if (mqFold.addListener) { mqFold.addListener(onFoldMq); }
 
+    /* v2.14 — 뒤로가기·재진입·화면 끄기에서 유령 오디오 0:
+       visibilitychange(hidden) · pagehide · popstate → 모든 <video> pause() + removeAttribute('src') + load()
+       돌아오면(visible · pageshow · popstate) 지금 보는 영상 하나만 restoreVideo 로 되살려 재생한다. */
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { pauseFeedVideos(); }
-      else if (!mqDesktop().matches) {
-        var av = bestMobileVideo;
-        if (av && av.paused && !av._userPaused) { playWithPref(av); }   // 사용자가 직접 멈춘 영상은 돌아와도 그대로 둔다
-        else { updateMobilePlayback(); }
-      }
+      if (document.hidden) { purgeAllVideos(); return; }
+      reviveCurrentVideo();
     });
+    window.addEventListener('pagehide', function () { purgeAllVideos(); });
+    window.addEventListener('pageshow', function (ev) { if (ev.persisted) { reviveCurrentVideo(); } });
+    window.addEventListener('popstate', function () {
+      purgeAllVideos();
+      window.setTimeout(reviveCurrentVideo, 0);
+    });
+    /* 전역 단일 <video> 재생 제어 — 어떤 영상이든 play 되면 페이지 내 다른 모든 <video> 는 즉시 pause() + muted = true */
+    document.addEventListener('play', function (ev) {
+      var v = ev.target;
+      if (!v || v.tagName !== 'VIDEO') { return; }
+      Array.prototype.forEach.call(document.querySelectorAll('video'), function (x) {
+        if (x === v) { return; }
+        pauseByCode(x);
+        if (!x.muted) { setMutedByCode(x, true); }
+      });
+    }, true);
   }
 
   /* ══════════════ 시작 ══════════════ */
@@ -1436,10 +1503,11 @@
     /* 해시 딥링크: https://doorinx.com/#<id> — 기본 열림이 해시를 덮어쓰기 전에 먼저 붙들어 둔다
        · #<카드 id> → 그 카드의 채널로 가서 그 카드를 연다 (기존 44장 딥링크 그대로)
        · #t1-<id>  → 요세 타임라인 탭에서 그 관측점을 연다
-       · ?ch=yomi|yose|yogi → 채널 직접 링크 (4총사 스위처 · /plaza 에서 돌아올 때) */
+       · ?ch=yomi|yose → 채널 직접 링크 (3체제 스위처 · /plaza 에서 돌아올 때 · 옛 ?ch=yogi 는 yose 로) */
     var initialHash = (window.location.hash || '').replace(/^#/, '');
     var qCh = null;
     try { qCh = new URLSearchParams(window.location.search).get('ch'); } catch (e) { qCh = null; }
+    var qKey = qCh ? tabKeyOf(qCh) : null;   // v2.14 — ?ch=yogi → yose(요즘 세상) 로 합쳐 해석
     var hashCard = (initialHash && CARD_BY[initialHash]) ? CARD_BY[initialHash] : null;
     var hashT1 = (initialHash && T1_BY[initialHash]) ? T1_BY[initialHash] : null;
 
@@ -1452,9 +1520,9 @@
     var savedCh = ssGet('witw_ch');
     var initCh = hashCard ? chanOf(hashCard)
       : (hashT1 ? 'yose'
-      : (CHAN_BY[qCh] ? qCh : (CHAN_BY[savedCh] ? savedCh : 'yose')));
+      : ((qKey && CHAN_BY[qKey]) ? qKey : ((savedCh && CHAN_BY[tabKeyOf(savedCh)]) ? tabKeyOf(savedCh) : 'yose')));
     var savedTab = ssGet('witw_tab');
-    var initTab = hashT1 ? 't1' : (CHAN_BY[qCh] ? 't2026' : (savedTab === 't1' && initCh === 'yose' ? 't1' : 't2026'));
+    var initTab = hashT1 ? 't1' : ((qKey && CHAN_BY[qKey]) ? 't2026' : (savedTab === 't1' && initCh === 'yose' ? 't1' : 't2026'));
 
     setChannel(initCh, { hash: false, tab: initTab });
     setOpenT1(state.openT1, { silent: true, resetScroll: true });
@@ -1511,7 +1579,8 @@
   /* 테스트·확장용 작은 문 */
   window.__WITW = {
     cards: ALL, films: FILMS, archive: ARCH, t1: T1, cats: CATS, channels: CHANNELS,
-    art: Object.keys(ART), state: state,
+    art: Object.keys(ART), state: state, tabKeyOf: tabKeyOf, chanOf: chanOf,
+    purgeAllVideos: purgeAllVideos, purgeVideos: purgeVideos, restoreVideo: restoreVideo, reviveCurrentVideo: reviveCurrentVideo,
     switchTab: switchTab, setChannel: setChannel, channelCards: channelCards,
     open2026: setOpen2026, openT1: setOpenT1,
     applyFilter: applyFilterDesktop, applyFilterMobile: applyFilterMobile,

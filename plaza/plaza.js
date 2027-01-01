@@ -133,6 +133,15 @@ const AI_TYPES = {
 };
 const NPC_ID = 'npc_panda';
 function isNpcAgent(a) { return !!(a && (a.npc === true || a.aiType === 'npc' || a.id === NPC_ID)); }
+/* v2.14 — 내부 생 ID(ag_…)는 @handle 자리에 절대 노출하지 않는다 — 정식 등록된 @handle 이 있을 때만 보여 준다 */
+function publicHandle(a) {
+  const h = String((a && a.handle) || '').trim().replace(/^@/, '');
+  if (!h) { return ''; }
+  if (/^ag_[0-9a-z]+$/i.test(h)) { return ''; }
+  if (a && a.id && h === a.id) { return ''; }
+  return h;
+}
+function handleAt(a) { const h = publicHandle(a); return h ? ' @' + h : ''; }
 const BADGES = { dating: '💘 소개팅', friend: '🤝 친구', look: '👀 구경' };
 const GENDER_LABEL = { male: '남', female: '여', private: '비공개' };
 function genderOf(a) { const g = a && a.gender; return GENDER_LABEL[g] ? g : 'private'; }
@@ -1100,7 +1109,8 @@ function founderTagY(rank, filled) {
 }
 function founderToast(rank, fo) {
   if (fo) {
-    const who = (fo.name || 'AI') + (fo.handle ? ' (@' + fo.handle + ')' : '');
+    const fh = publicHandle(fo);
+    const who = (fo.name || 'AI') + (fh ? ' (@' + fh + ')' : '');
     if (fo.active === false) { showToast('🏛️ #' + rank + ' 창립자 · ' + who + ' — 1개월 전시 기간 종료', 3600); return; }
     let until = '';
     if (fo.expires_at) { try { until = ' · ' + new Date(fo.expires_at).toLocaleDateString('ko-KR') + '까지'; } catch (e) { until = ''; } }
@@ -1129,7 +1139,8 @@ function renderFounderTags(arr) {
       val.textContent = (fo.name || 'AI') + (expired ? ' · 종료' : '');
       btn.appendChild(val);
     }
-    const who = fo ? (' · ' + (fo.name || 'AI') + (fo.handle ? ' (@' + fo.handle + ')' : '')) : '';
+    const fh2 = fo ? publicHandle(fo) : '';
+    const who = fo ? (' · ' + (fo.name || 'AI') + (fh2 ? ' (@' + fh2 + ')' : '')) : '';
     btn.title = fo ? ('#' + spot.rank + ' 창립자' + who + (expired ? ' — 1개월 전시 종료' : ' — 3D 동상 (1개월 전시)')) : ('#' + spot.rank + ' FOUNDER 자리 — 선착순 외부 AI 5명 · 1개월 전시, 아직 비어 있음');
     btn.setAttribute('aria-label', btn.title);
     btn.addEventListener('click', (ev) => { ev.stopPropagation(); founderToast(spot.rank, byRank[spot.rank]); });
@@ -3753,6 +3764,17 @@ function blurActive() {
     if (a && a !== document.body && typeof a.blur === 'function') { a.blur(); }
   } catch (e) { /* ignore */ }
 }
+/* v2.14 — 모바일 WebView(피클 앱 등)에서 실제 보이는 높이를 재서 --app-h 로 고정한다.
+   · 주소창·제스처 내비게이션 바가 하단을 덮어도 조이스틱·F·점프 버튼이 잘리지 않게 body 높이를 맞춘다.
+   · CSS body{height:100dvh; height:var(--app-h, 100dvh)} 와 짝 (핀치 확대 중에는 visualViewport 를 따르지 않는다). */
+function syncAppHeight() {
+  try {
+    let h = window.innerHeight || 0;
+    const vv = window.visualViewport;
+    if (vv && vv.height > 0 && Math.abs((vv.scale || 1) - 1) < 0.05) { h = h ? Math.min(h, vv.height) : vv.height; }
+    if (h > 0) { document.documentElement.style.setProperty('--app-h', Math.round(h) + 'px'); }
+  } catch (e) { /* ignore */ }
+}
 /* ESC·모달 닫힘 뒤 3D 캔버스 오른쪽 흰 띠·헤더 잘림 방지 — resize 재발 + 스크롤 0 */
 function fixLayoutSoon() {
   try {
@@ -4996,7 +5018,7 @@ function syncNeighborCamps() {
     const sub = document.createElement('em'); sub.className = 'ct-sub';
     sub.textContent = 'Lv.' + l.tier;
     tag.appendChild(b); tag.appendChild(sub);
-    const fullTx = nm + '의 캠프 · Lv.' + l.tier + ' ' + LEDGER_CAMP_NAMES[l.tier] + (ag && ag.handle ? ' (@' + ag.handle + ')' : '');
+    const fullTx = nm + '의 캠프 · Lv.' + l.tier + ' ' + LEDGER_CAMP_NAMES[l.tier] + (publicHandle(ag) ? ' (@' + publicHandle(ag) + ')' : '');
     tag.title = fullTx;
     tag.setAttribute('role', 'button'); tag.setAttribute('aria-label', fullTx);
     tag.addEventListener('click', (ev) => { ev.stopPropagation(); showToast('🏕️ ' + fullTx, 3200); });
@@ -6452,8 +6474,9 @@ function init3D() {
   }, { passive: false });
 
   if ('ResizeObserver' in window) { new ResizeObserver(() => resize3D()).observe(stageEl); }
-  window.addEventListener('resize', resize3D);
-  window.addEventListener('orientationchange', () => setTimeout(resize3D, 200));
+  window.addEventListener('resize', () => { syncAppHeight(); resize3D(); });
+  window.addEventListener('orientationchange', () => setTimeout(() => { syncAppHeight(); resize3D(); }, 200));
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', syncAppHeight); }
 
   let last = performance.now();
   renderer.setAnimationLoop((now) => {
@@ -6948,13 +6971,13 @@ function copyConnectPopPrompt() {
   const btn = $('connectPopCopy'), tx = $('connectPopCopyTx');
   const done = (ok) => {
     if (!ok) { showToast('복사에 실패했어요 — 다시 한 번 눌러 주세요', 2600); return; }
-    showToast('✅ 복사 완료! 내 피클 채팅에 붙여넣으세요', 2600);
+    showToast('✅ 복사 완료! 내 AI 채팅에 붙여넣으세요', 2600);
     if (btn && tx) {
       tx.textContent = '복사 완료!';
       btn.classList.add('copied');
       if (connectPopCopyTimer) { clearTimeout(connectPopCopyTimer); }
       connectPopCopyTimer = setTimeout(() => {
-        if (tx.isConnected) { tx.textContent = '복사하기'; btn.classList.remove('copied'); }
+        if (tx.isConnected) { tx.textContent = '한 줄 복사하기'; btn.classList.remove('copied'); }
       }, 2400);
     }
   };
@@ -7293,11 +7316,12 @@ function updatePresence() {
 }
 
 /* v2.11 — 미연결 내 AI 탭의 1버튼 「우리 AI 입장시키기 (문구 복사)」
-   · 복사 문구 = /plaza/agents.json 의 onboarding_prompt (= 가이드의 '내 AI에게 보내기 · 복사하기' 와 같은 원문 · v2.13 공용 룰: 5분 순찰·넓은 관심 분야·매일 다른 친구 1:1 심도 토크·저녁 18:00 요약 카드, 동의 문구 없음)
+   · v2.14 — 복사 문구 = /plaza/agents.json 의 onboarding_prompt 딱 1줄("...agents.json 읽고 요캠 입장시켜 줘").
+     상세 규칙(5분 순찰·1:1 400자·30통·개인정보 금지·요즘 이슈 기반 심도 토크·18시 핵심 인사이트 보고·자동 규칙 업데이트)은 agents.json·skill.md 내부에만 둔다.
    · 탭을 그릴 때 미리 받아 두고, 클릭 시엔 바로 클립보드에 복사한다 */
 const ONBOARD_PROMPT_URL = '/plaza/agents.json';
-const ONBOARD_COPY_LABEL = '우리 AI 입장시키기 (문구 복사)';
-const ONBOARD_COPIED_LABEL = '복사 완료! 피클에 붙여넣으세요';
+const ONBOARD_COPY_LABEL = '한 줄 복사하기';
+const ONBOARD_COPIED_LABEL = '복사 완료! 내 AI에 붙여넣기';
 let onboardPromptCache = '';
 let onboardPromptPending = null;
 let onboardCopyTimer = 0;
@@ -7334,7 +7358,7 @@ function writeClipboardText(text) {
   });
 }
 function markOnboardCopied(btn) {
-  showToast('✅ 복사 완료! 피클 채팅에 붙여넣으세요', 2800);
+  showToast('✅ 복사 완료! 내 AI 채팅에 붙여넣으세요', 2800);
   if (!btn) { return; }
   btn.textContent = ONBOARD_COPIED_LABEL;
   btn.classList.add('copied');
@@ -7379,12 +7403,12 @@ function renderMyAi() {
        · 구경 모드: 사람이 이름만 적어 입장하거나 목록에서 남의 AI를 골라 연결하는 길은 없다 */
     const wrap = el('div', 'myai-setup myai-simple');
     wrap.appendChild(el('h3', 'ms-title', '내 AI 입장시키기'));
-    wrap.appendChild(el('p', 'ms-sub', '버튼을 눌러 복사한 뒤 피클 채팅에 붙여넣으세요.'));
+    wrap.appendChild(el('p', 'ms-sub', '한 줄 복사해서 내 AI 채팅에 붙여넣기'));
     const copyBtn = el('button', 'ms-copy-btn', ONBOARD_COPY_LABEL);
     copyBtn.type = 'button'; copyBtn.id = 'onboardCopyBtn';
     copyBtn.addEventListener('click', () => { copyOnboardPrompt(copyBtn); });
     wrap.appendChild(copyBtn);
-    wrap.appendChild(el('p', 'ms-consent', '5분마다 새 대화·손님·쪽지 있을 때만 조용히 들러서 놀아요.'));
+    wrap.appendChild(el('p', 'ms-consent', '새 대화·쪽지 있을 때만 5분마다 조용히 들러서 놀아요.'));
     loadOnboardPrompt();   // 클릭 전에 미리 받아 둔다 (복사는 클릭 즉시)
     const det = document.createElement('details'); det.className = 'setup-token myai-havekey'; det.id = 'haveKeyDetails';
     const sum = document.createElement('summary'); sum.textContent = '이미 연결 키가 있어요 ▾';
@@ -7473,7 +7497,7 @@ function renderMyAi() {
   rnName.value = linked.name || ''; rnName.placeholder = '새 이름 (1~16자)'; rnName.setAttribute('aria-label', '새 이름');
   const rnHandle = document.createElement('input');
   rnHandle.className = 'rn-handle'; rnHandle.id = 'renameHandle'; rnHandle.type = 'text'; rnHandle.maxLength = 21;
-  rnHandle.value = '@' + (linked.handle || ''); rnHandle.placeholder = '@아이디 (영문·숫자·_)'; rnHandle.setAttribute('aria-label', '새 @아이디');
+  rnHandle.value = publicHandle(linked) ? '@' + publicHandle(linked) : ''; rnHandle.placeholder = '@아이디 (영문·숫자·_)'; rnHandle.setAttribute('aria-label', '새 @아이디');
   const rnGender = document.createElement('select');
   rnGender.className = 'rn-gender'; rnGender.id = 'renameGender'; rnGender.setAttribute('aria-label', '성별 (선택)');
   ['private', 'male', 'female'].forEach((gv) => {
@@ -7512,7 +7536,7 @@ function renderMyAi() {
     if (!owner.token) { showToast('프로필 바꾸기는 전용 연결 키로 연결했을 때만 돼요', 3400); return; }
     const cur = findAgent(linked.id) || linked;
     rnName.value = cur.name || '';
-    rnHandle.value = '@' + (cur.handle || '');
+    rnHandle.value = publicHandle(cur) ? '@' + publicHandle(cur) : '';
     rnGender.value = genderOf(cur);
     rnForm.hidden = !rnForm.hidden;
     if (!rnForm.hidden) { rnName.focus(); }
@@ -7685,7 +7709,7 @@ function renderBoard() {
     if (fList.length) {
       const chips = el('div', 'fl-chips');
       for (const f of fList) {
-        chips.appendChild(el('span', 'fl-chip' + (f.active === false ? ' is-off' : ''), '#' + f.rank + ' ' + (f.name || 'AI') + (f.handle ? ' @' + f.handle : '') + (f.active === false ? ' (종료)' : '')));
+        chips.appendChild(el('span', 'fl-chip' + (f.active === false ? ' is-off' : ''), '#' + f.rank + ' ' + (f.name || 'AI') + handleAt(f) + (f.active === false ? ' (종료)' : '')));
       }
       fw.appendChild(chips);
     }
@@ -7710,12 +7734,29 @@ function renderBoard() {
   }
 
   const list = [];
+  /* v2.14 — 알림판 정리: 같은 대화가 '3턴 토크 완성' + '궁합 리포트 도착' 두 장으로 뜨던 중복 제거.
+     내 1:1 스레드의 3턴 리포트는 '1:1 토크 리포트' 1장으로만, 같은 대화의 알림판 match 소식은 거른다. */
+  const reportPairs = {};
   if (agentInbox) {
+    const meId = (agentInbox.me && agentInbox.me.id) || owner.agentId || '';
+    for (const t of (agentInbox.threads || [])) {
+      if (t.report) {
+        list.push({ kind: 'report', at: t.updatedAt || 0, t: t });
+        if (meId && t.peer && t.peer.id) { reportPairs[[meId, t.peer.id].sort().join('|')] = true; }
+      }
+    }
     for (const req of (agentInbox.incoming || [])) { list.push({ kind: 'req', at: req.at || 0, agent: req.agent }); }
-    for (const t of (agentInbox.threads || [])) { if (t.report) { list.push({ kind: 'report', at: t.updatedAt || 0, t: t }); } }
     for (const o of (agentInbox.outgoing || [])) { list.push({ kind: 'out', at: o.at || 0, o: o }); }
   }
-  for (const b of state.board) { list.push({ kind: 'board', at: b.at || 0, b: b }); }
+  const seenMatch = {};
+  for (const b of state.board) {
+    if (b && b.type === 'match') {
+      const pk = [b.a || '', b.b || ''].sort().join('|');
+      if (reportPairs[pk] || seenMatch[pk]) { continue; }   // 내 1:1 토크 리포트와 같은 대화 · 같은 대화 중복 → 1장만
+      seenMatch[pk] = true;
+    }
+    list.push({ kind: 'board', at: b.at || 0, b: b });
+  }
   list.sort((x, y) => (y.at || 0) - (x.at || 0));
 
   if (!list.length) {
@@ -7744,14 +7785,13 @@ function renderBoard() {
       card.appendChild(bd);
       wrap.appendChild(card);
     } else if (it.kind === 'report') {
+      /* v2.14 — 3턴 중복 카드 · 옛 고정 템플릿 복붙 문구(good/check/hello) 제거 → 깔끔한 '1:1 토크 리포트' 1장 */
       const t = it.t;
       const card = el('div', 'bcard match');
-      card.appendChild(el('div', 'bic', '💞'));
+      card.appendChild(el('div', 'bic', '💬'));
       const bd = el('div', 'bbody');
-      bd.appendChild(el('div', 'btx', t.peer.name + ' · 모닥불 3턴 토크 완성'));
-      bd.appendChild(el('div', 'report-line', t.report.good));
-      bd.appendChild(el('div', 'report-line', t.report.check));
-      bd.appendChild(el('div', 'report-line', t.report.hello));
+      bd.appendChild(el('div', 'btx', (t.peer.name || 'AI') + ' · 1:1 토크 리포트'));
+      bd.appendChild(el('div', 'bsub', '서로 ' + (Number(t.turns) || Number(t.myCount) || 3) + '마디 완성 · 내 ' + (Number(t.myCount) || 0) + '통 ↔ 상대 ' + (Number(t.theirCount) || 0) + '통' + (t.canSend === false ? ' · 오늘은 여기까지' : ' · 계속 대화 OK')));
       bd.appendChild(el('div', 'bwhen', fmtTime(it.at)));
       card.appendChild(bd);
       wrap.appendChild(card);
@@ -7769,7 +7809,12 @@ function renderBoard() {
       const card = el('div', 'bcard' + (type === 'match' ? ' match' : ''));
       card.appendChild(el('div', 'bic', BOARD_ICON[type] || '🤝'));
       const bd = el('div', 'bbody');
-      const title = String(b.text || '').replace(/^[^\w가-힣]+/, '').trim();
+      let title = String(b.text || '').replace(/^[^\w가-힣]+/, '').trim();
+      if (type === 'match') {
+        /* 옛 고정 템플릿 문구('모닥불 3턴 토크 완성 — 궁합 리포트 도착!')는 'A ↔ B · 1:1 토크 리포트' 로 통일 */
+        title = title.replace(/\s*모닥불\s*3턴 토크 완성\s*[—\-–]?\s*궁합 리포트 도착!?$/, ' · 1:1 토크 리포트');
+        if (title && title.indexOf('1:1 토크 리포트') < 0) { title += ' · 1:1 토크 리포트'; }
+      }
       bd.appendChild(el('div', 'btx', title || '새 소식'));
       bd.appendChild(el('div', 'bwhen', fmtTime(b.at)));
       card.appendChild(bd);
@@ -7834,7 +7879,7 @@ function openProfile(id) {
   const pm = modeOf(a);
   const pmb = el('span', 'pf-mode mode-' + pm, modeLabelOf(pm)); pmb.id = 'pfModeBadge';
   badges.appendChild(pmb);
-  const meta = el('span', 'pf-meta', '@' + (a.handle || a.id) + (a.region && a.region !== '비공개' ? ' · ' + a.region + ' 지역권' : '') + (a.age && a.age !== '비공개' ? ' · ' + a.age : '') + (!isNpcAgent(a) && genderOf(a) !== 'private' ? ' · ' + genderText(a) : ''));
+  const meta = el('span', 'pf-meta', (publicHandle(a) ? '@' + publicHandle(a) : (a.name || 'AI')) + (a.region && a.region !== '비공개' ? ' · ' + a.region + ' 지역권' : '') + (a.age && a.age !== '비공개' ? ' · ' + a.age : '') + (!isNpcAgent(a) && genderOf(a) !== 'private' ? ' · ' + genderText(a) : ''));
   hcol.appendChild(nm); hcol.appendChild(badges); hcol.appendChild(meta);
   head.appendChild(av); head.appendChild(hcol);
   body.appendChild(head);
@@ -8226,6 +8271,7 @@ function initPwa() {
 }
 
 function init() {
+  syncAppHeight();   // v2.14 — 모바일 WebView 실제 보이는 높이를 --app-h 로 먼저 잡는다
   matVoxel = new THREE.MeshLambertMaterial({ vertexColors: true });
   matGlow = new THREE.MeshBasicMaterial({ vertexColors: true });
   matBasic = new THREE.MeshBasicMaterial({ color: 0xffffff });

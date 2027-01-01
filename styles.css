@@ -931,9 +931,11 @@ a{color:inherit}
 .fs-bar .abtn[aria-pressed="true"]:hover{background:#fff;border-color:#fff;color:#000}
 .fs-bar .abtn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
-/* 모바일 전체화면 — 안드로이드 OS 전체화면 안내 팝업(화면 하단 ~125px)이 버튼 2개를 가리지 않도록
-   하단 바를 팝업 위로 올린다(버튼 아래 여백 136px+). 바는 검은 배경과 이어지게 테두리 없이, 영상은 위 영역 중앙. */
-@media (max-width:699.98px){
+/* v2.14 — 전체화면 하단 바 반응형 (폴드 접힘 ↔ 펼침·태블릿·데스크톱)
+   · 좁은 화면(접힘 휴대폰, 폭 ≤ 480px): 안드로이드 OS 전체화면 안내 팝업(화면 하단 ~125px)이 버튼 2개를 가리지 않도록
+     하단 바를 팝업 위로 올린다(버튼 아래 여백 136px+). 바는 검은 배경과 이어지게 테두리 없이, 영상은 위 영역 중앙.
+   · 넓은 화면(폴드 펼침 태블릿 폭·데스크톱, 폭 > 480px): 하단 바 여백을 줄이고 영상은 화면 세로 중앙에 정렬. */
+@media (max-width:480px){
   .vwrap:fullscreen .fs-stage,.mf-player:fullscreen .fs-stage{
     padding-top:max(12px, env(safe-area-inset-top));box-sizing:border-box;
   }
@@ -941,6 +943,16 @@ a{color:inherit}
     min-height:0;border-top:0;
     padding:12px 16px max(136px, calc(120px + env(safe-area-inset-bottom)));
   }
+}
+@media (min-width:480.02px){
+  .vwrap:fullscreen,.mf-player:fullscreen{ justify-content:center; }
+  .vwrap:fullscreen .fs-stage,.mf-player:fullscreen .fs-stage{
+    flex:1 1 0; padding-top:max(8px, env(safe-area-inset-top)); padding-bottom:8px; box-sizing:border-box;
+  }
+  .vwrap:fullscreen .fs-bar,.mf-player:fullscreen .fs-bar{
+    min-height:60px; padding:8px 16px max(10px, env(safe-area-inset-bottom));
+  }
+  .vwrap:fullscreen .fs-bar .abtn,.mf-player:fullscreen .fs-bar .abtn{ height:42px; }
 }
 
 @media (prefers-reduced-motion:reduce){
